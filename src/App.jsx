@@ -3,9 +3,11 @@ import {
   allocateShares,
   duplicateExpenseAfter,
   insertExpenseAtGroupPosition,
+  insertPersonAtPosition,
   moveExpenseToGroup,
   moveExpenseToPosition,
   moveGroupToPosition,
+  movePersonToPosition,
   removeExpenseGroup,
   toCents,
 } from './ledger.js';
@@ -150,8 +152,10 @@ function App() {
   const datePickerRef = useRef(null);
   const [newPersonName, setNewPersonName] = useState('');
   const [addingPerson, setAddingPerson] = useState(false);
+  const [personInsertionBeforeId, setPersonInsertionBeforeId] = useState(null);
   const [groupRemoval, setGroupRemoval] = useState(null);
   const [draggedPerson, setDraggedPerson] = useState(null);
+  const draggedPersonRef = useRef(null);
   const [draggedExpense, setDraggedExpense] = useState(null);
   const [draggedGroup, setDraggedGroup] = useState(null);
   const [dropTarget, setDropTarget] = useState(null);
@@ -542,7 +546,7 @@ function App() {
     const person = { id: makeId('person'), name, color: '#8a6dd7' };
     setLedger((current) => ({
       ...current,
-      people: [...current.people, person],
+      people: insertPersonAtPosition(current.people, person, personInsertionBeforeId),
       expenses: current.expenses.map((expense) => ({
         ...expense,
         ratios: { ...expense.ratios, [person.id]: 0 },
@@ -550,6 +554,17 @@ function App() {
     }));
     setNewPersonName('');
     setAddingPerson(false);
+    setPersonInsertionBeforeId(null);
+  }
+
+  function openAddPersonDialog(beforePersonId = null) {
+    setPersonInsertionBeforeId(beforePersonId);
+    setAddingPerson(true);
+  }
+
+  function closeAddPersonDialog() {
+    setAddingPerson(false);
+    setPersonInsertionBeforeId(null);
   }
 
   function removePerson(personId) {
@@ -578,18 +593,26 @@ function App() {
     setNotice('Person removed. Their expenses were reassigned to keep the ledger balanced.');
   }
 
-  function reorderPeople(targetId) {
-    if (!draggedPerson || draggedPerson === targetId) return;
+  function clearPersonDrag() {
+    draggedPersonRef.current = null;
+    setDraggedPerson(null);
+    setDropTarget(null);
+  }
+
+  function getPersonDropPosition(event) {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    return event.clientX < bounds.left + bounds.width / 2 ? 'before' : 'after';
+  }
+
+  function reorderPeople(targetId, position) {
+    const personId = draggedPersonRef.current || draggedPerson;
+    if (!personId) return;
     setLedger((current) => {
-      const people = [...current.people];
-      const from = people.findIndex((person) => person.id === draggedPerson);
-      const to = people.findIndex((person) => person.id === targetId);
-      if (from < 0 || to < 0) return current;
-      const [moved] = people.splice(from, 1);
-      people.splice(to, 0, moved);
+      const people = movePersonToPosition(current.people, personId, targetId, position);
+      if (people === current.people) return current;
       return { ...current, people };
     });
-    setDraggedPerson(null);
+    clearPersonDrag();
   }
 
   function resetExample() {
@@ -782,48 +805,102 @@ function App() {
             <th>Discount</th>
             <th>Total</th>
             <th>Paid by</th>
-            {ledger.people.map((person) => (
-              <th
-                className="person-heading"
-                key={person.id}
-                draggable
-                onDragStart={() => setDraggedPerson(person.id)}
-                onDragOver={(event) => event.preventDefault()}
-                onDrop={() => reorderPeople(person.id)}
-                onDragEnd={() => setDraggedPerson(null)}
-                title="Drag to reorder people"
-              >
-                <span className="person-column-label">
-                  <span className="drag-grip" aria-hidden="true">⠿</span>
-                  <input
-                    className="person-name-input"
-                    aria-label="Person name"
-                    value={person.name}
-                    onChange={(event) => setLedger((current) => ({
-                      ...current,
-                      people: current.people.map((item) => item.id === person.id
-                        ? { ...item, name: event.target.value }
-                        : item),
-                    }), `person-name:${person.id}`)}
-                  />
+            {ledger.people.map((person, personIndex) => {
+              const isPersonDropTarget = dropTarget?.type === 'person'
+                && dropTarget.personId === person.id;
+              const personDropPosition = isPersonDropTarget ? dropTarget.position : null;
+              return (
+                <th
+                  className={`person-heading ${draggedPerson === person.id ? 'is-dragging' : ''} ${personDropPosition ? `person-drop-${personDropPosition}` : ''}`}
+                  key={person.id}
+                  onDragOver={(event) => {
+                    const sourcePersonId = draggedPersonRef.current || draggedPerson;
+                    if (!sourcePersonId) return;
+                    event.preventDefault();
+                    if (sourcePersonId === person.id) {
+                      setDropTarget(null);
+                      return;
+                    }
+                    const position = getPersonDropPosition(event);
+                    setDropTarget((current) => (
+                      current?.type === 'person'
+                        && current.personId === person.id
+                        && current.position === position
+                        ? current
+                        : { type: 'person', personId: person.id, position }
+                    ));
+                  }}
+                  onDrop={(event) => {
+                    if (!draggedPersonRef.current && !draggedPerson) return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    reorderPeople(person.id, getPersonDropPosition(event));
+                  }}
+                >
                   <button
-                    className="remove-person"
+                    className="person-insert-button person-insert-before"
                     type="button"
-                    aria-label={`Remove ${person.name}`}
-                    title={`Remove ${person.name}`}
-                    onClick={() => removePerson(person.id)}
-                  >
-                    ×
-                  </button>
-                </span>
-              </th>
-            ))}
+                    aria-label={`Add person before ${person.name}`}
+                    title={`Add person before ${person.name}`}
+                    onClick={() => openAddPersonDialog(person.id)}
+                  >＋</button>
+                  <span className="person-column-label">
+                    <button
+                      className="person-drag-handle"
+                      type="button"
+                      draggable
+                      aria-label={`Drag ${person.name} column to reorder`}
+                      title="Drag to reorder people"
+                      onDragStart={(event) => {
+                        event.dataTransfer.effectAllowed = 'move';
+                        event.dataTransfer.setData('text/plain', person.id);
+                        draggedPersonRef.current = person.id;
+                        setDraggedPerson(person.id);
+                        setDropTarget(null);
+                      }}
+                      onDragEnd={clearPersonDrag}
+                    >
+                      <span className="drag-grip" aria-hidden="true">⠿</span>
+                    </button>
+                    <input
+                      className="person-name-input"
+                      aria-label="Person name"
+                      value={person.name}
+                      onChange={(event) => setLedger((current) => ({
+                        ...current,
+                        people: current.people.map((item) => item.id === person.id
+                          ? { ...item, name: event.target.value }
+                          : item),
+                      }), `person-name:${person.id}`)}
+                    />
+                    <button
+                      className="remove-person"
+                      type="button"
+                      aria-label={`Remove ${person.name}`}
+                      title={`Remove ${person.name}`}
+                      onClick={() => removePerson(person.id)}
+                    >
+                      ×
+                    </button>
+                  </span>
+                  {personIndex === ledger.people.length - 1 && (
+                    <button
+                      className="person-insert-button person-insert-after"
+                      type="button"
+                      aria-label={`Add person after ${person.name}`}
+                      title={`Add person after ${person.name}`}
+                      onClick={() => openAddPersonDialog()}
+                    >＋</button>
+                  )}
+                </th>
+              );
+            })}
             <th className="row-action-heading" aria-label="Actions" />
           </tr>
           <tr className="ratio-hint-row">
             <th colSpan={5}>Split ratio <span>· 1 = one equal share</span></th>
             <th colSpan={ledger.people.length + 1}>
-              <button className="add-person-link" type="button" onClick={() => setAddingPerson(true)}>＋ Add person</button>
+              <button className="add-person-link" type="button" onClick={() => openAddPersonDialog()}>＋ Add person</button>
             </th>
           </tr>
         </thead>
@@ -1034,7 +1111,24 @@ function App() {
     ? ledger.expenses.filter((expense) => expense.groupId === groupRemoval.groupId).length
     : 0;
   let dragFeedback = '';
-  if (draggedExpense && dropTarget?.type === 'expense') {
+  if (draggedPerson && dropTarget?.type === 'person') {
+    const source = ledger.people.find((person) => person.id === draggedPerson);
+    const targetPeople = ledger.people.filter((person) => person.id !== draggedPerson);
+    const targetIndex = targetPeople.findIndex((person) => person.id === dropTarget.personId);
+    if (source && targetIndex >= 0) {
+      const insertionIndex = targetIndex + (dropTarget.position === 'after' ? 1 : 0);
+      const previous = targetPeople[insertionIndex - 1];
+      const next = targetPeople[insertionIndex];
+      const location = previous && next
+        ? `between "${previous.name}" and "${next.name}"`
+        : next
+          ? `at the start, before "${next.name}"`
+          : previous
+            ? `at the end, after "${previous.name}"`
+            : 'as the only person';
+      dragFeedback = `Drop "${source.name}" ${location} in the people columns.`;
+    }
+  } else if (draggedExpense && dropTarget?.type === 'expense') {
     const source = ledger.expenses.find((expense) => expense.id === draggedExpense);
     const targetGroup = ledger.groups.find((group) => group.id === dropTarget.groupId);
     const targetGroupExpenses = ledger.expenses.filter((expense) => (
@@ -1313,10 +1407,10 @@ function App() {
 
       {addingPerson && (
         <div className="dialog-backdrop" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setAddingPerson(false);
+          if (event.target === event.currentTarget) closeAddPersonDialog();
         }}>
           <form className="add-person-dialog" onSubmit={addPerson}>
-            <button className="dialog-close" type="button" aria-label="Close" onClick={() => setAddingPerson(false)}>×</button>
+            <button className="dialog-close" type="button" aria-label="Close" onClick={closeAddPersonDialog}>×</button>
             <span className="dialog-kicker">YOUR GROUP</span>
             <h2>Add a person</h2>
             <p>They’ll be available for new splits. Existing expenses won’t change.</p>

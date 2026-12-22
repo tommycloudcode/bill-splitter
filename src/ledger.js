@@ -109,6 +109,26 @@ export function moveGroupToPosition(groups, groupId, targetId, position = 'befor
   return next.every((group, index) => group.id === groups[index].id) ? groups : next;
 }
 
+export function insertPersonAtPosition(people, person, beforePersonId = null) {
+  const targetIndex = beforePersonId
+    ? people.findIndex((item) => item.id === beforePersonId)
+    : -1;
+  const insertionIndex = targetIndex >= 0 ? targetIndex : people.length;
+  return [...people.slice(0, insertionIndex), person, ...people.slice(insertionIndex)];
+}
+
+export function movePersonToPosition(people, personId, targetId, position = 'before') {
+  if (personId === targetId) return people;
+  const sourceIndex = people.findIndex((person) => person.id === personId);
+  if (sourceIndex < 0 || !people.some((person) => person.id === targetId)) return people;
+
+  const next = [...people];
+  const [moved] = next.splice(sourceIndex, 1);
+  const targetIndex = next.findIndex((person) => person.id === targetId);
+  next.splice(targetIndex + (position === 'after' ? 1 : 0), 0, moved);
+  return next.every((person, index) => person.id === people[index].id) ? people : next;
+}
+
 export function removeExpenseGroup(groups, expenses, groupId, defaultGroupId, targetGroupId = null) {
   if (!groups.some((group) => group.id === groupId)) {
     return { groups, expenses, defaultGroupId };

@@ -5,9 +5,11 @@ import {
   createExpenseGroup,
   duplicateExpenseAfter,
   insertExpenseAtGroupPosition,
+  insertPersonAtPosition,
   moveExpenseToGroup,
   moveExpenseToPosition,
   moveGroupToPosition,
+  movePersonToPosition,
   removeExpenseGroup,
   toCents,
 } from '../src/ledger.js';
@@ -141,6 +143,31 @@ test('reorders groups before or after a target without changing group data', () 
   ]);
   assert.equal(moved[0].name, 'Weekend');
   assert.deepEqual(groups.map((group) => group.id), ['trip', 'shared', 'weekend']);
+});
+
+test('inserts a person before the selected column or at the end', () => {
+  const people = [{ id: 'avery' }, { id: 'quinn' }];
+  const inserted = insertPersonAtPosition(people, { id: 'jordan' }, 'quinn');
+  const appended = insertPersonAtPosition(inserted, { id: 'casey' });
+
+  assert.deepEqual(inserted.map((person) => person.id), ['avery', 'jordan', 'quinn']);
+  assert.deepEqual(appended.map((person) => person.id), ['avery', 'jordan', 'quinn', 'casey']);
+});
+
+test('moves a person before or after the target column', () => {
+  const people = [{ id: 'avery' }, { id: 'jordan' }, { id: 'quinn' }];
+
+  assert.deepEqual(movePersonToPosition(people, 'avery', 'jordan', 'after').map((person) => person.id), [
+    'jordan',
+    'avery',
+    'quinn',
+  ]);
+  assert.deepEqual(movePersonToPosition(people, 'quinn', 'avery', 'before').map((person) => person.id), [
+    'quinn',
+    'avery',
+    'jordan',
+  ]);
+  assert.deepEqual(people.map((person) => person.id), ['avery', 'jordan', 'quinn']);
 });
 
 test('removing the default group deletes its expenses and selects another default', () => {
