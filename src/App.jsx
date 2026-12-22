@@ -133,6 +133,17 @@ function formatLedgerDate(value) {
   });
 }
 
+function formatCompactLedgerDate(value) {
+  const date = new Date(`${value}T00:00:00Z`);
+  if (Number.isNaN(date.valueOf())) return value;
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
 function formatCharge(amount) {
   const formatted = Math.abs(amount).toLocaleString('en-US', {
     minimumFractionDigits: 2,
@@ -848,57 +859,53 @@ function App() {
       </header>
 
       <div className="content">
-        <section className="page-intro">
-          <div className="intro-copy">
-            <div className="eyebrow"><span className="status-dot" /> SHARED EXPENSES</div>
-            <input
-              className="ledger-title-input"
-              aria-label="Ledger title"
-              title="Rename ledger title"
-              maxLength={64}
-              value={ledger.title}
-              onChange={(event) => renameLedgerTitle(event.target.value)}
-              onBlur={(event) => {
-                const title = event.currentTarget.value.trim();
-                renameLedgerTitle(title || defaultLedger.title);
-              }}
-            />
-            <p className="date-line">
-              <span className="ledger-date-picker">
-                <span className="ledger-date-label">{formatLedgerDate(ledger.date)}</span>
-                <button
-                  className="date-picker-trigger"
-                  type="button"
-                  aria-label={`Change ledger date, ${formatLedgerDate(ledger.date)}`}
-                  title="Choose date"
-                  onClick={openDatePicker}
-                >
-                  ▦
-                </button>
-                <input
-                  className="sr-only"
-                  ref={datePickerRef}
-                  type="date"
-                  aria-label="Ledger date"
-                  tabIndex={-1}
-                  value={ledger.date}
-                  onChange={(event) => {
-                    if (event.target.value) {
-                      setLedger((current) => ({ ...current, date: event.target.value }));
-                    }
-                  }}
-                />
-              </span>
-              <span className="date-divider">·</span> Your group ledger
-            </p>
-          </div>
-        </section>
-
         <div className="ledger-card">
           <div className="ledger-card-heading">
-            <div>
-              <h2>Expense ledger</h2>
-              <p>Drop rows above or below another row to reorder or move them between groups. Use Add group to create groups.</p>
+            <div className="ledger-heading-main">
+              <div className="ledger-title-date-row">
+                <input
+                  className="ledger-title-input ledger-card-title-input"
+                  aria-label="Ledger title"
+                  title="Rename ledger title"
+                  maxLength={64}
+                  value={ledger.title}
+                  onChange={(event) => renameLedgerTitle(event.target.value)}
+                  onBlur={(event) => {
+                    const title = event.currentTarget.value.trim();
+                    renameLedgerTitle(title || defaultLedger.title);
+                  }}
+                />
+                <p className="date-line">
+                  <span className="ledger-date-picker">
+                    <span className="ledger-date-label">
+                      <span className="ledger-date-full">{formatLedgerDate(ledger.date)}</span>
+                      <span className="ledger-date-compact">{formatCompactLedgerDate(ledger.date)}</span>
+                    </span>
+                    <button
+                      className="date-picker-trigger"
+                      type="button"
+                      aria-label={`Change ledger date, ${formatLedgerDate(ledger.date)}`}
+                      title="Choose date"
+                      onClick={openDatePicker}
+                    >
+                      ▦
+                    </button>
+                    <input
+                      className="sr-only"
+                      ref={datePickerRef}
+                      type="date"
+                      aria-label="Ledger date"
+                      tabIndex={-1}
+                      value={ledger.date}
+                      onChange={(event) => {
+                        if (event.target.value) {
+                          setLedger((current) => ({ ...current, date: event.target.value }));
+                        }
+                      }}
+                    />
+                  </span>
+                </p>
+              </div>
             </div>
             <div className="ledger-heading-actions">
               <div className="legend"><span className="legend-check">✓</span> Included in split <span className="legend-divider" /> Adjust the ratio</div>
