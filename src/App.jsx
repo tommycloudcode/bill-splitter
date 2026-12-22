@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   allocateShares,
-  createExpenseGroup,
   duplicateExpenseAfter,
   moveExpenseToGroup,
   moveExpenseToPosition,
@@ -464,34 +463,22 @@ function App() {
     setDropTarget(null);
   }
 
+  function getExpenseDropPosition(event) {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    return event.clientY < bounds.top + bounds.height / 2 ? 'before' : 'after';
+  }
+
   function handleExpenseDrop(event, targetExpense) {
     event.preventDefault();
     const expenseId = draggedExpense || event.dataTransfer.getData('text/plain');
+    const position = getExpenseDropPosition(event);
     clearExpenseDrag();
     if (!expenseId || expenseId === targetExpense.id) return;
 
-    const bounds = event.currentTarget.getBoundingClientRect();
-    const dropRatio = (event.clientY - bounds.top) / bounds.height;
-    const isCenterDrop = dropRatio >= 0.25 && dropRatio <= 0.75;
-    const newGroupId = isCenterDrop && targetExpense.groupId === ledger.defaultGroupId
-      ? makeId('group')
-      : null;
     setLedger((current) => {
       const source = current.expenses.find((expense) => expense.id === expenseId);
       const target = current.expenses.find((expense) => expense.id === targetExpense.id);
       if (!source || !target) return current;
-      const sourceGroupId = source.groupId ?? null;
-      const targetGroupId = target.groupId;
-
-      if (isCenterDrop && targetGroupId === current.defaultGroupId) {
-        return {
-          ...current,
-          groups: [...current.groups, { id: newGroupId, name: 'New group' }],
-          expenses: createExpenseGroup(current.expenses, expenseId, target.id, newGroupId),
-        };
-      }
-
-      const position = dropRatio < 0.5 ? 'before' : 'after';
       const expenses = moveExpenseToPosition(current.expenses, expenseId, target.id, position);
       return expenses === current.expenses ? current : { ...current, expenses };
     });
@@ -590,13 +577,26 @@ function App() {
   const renderExpenseRow = (expense) => {
     const row = rows.find((item) => item.id === expense.id);
     const isEditingAmount = editingAmount?.id === expense.id;
+    const isDropTarget = dropTarget?.type === 'expense' && dropTarget.expenseId === expense.id;
     return (
       <tr
         key={expense.id}
-        className={`expense-row ${dropTarget === expense.id ? 'is-drop-target' : ''}`}
+        className={`expense-row ${isDropTarget ? `drop-${dropTarget.position}` : ''} ${draggedExpense === expense.id ? 'is-dragging' : ''}`}
         onDragOver={(event) => {
+          if (!draggedExpense) return;
           event.preventDefault();
-          setDropTarget(expense.id);
+          if (draggedExpense === expense.id) {
+            setDropTarget(null);
+            return;
+          }
+          const position = getExpenseDropPosition(event);
+          setDropTarget((current) => (
+            current?.type === 'expense'
+              && current.expenseId === expense.id
+              && current.position === position
+              ? current
+              : { type: 'expense', expenseId: expense.id, groupId: expense.groupId, position }
+          ));
         }}
         onDrop={(event) => handleExpenseDrop(event, expense)}
       >
@@ -605,12 +605,13 @@ function App() {
             className="expense-drag-handle"
             type="button"
             draggable
-            aria-label={`Drag ${expense.name || 'expense'} to reorder or group`}
-            title="Drop near a row edge to reorder; drop onto an item in the default group to group"
+            aria-label={`Drag ${expense.name || 'expense'} to reorder or move between groups`}
+            title="Drop above or below a row to place the item there, or on a group heading to append it"
             onDragStart={(event) => {
               event.dataTransfer.effectAllowed = 'move';
               event.dataTransfer.setData('text/plain', expense.id);
               setDraggedExpense(expense.id);
+              setDropTarget(null);
             }}
             onDragEnd={clearExpenseDrag}
           >
@@ -708,8 +709,8 @@ function App() {
                   ))}
                   onBlur={() => finishRatioEdit(expense, person.id)}
                 />
+                <span className="share-amount">{ratio > 0 ? formatMoney(row.shares[person.id] || 0) : '—'}</span>
               </div>
-              <span className="share-amount">{ratio > 0 ? formatMoney(row.shares[person.id] || 0) : '—'}</span>
             </td>
           );
         })}
@@ -737,9 +738,11 @@ function App() {
     );
   };
 
+  const expenseTableMinWidth = Math.max(900, 614 + ledger.people.length * 130);
+
   const renderExpenseHeader = () => (
     <div className="table-scroll">
-      <table className="expense-table" style={{ minWidth: `${Math.max(900, 614 + ledger.people.length * 100)}px` }}>
+      <table className="expense-table" style={{ minWidth: `${expenseTableMinWidth}px` }}>
         {renderExpenseColumns()}
         <thead>
           <tr>
@@ -817,13 +820,19 @@ function App() {
     const groupCharge = expenses.reduce((sum, expense) => sum + toCents(expense.amount), 0);
     const groupDiscount = expenses.reduce((sum, expense) => sum + toCents(expense.discount), 0);
     const dropKey = `group:${groupId}`;
+    const isDropTarget = dropTarget?.groupId === groupId;
     return (
       <section className="ledger-section" key={dropKey}>
         <div
-          className={`section-heading group-drop-target ${dropTarget === dropKey ? 'is-drop-target' : ''}`}
+          className={`section-heading group-drop-target ${isDropTarget ? 'is-drop-target' : ''}`}
           onDragOver={(event) => {
             event.preventDefault();
-            setDropTarget(dropKey);
+            if (!draggedExpense && !draggedGroup) return;
+            setDropTarget((current) => (
+              current?.type === 'group' && current.groupId === groupId
+                ? current
+                : { type: 'group', groupId }
+            ));
           }}
           onDrop={(event) => handleGroupDrop(event, groupId)}
         >
@@ -842,7 +851,7 @@ function App() {
               <span className="row-count">{expenses.length} items</span>
               <span className="group-total">{formatMoney(groupTotal)}</span>
             </div>
-            <p>Drag items onto this header to move them into this group.</p>
+            <p>Drop an item on this header to append it to this group.</p>
           </div>
           <div className="group-heading-actions">
             <button
@@ -855,6 +864,7 @@ function App() {
                 event.dataTransfer.effectAllowed = 'move';
                 event.dataTransfer.setData('text/plain', groupId);
                 setDraggedGroup(groupId);
+                setDropTarget(null);
               }}
               onDragEnd={clearGroupDrag}
             >
@@ -879,7 +889,7 @@ function App() {
           </div>
         </div>
         <div className="table-scroll">
-          <table className="expense-table" style={{ minWidth: `${Math.max(900, 614 + ledger.people.length * 100)}px` }}>
+          <table className="expense-table" style={{ minWidth: `${expenseTableMinWidth}px` }}>
             {renderExpenseColumns()}
             <tbody>
               {expenses.length ? expenses.map(renderExpenseRow) : (
@@ -928,6 +938,35 @@ function App() {
   const groupRemovalItemCount = groupRemoval
     ? ledger.expenses.filter((expense) => expense.groupId === groupRemoval.groupId).length
     : 0;
+  let dragFeedback = '';
+  if (draggedExpense && dropTarget?.type === 'expense') {
+    const source = ledger.expenses.find((expense) => expense.id === draggedExpense);
+    const targetGroup = ledger.groups.find((group) => group.id === dropTarget.groupId);
+    const targetGroupExpenses = ledger.expenses.filter((expense) => (
+      expense.groupId === dropTarget.groupId && expense.id !== draggedExpense
+    ));
+    const targetIndex = targetGroupExpenses.findIndex((expense) => expense.id === dropTarget.expenseId);
+    if (source && targetGroup && targetIndex >= 0) {
+      const insertionIndex = targetIndex + (dropTarget.position === 'after' ? 1 : 0);
+      const previous = targetGroupExpenses[insertionIndex - 1];
+      const next = targetGroupExpenses[insertionIndex];
+      const itemName = (expense) => expense?.name?.trim() || 'unnamed item';
+      const location = previous && next
+        ? `between "${itemName(previous)}" and "${itemName(next)}"`
+        : next
+          ? `at the start, before "${itemName(next)}"`
+          : previous
+            ? `at the end, after "${itemName(previous)}"`
+            : 'as the only item';
+      dragFeedback = `Drop "${itemName(source)}" in "${targetGroup.name}" ${location}.`;
+    }
+  } else if (draggedExpense && dropTarget?.type === 'group') {
+    const source = ledger.expenses.find((expense) => expense.id === draggedExpense);
+    const targetGroup = ledger.groups.find((group) => group.id === dropTarget.groupId);
+    if (source && targetGroup) {
+      dragFeedback = `Drop "${source.name?.trim() || 'unnamed item'}" to append it to "${targetGroup.name}".`;
+    }
+  }
 
   return (
     <main className="app-shell">
@@ -1042,7 +1081,7 @@ function App() {
           <div className="ledger-card-heading">
             <div>
               <h2>Expense ledger</h2>
-              <p>Drag rows to reorder (drop near a row edge) or drop an item onto one in the default group to create a group.</p>
+              <p>Drop rows above or below another row to reorder or move them between groups. Use Add group to create groups.</p>
             </div>
             <div className="ledger-heading-actions">
               <div className="legend"><span className="legend-check">✓</span> Included in split <span className="legend-divider" /> Adjust the ratio</div>
@@ -1095,6 +1134,8 @@ function App() {
           <span>Made for sharing the math, not the stress.</span>
         </footer>
       </div>
+
+      {dragFeedback && <div className="drag-feedback" role="status">{dragFeedback}</div>}
 
       {groupRemoval && groupRemovalGroup && (
         <div className="dialog-backdrop" onMouseDown={(event) => {
