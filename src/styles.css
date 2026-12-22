@@ -51,6 +51,8 @@ button { cursor: pointer; }
 .status-dot, .balance-note-dot { display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: #38b99a; vertical-align: 1px; }
 h1, h2, p { margin-top: 0; }
 h1 { margin: 8px 0 7px; font: 800 29px/1.2 Manrope, sans-serif; letter-spacing: -.9px; color: #202638; }
+.ledger-title-input { display: block; width: min(100%, 620px); margin: 8px 0 7px; border: 0; border-bottom: 1px solid transparent; border-radius: 0; padding: 0; outline: 0; color: #202638; background: transparent; font: 800 29px/1.2 Manrope, sans-serif; letter-spacing: -.9px; }
+.ledger-title-input:focus { border-bottom-color: #cbc8f4; }
 .date-line { margin: 0; display: flex; align-items: center; gap: 8px; color: #7d8495; font-size: 12px; }
 .date-line > span:first-child { color: #a4a8b7; font-size: 14px; }
 .date-divider { color: #c7cad4; }
@@ -212,7 +214,7 @@ h1 { margin: 8px 0 7px; font: 800 29px/1.2 Manrope, sans-serif; letter-spacing: 
   .reset-button { font-size: 10px; }
   .content { padding: 28px 14px 20px; }
   .page-intro { align-items: flex-start; flex-direction: column; margin-bottom: 18px; }
-  h1 { font-size: 25px; }
+  h1, .ledger-title-input { font-size: 25px; }
   .discount-setting { width: 100%; justify-content: space-between; }
   .overview-grid { grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 13px; }
   .overview-card { min-height: 100px; padding: 13px; }

@@ -25,7 +25,7 @@ For the first deployment, set the repository's Pages source to **GitHub Actions*
 
 ## Features
 
-- Start with an editable example ledger using fictional people and expenses.
+- Start with an editable example ledger using fictional people and expenses; rename the main ledger title inline.
 - Add items from each group header, or create groups from the ledger heading. New expenses start in **Ungrouped** unless added from another group.
 - Rename, remove, and drag to reorder groups. Removing a populated group asks for confirmation and moves its items to **Ungrouped**.
 - Reorder expenses with drag and drop, create groups by dropping one ungrouped item onto another, and rename group headers.

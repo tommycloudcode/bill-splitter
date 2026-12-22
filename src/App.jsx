@@ -34,6 +34,7 @@ const initialExpenses = [
 ];
 
 const defaultLedger = {
+  title: 'Pine Lake Weekend',
   people: initialPeople,
   expenses: initialExpenses,
   groups: [
@@ -75,7 +76,10 @@ function readLedger() {
         groupId: groupId === null || groupIds.has(groupId) ? groupId : null,
       };
     });
-    return { ...defaultLedger, ...parsed, groups, expenses };
+    const title = typeof parsed.title === 'string' && parsed.title.trim()
+      ? parsed.title
+      : defaultLedger.title;
+    return { ...defaultLedger, ...parsed, title, groups, expenses };
   } catch (error) {
     console.error('Could not load the saved ledger; showing the example ledger instead.', error);
     return defaultLedger;
@@ -303,6 +307,10 @@ function App() {
       ...current,
       groups: current.groups.map((group) => group.id === groupId ? { ...group, name } : group),
     }), `group-name:${groupId}`);
+  }
+
+  function renameLedgerTitle(title) {
+    setLedger((current) => current.title === title ? current : { ...current, title }, 'ledger-title');
   }
 
   function addGroup() {
@@ -806,7 +814,18 @@ function App() {
         <section className="page-intro">
           <div className="intro-copy">
             <div className="eyebrow"><span className="status-dot" /> SHARED EXPENSES</div>
-            <h1>Pine Lake Weekend</h1>
+            <input
+              className="ledger-title-input"
+              aria-label="Ledger title"
+              title="Rename ledger title"
+              maxLength={64}
+              value={ledger.title}
+              onChange={(event) => renameLedgerTitle(event.target.value)}
+              onBlur={(event) => {
+                const title = event.currentTarget.value.trim();
+                renameLedgerTitle(title || defaultLedger.title);
+              }}
+            />
             <p className="date-line"><span aria-hidden="true">▦</span> Saturday, June 20, 2026 <span className="date-divider">·</span> Your group ledger</p>
           </div>
           <div className="discount-setting">
