@@ -17,6 +17,8 @@ npm test
 
 ## Deploy to GitHub Pages
 
+Live app: [https://tommycloudcode.github.io/bill-splitter/](https://tommycloudcode.github.io/bill-splitter/)
+
 Pushing to `main` runs the GitHub Actions workflow, which runs the unit tests, builds the site, and deploys it to Pages. You can also trigger the workflow manually from the Actions tab.
 
 For the first deployment, set the repository's Pages source to **GitHub Actions** in **Settings → Pages**. The project base path is derived from `GITHUB_REPOSITORY`, so local development and the Pages deployment use the right asset paths.
