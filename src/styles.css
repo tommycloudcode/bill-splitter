@@ -48,7 +48,7 @@ button { cursor: pointer; }
 .content { max-width: 1760px; padding: 25px 32px 18px; margin: 0 auto; }
 .page-intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 14px; }
 .eyebrow { color: var(--purple); font-size: 11px; font-weight: 700; letter-spacing: 1.25px; }
-.status-dot, .balance-note-dot { display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: #38b99a; vertical-align: 1px; }
+.status-dot { display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: #38b99a; vertical-align: 1px; }
 h1, h2, p { margin-top: 0; }
 h1 { margin: 8px 0 7px; font: 800 29px/1.2 Manrope, sans-serif; letter-spacing: -.9px; color: #202638; }
 .ledger-title-input { display: block; width: min(100%, 620px); margin: 8px 0 7px; border: 0; border-bottom: 1px solid transparent; border-radius: 0; padding: 0; outline: 0; color: #202638; background: transparent; font: 800 29px/1.2 Manrope, sans-serif; letter-spacing: -.9px; }
@@ -70,10 +70,10 @@ h1 { margin: 8px 0 7px; font: 800 29px/1.2 Manrope, sans-serif; letter-spacing: 
 .percent-input input { width: 32px; border: 0; outline: 0; color: #514bb1; background: transparent; text-align: right; font-weight: 700; }
 .percent-input input::-webkit-inner-spin-button { appearance: none; }
 
-.ledger-card, .balances-card { background: #fff; border: 1px solid var(--line); border-radius: 13px; box-shadow: 0 4px 18px #252a3a07; overflow: hidden; }
+.ledger-card { background: #fff; border: 1px solid var(--line); border-radius: 13px; box-shadow: 0 4px 18px #252a3a07; overflow: hidden; }
 .ledger-card-heading { padding: 13px 20px 1px; display: flex; justify-content: space-between; gap: 16px; align-items: center; }
-.ledger-card-heading h2, .balance-heading h2 { margin: 0; font: 700 17px Manrope, sans-serif; letter-spacing: -.35px; }
-.ledger-card-heading p, .balance-heading p { margin: 5px 0 0; color: #8a90a0; font-size: 12px; }
+.ledger-card-heading h2 { margin: 0; font: 700 17px Manrope, sans-serif; letter-spacing: -.35px; }
+.ledger-card-heading p { margin: 5px 0 0; color: #8a90a0; font-size: 12px; }
 .ledger-heading-actions { display: flex; align-items: center; gap: 14px; }
 .legend { color: #999eab; font-size: 11px; white-space: nowrap; }
 .legend-check { color: #2da88c; font-weight: 700; font-size: 13px; }
@@ -189,25 +189,12 @@ h1 { margin: 8px 0 7px; font: 800 29px/1.2 Manrope, sans-serif; letter-spacing: 
 .ledger-section + .ledger-section { padding-top: 13px; }
 .ledger-section:last-child { padding-bottom: 12px; }
 
-.balances-card { margin-top: 14px; padding: 17px 20px 13px; }
-.balance-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.balance-heading .eyebrow { margin-bottom: 6px; font-size: 10px; }
-.balance-note { padding: 7px 10px; border: 1px solid #e8e8f1; border-radius: 20px; color: #858b9a; font-size: 10px; white-space: nowrap; }
-.balance-note-dot { width: 6px; height: 6px; margin-right: 5px; background: #a5a9b7; }
-.balance-table-wrap { margin-top: 12px; overflow-x: auto; }
-.balance-table { width: 100%; min-width: 530px; border-collapse: collapse; }
-.balance-table th { padding: 7px 10px; border-bottom: 1px solid #eceef3; color: #959aa8; text-align: right; font-size: 10px; font-weight: 600; }
-.balance-table th:first-child, .balance-table td:first-child { padding-left: 0; text-align: left; }
-.balance-table td { padding: 8px 10px; border-bottom: 1px solid #f0f1f5; color: #555b6b; text-align: right; font-size: 11px; }
-.balance-table td:first-child { display: flex; align-items: center; gap: 8px; color: #33394a; }
-.person-avatar { width: 24px; height: 24px; display: inline-grid; flex: 0 0 24px; place-items: center; border-radius: 8px; color: #fff; background: var(--avatar-color); font-size: 10px; font-weight: 700; }
-.balance-table td strong { font-size: 11px; font-weight: 600; }
-.balance-positive { color: #23896f !important; font-weight: 700; }
-.balance-negative { color: #c56862 !important; font-weight: 700; }
-.balance-description { font-size: 10px; font-weight: 500; }
-.balance-table tfoot td { padding-top: 12px; border-bottom: 0; color: #343a4a; font-size: 11px; font-weight: 700; }
-.balance-table tfoot td:first-child { display: table-cell; }
-.balance-footnote { margin: 10px 0 0; color: #9a9eab; font-size: 10px; }
+.settlement-row td { height: 29px; background: #fafafd; color: #555b6b; font-weight: 600; }
+.settlement-row td:first-child { color: #73798a; font-weight: 700; }
+.net-balance-row td { border-top: 1px solid #e9ebf2; }
+.settlement-row .net-balance-positive { color: #23896f; font-weight: 700; }
+.settlement-row .net-balance-negative { color: #c56862; font-weight: 700; }
+.net-balance-description { display: block; color: #858b9a; font-size: 9px; font-weight: 500; line-height: 1.1; }
 .page-footer { padding: 18px 2px 0; display: flex; justify-content: space-between; color: #a1a5b1; font-size: 10px; }
 
 .dialog-backdrop { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; overflow-y: auto; padding: 20px; background: #20253766; backdrop-filter: blur(3px); }
@@ -265,9 +252,6 @@ h1 { margin: 8px 0 7px; font: 800 29px/1.2 Manrope, sans-serif; letter-spacing: 
   .section-title-row { flex-wrap: wrap; gap: 6px; }
   .group-name-input { width: min(210px, 38vw); }
   .expense-table th:first-child, .expense-table td:first-child { padding-left: 15px; }
-  .balances-card { padding: 18px 14px 14px; }
-  .balance-heading { align-items: flex-start; flex-direction: column; }
-  .balance-note { white-space: normal; }
   .page-footer { flex-direction: column; gap: 7px; line-height: 1.4; }
 }
 

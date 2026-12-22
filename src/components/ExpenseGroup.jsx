@@ -34,6 +34,15 @@ export default function ExpenseGroup({
   const groupTotal = groupRows.reduce((sum, row) => sum + row.totalCents, 0);
   const groupCharge = expenses.reduce((sum, expense) => sum + toCents(expense.amount), 0);
   const groupDiscount = expenses.reduce((sum, expense) => sum + toCents(expense.discount), 0);
+  const settlement = ledger.people.map((person) => {
+    const personTotals = totals.people[person.id] || {};
+    const rawBalance = personTotals.balance || 0;
+    return {
+      person,
+      paid: personTotals.paid || 0,
+      balance: Math.sign(rawBalance) * Math.round(Math.abs(rawBalance)),
+    };
+  });
   const dropKey = `group:${groupId}`;
   const isExpenseGroupTarget = draggedExpense
     && dropTarget?.type === 'group'
@@ -193,17 +202,51 @@ export default function ExpenseGroup({
               <td />
             </tr>
             {groupIndex === ledger.groups.length - 1 && (
-              <tr className={`grand-total-row ${groupDropAfterGrandTotal ? 'group-drop-after-last' : ''}`}>
-                <td>Grand Total</td>
-                <td>{formatMoney(totals.charge)}</td>
-                <td className="discount-total">−{formatMoney(totals.discount)}</td>
-                <td>{formatMoney(totals.total)}</td>
-                <td />
-                {ledger.people.map((person) => (
-                  <td key={person.id}>{formatMoney(totals.people[person.id]?.share || 0)}</td>
-                ))}
-                <td />
-              </tr>
+              <>
+                <tr className={`grand-total-row ${groupDropAfterGrandTotal ? 'group-drop-after-last' : ''}`}>
+                  <td>Grand Total</td>
+                  <td>{formatMoney(totals.charge)}</td>
+                  <td className="discount-total">−{formatMoney(totals.discount)}</td>
+                  <td>{formatMoney(totals.total)}</td>
+                  <td>Share of costs</td>
+                  {ledger.people.map((person) => (
+                    <td key={person.id}>{formatMoney(totals.people[person.id]?.share || 0)}</td>
+                  ))}
+                  <td />
+                </tr>
+                <tr className="settlement-row">
+                  <td>Paid</td>
+                  <td />
+                  <td />
+                  <td />
+                  <td />
+                  {settlement.map(({ person, paid }) => (
+                    <td key={person.id}>{formatMoney(paid)}</td>
+                  ))}
+                  <td />
+                </tr>
+                <tr className="settlement-row net-balance-row">
+                  <td>Net balance</td>
+                  <td />
+                  <td />
+                  <td />
+                  <td />
+                  {settlement.map(({ person, balance }) => (
+                    <td
+                      className={balance > 0 ? 'net-balance-positive' : balance < 0 ? 'net-balance-negative' : ''}
+                      key={person.id}
+                    >
+                      <span className="net-balance-amount">
+                        {balance > 0 ? '+' : ''}{formatMoney(balance)}
+                      </span>
+                      <span className="net-balance-description">
+                        {balance > 0 ? 'gets back' : balance < 0 ? 'owes' : 'settled'}
+                      </span>
+                    </td>
+                  ))}
+                  <td />
+                </tr>
+              </>
             )}
           </tbody>
         </table>

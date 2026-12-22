@@ -12,7 +12,6 @@ import {
   toCents,
 } from './ledger.js';
 import AddPersonDialog from './components/AddPersonDialog.jsx';
-import BalanceSummary from './components/BalanceSummary.jsx';
 import ExpenseGroup from './components/ExpenseGroup.jsx';
 import ExpenseTableHeader from './components/ExpenseTableHeader.jsx';
 import GroupRemovalDialog from './components/GroupRemovalDialog.jsx';
@@ -927,8 +926,6 @@ function App() {
             <ExpenseGroup key={group.id} group={group} groupIndex={groupIndex} {...expenseGroupProps} />
           ))}
         </div>
-
-        <BalanceSummary people={ledger.people} totals={totals} formatMoney={formatMoney} />
 
         <footer className="page-footer">
           <span>Changes save automatically on this device.</span>
