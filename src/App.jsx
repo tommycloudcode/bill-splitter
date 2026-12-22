@@ -114,6 +114,18 @@ function moneyFormatter(currency) {
   };
 }
 
+function formatLedgerDate(value) {
+  const date = new Date(`${value}T00:00:00Z`);
+  if (Number.isNaN(date.valueOf())) return value;
+  return date.toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
 function formatCharge(amount) {
   const formatted = Math.abs(amount).toLocaleString('en-US', {
     minimumFractionDigits: 2,
@@ -937,18 +949,21 @@ function App() {
             />
             <p className="date-line">
               <span aria-hidden="true">▦</span>
-              <input
-                className="ledger-date-input"
-                type="date"
-                aria-label="Ledger date"
-                title="Change ledger date"
-                value={ledger.date}
-                onChange={(event) => {
-                  if (event.target.value) {
-                    setLedger((current) => ({ ...current, date: event.target.value }));
-                  }
-                }}
-              />
+              <label className="ledger-date-picker">
+                <span className="ledger-date-label">{formatLedgerDate(ledger.date)}</span>
+                <input
+                  className="ledger-date-input"
+                  type="date"
+                  aria-label="Ledger date"
+                  title="Change ledger date"
+                  value={ledger.date}
+                  onChange={(event) => {
+                    if (event.target.value) {
+                      setLedger((current) => ({ ...current, date: event.target.value }));
+                    }
+                  }}
+                />
+              </label>
               <span className="date-divider">·</span> Your group ledger
             </p>
           </div>
