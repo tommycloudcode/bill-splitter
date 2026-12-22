@@ -666,7 +666,7 @@ function App() {
     setNotice('Example ledger restored.');
   }
 
-  const expenseTableMinWidth = Math.max(900, 614 + ledger.people.length * 130);
+  const expenseTableMinWidth = Math.max(900, 614 + ledger.people.length * 100);
   const expenseRowProps = {
     people: ledger.people,
     formatMoney,
@@ -816,6 +816,24 @@ function App() {
               <span className="history-icon" aria-hidden="true">↷</span><span className="history-label">Redo</span>
             </button>
           </div>
+          <div className="discount-setting">
+            <div className="discount-setting-copy">
+              <span className="setting-icon" aria-hidden="true">%</span>
+              <div><strong><span className="discount-setting-default-label">Default </span>discount</strong><small>Applied to new item charges</small></div>
+            </div>
+            <label className="percent-input">
+              <input
+                type="number"
+                min="0"
+                max="100"
+                step="1"
+                aria-label="Default discount percentage"
+                value={ledger.defaultDiscount}
+                onChange={(event) => updateDefaultDiscount(event.target.value)}
+              />
+              <span>%</span>
+            </label>
+          </div>
           <label className="currency-control">
             <span>Currency</span>
             <select
@@ -874,24 +892,6 @@ function App() {
               </span>
               <span className="date-divider">·</span> Your group ledger
             </p>
-          </div>
-          <div className="discount-setting">
-            <div className="discount-setting-copy">
-              <span className="setting-icon" aria-hidden="true">%</span>
-              <div><strong>Default discount</strong><small>Applied to new item charges</small></div>
-            </div>
-            <label className="percent-input">
-              <input
-                type="number"
-                min="0"
-                max="100"
-                step="1"
-                aria-label="Default discount percentage"
-                value={ledger.defaultDiscount}
-                onChange={(event) => updateDefaultDiscount(event.target.value)}
-              />
-              <span>%</span>
-            </label>
           </div>
         </section>
 
