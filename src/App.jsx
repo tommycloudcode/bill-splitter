@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   allocateShares,
   duplicateExpenseAfter,
+  insertExpenseAtGroupPosition,
   moveExpenseToGroup,
   moveExpenseToPosition,
   moveGroupToPosition,
@@ -349,7 +350,7 @@ function App() {
     updateExpense(expense.id, (current) => ({ ...current, ratios }));
   }
 
-  function addExpense(groupId = ledger.defaultGroupId) {
+  function addExpense(groupId = ledger.defaultGroupId, beforeExpenseId = null) {
     const ratios = Object.fromEntries(ledger.people.map((person) => [person.id, 1]));
     const expense = {
       id: makeId('expense'),
@@ -361,7 +362,10 @@ function App() {
       payer: ledger.people[0]?.id || '',
       ratios,
     };
-    setLedger((current) => ({ ...current, expenses: [...current.expenses, expense] }));
+    setLedger((current) => ({
+      ...current,
+      expenses: insertExpenseAtGroupPosition(current.expenses, expense, beforeExpenseId),
+    }));
     const groupName = ledger.groups.find((group) => group.id === groupId)?.name || 'the selected group';
     setNotice(`Expense added to ${groupName}. Enter the item details below.`);
   }
@@ -488,10 +492,9 @@ function App() {
     event.preventDefault();
     if (draggedGroup) {
       const sourceGroupId = draggedGroup;
+      const position = getExpenseDropPosition(event);
       clearGroupDrag();
       if (sourceGroupId === groupId) return;
-      const bounds = event.currentTarget.getBoundingClientRect();
-      const position = event.clientY < bounds.top + bounds.height / 2 ? 'before' : 'after';
       setLedger((current) => {
         const groups = moveGroupToPosition(current.groups, sourceGroupId, groupId, position);
         return groups === current.groups ? current : { ...current, groups };
@@ -820,24 +823,73 @@ function App() {
     const groupCharge = expenses.reduce((sum, expense) => sum + toCents(expense.amount), 0);
     const groupDiscount = expenses.reduce((sum, expense) => sum + toCents(expense.discount), 0);
     const dropKey = `group:${groupId}`;
-    const isDropTarget = dropTarget?.groupId === groupId;
+    const isExpenseGroupTarget = draggedExpense
+      && dropTarget?.type === 'group'
+      && dropTarget.groupId === groupId;
+    const groupDropPosition = draggedGroup
+      && dropTarget?.type === 'group'
+      && dropTarget.groupId === groupId
+      ? dropTarget.position
+      : null;
+    const insertionRows = expenses.length
+      ? expenses.flatMap((expense) => [
+        <tr className="row-insertion-row" key={`insert-before-${expense.id}`}>
+          <td className="row-insertion-cell" colSpan={ledger.people.length + 6}>
+            <button
+              className="row-insert-button"
+              type="button"
+              aria-label={`Add item to ${group.name} before ${expense.name || 'this item'}`}
+              title="Add item at this position"
+              onClick={() => addExpense(groupId, expense.id)}
+            >＋</button>
+          </td>
+        </tr>,
+        renderExpenseRow(expense),
+      ])
+      : null;
     return (
-      <section className="ledger-section" key={dropKey}>
+      <section
+        className={`ledger-section ${groupDropPosition ? `group-drop-${groupDropPosition}` : ''}`}
+        key={dropKey}
+      >
         <div
-          className={`section-heading group-drop-target ${isDropTarget ? 'is-drop-target' : ''}`}
+          className={`section-heading group-drop-target ${isExpenseGroupTarget ? 'is-drop-target' : ''}`}
           onDragOver={(event) => {
             event.preventDefault();
             if (!draggedExpense && !draggedGroup) return;
+            if (draggedGroup && draggedGroup === groupId) {
+              setDropTarget(null);
+              return;
+            }
+            const position = draggedGroup ? getExpenseDropPosition(event) : 'after';
             setDropTarget((current) => (
-              current?.type === 'group' && current.groupId === groupId
+              current?.type === 'group'
+                && current.groupId === groupId
+                && current.position === position
                 ? current
-                : { type: 'group', groupId }
+                : { type: 'group', groupId, position }
             ));
           }}
           onDrop={(event) => handleGroupDrop(event, groupId)}
         >
           <div>
             <div className="section-title-row">
+              <button
+                className="group-drag-handle"
+                type="button"
+                draggable
+                aria-label={`Drag ${group.name} group to reorder`}
+                title="Drag to reorder groups"
+                onDragStart={(event) => {
+                  event.dataTransfer.effectAllowed = 'move';
+                  event.dataTransfer.setData('text/plain', groupId);
+                  setDraggedGroup(groupId);
+                  setDropTarget(null);
+                }}
+                onDragEnd={clearGroupDrag}
+              >
+                <span className="drag-grip" aria-hidden="true">⠿</span>
+              </button>
               <input
                 className="group-name-input"
                 aria-label="Group name"
@@ -848,53 +900,48 @@ function App() {
                   if (!event.currentTarget.value.trim()) renameGroup(groupId, 'New group');
                 }}
               />
+              <button
+                className="icon-button remove-group"
+                type="button"
+                aria-label={`Remove ${group.name} group`}
+                title="Remove group"
+                onClick={() => removeGroup(groupId)}
+              >
+                ×
+              </button>
               <span className="row-count">{expenses.length} items</span>
               <span className="group-total">{formatMoney(groupTotal)}</span>
             </div>
             <p>Drop an item on this header to append it to this group.</p>
-          </div>
-          <div className="group-heading-actions">
-            <button
-              className="group-drag-handle"
-              type="button"
-              draggable
-              aria-label={`Drag ${group.name} group to reorder`}
-              title="Drag to reorder groups"
-              onDragStart={(event) => {
-                event.dataTransfer.effectAllowed = 'move';
-                event.dataTransfer.setData('text/plain', groupId);
-                setDraggedGroup(groupId);
-                setDropTarget(null);
-              }}
-              onDragEnd={clearGroupDrag}
-            >
-              <span className="drag-grip" aria-hidden="true">⠿</span>
-            </button>
-            <button
-              className="button button-light add-expense"
-              type="button"
-              onClick={() => addExpense(groupId)}
-            >
-              <span aria-hidden="true">＋</span> Add item
-            </button>
-            <button
-              className="icon-button remove-group"
-              type="button"
-              aria-label={`Remove ${group.name} group`}
-              title="Remove group"
-              onClick={() => removeGroup(groupId)}
-            >
-              ×
-            </button>
           </div>
         </div>
         <div className="table-scroll">
           <table className="expense-table" style={{ minWidth: `${expenseTableMinWidth}px` }}>
             {renderExpenseColumns()}
             <tbody>
-              {expenses.length ? expenses.map(renderExpenseRow) : (
+              {expenses.length ? (
+                <>
+                  {insertionRows}
+                  <tr className="row-insertion-row" key={`insert-after-${expenses[expenses.length - 1].id}`}>
+                    <td className="row-insertion-cell" colSpan={ledger.people.length + 6}>
+                      <button
+                        className="row-insert-button"
+                        type="button"
+                        aria-label={`Add item to the end of ${group.name}`}
+                        title="Add item at this position"
+                        onClick={() => addExpense(groupId)}
+                      >＋</button>
+                    </td>
+                  </tr>
+                </>
+              ) : (
                 <tr className="empty-row">
-                  <td colSpan={ledger.people.length + 6}>No items in this group yet.</td>
+                  <td colSpan={ledger.people.length + 6}>
+                    No items in this group yet.
+                    <button className="empty-add-row" type="button" onClick={() => addExpense(groupId)}>
+                      ＋ Add first item
+                    </button>
+                  </td>
                 </tr>
               )}
               <tr className="subtotal-row">
@@ -965,6 +1012,23 @@ function App() {
     const targetGroup = ledger.groups.find((group) => group.id === dropTarget.groupId);
     if (source && targetGroup) {
       dragFeedback = `Drop "${source.name?.trim() || 'unnamed item'}" to append it to "${targetGroup.name}".`;
+    }
+  } else if (draggedGroup && dropTarget?.type === 'group' && dropTarget.position) {
+    const source = ledger.groups.find((group) => group.id === draggedGroup);
+    const targetGroups = ledger.groups.filter((group) => group.id !== draggedGroup);
+    const targetIndex = targetGroups.findIndex((group) => group.id === dropTarget.groupId);
+    if (source && targetIndex >= 0) {
+      const insertionIndex = targetIndex + (dropTarget.position === 'after' ? 1 : 0);
+      const previous = targetGroups[insertionIndex - 1];
+      const next = targetGroups[insertionIndex];
+      const location = previous && next
+        ? `between "${previous.name}" and "${next.name}"`
+        : next
+          ? `at the start, before "${next.name}"`
+          : previous
+            ? `at the end, after "${previous.name}"`
+            : 'as the only group';
+      dragFeedback = `Drop "${source.name}" ${location}.`;
     }
   }
 

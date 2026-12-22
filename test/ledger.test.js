@@ -4,6 +4,7 @@ import {
   allocateShares,
   createExpenseGroup,
   duplicateExpenseAfter,
+  insertExpenseAtGroupPosition,
   moveExpenseToGroup,
   moveExpenseToPosition,
   moveGroupToPosition,
@@ -37,6 +38,41 @@ test('duplicates an expense immediately after the source without sharing split s
 test('returns the original expenses when the source row is missing', () => {
   const expenses = [{ id: 'cabin' }];
   assert.strictEqual(duplicateExpenseAfter(expenses, 'missing', 'copy'), expenses);
+});
+
+test('inserts a new expense before a group row or at the end of that group', () => {
+  const expenses = [
+    { id: 'trip-1', groupId: 'trip' },
+    { id: 'shared-1', groupId: 'shared' },
+    { id: 'trip-2', groupId: 'trip' },
+    { id: 'shared-2', groupId: 'shared' },
+  ];
+
+  const inserted = insertExpenseAtGroupPosition(
+    expenses,
+    { id: 'trip-new', groupId: 'trip' },
+    'trip-2',
+  );
+  const appended = insertExpenseAtGroupPosition(
+    inserted,
+    { id: 'trip-last', groupId: 'trip' },
+  );
+
+  assert.deepEqual(inserted.map((expense) => expense.id), [
+    'trip-1',
+    'shared-1',
+    'trip-new',
+    'trip-2',
+    'shared-2',
+  ]);
+  assert.deepEqual(appended.map((expense) => expense.id), [
+    'trip-1',
+    'shared-1',
+    'trip-new',
+    'trip-2',
+    'trip-last',
+    'shared-2',
+  ]);
 });
 
 test('reorders an expense before or after a target and adopts its group', () => {

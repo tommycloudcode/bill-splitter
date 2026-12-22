@@ -32,6 +32,20 @@ export function duplicateExpenseAfter(expenses, expenseId, duplicateId) {
   ];
 }
 
+export function insertExpenseAtGroupPosition(expenses, expense, beforeExpenseId = null) {
+  const targetIndex = beforeExpenseId
+    ? expenses.findIndex((item) => item.id === beforeExpenseId && item.groupId === expense.groupId)
+    : -1;
+  const lastGroupIndex = expenses.reduce(
+    (lastIndex, item, index) => item.groupId === expense.groupId ? index : lastIndex,
+    -1,
+  );
+  let insertionIndex = expenses.length;
+  if (targetIndex >= 0) insertionIndex = targetIndex;
+  else if (lastGroupIndex >= 0) insertionIndex = lastGroupIndex + 1;
+  return [...expenses.slice(0, insertionIndex), expense, ...expenses.slice(insertionIndex)];
+}
+
 export function moveExpenseToPosition(expenses, expenseId, targetId, position = 'before') {
   if (expenseId === targetId) return expenses;
   const sourceIndex = expenses.findIndex((expense) => expense.id === expenseId);
