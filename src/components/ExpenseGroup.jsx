@@ -137,16 +137,19 @@ export default function ExpenseGroup({
             >
               <span className="drag-grip" aria-hidden="true">⠿</span>
             </button>
-            <input
-              className="group-name-input"
-              aria-label="Group name"
-              maxLength={32}
-              value={group.name}
-              onChange={(event) => renameGroup(groupId, event.target.value)}
-              onBlur={(event) => {
-                if (!event.currentTarget.value.trim()) renameGroup(groupId, 'New group');
-              }}
-            />
+            <span className="editable-text-wrap group-name-text-wrap">
+              <input
+                className="group-name-input"
+                aria-label="Group name"
+                maxLength={32}
+                value={group.name}
+                onChange={(event) => renameGroup(groupId, event.target.value)}
+                onBlur={(event) => {
+                  if (!event.currentTarget.value.trim()) renameGroup(groupId, 'New group');
+                }}
+              />
+              <span className="editable-pencil" aria-hidden="true">✎</span>
+            </span>
             <button
               className="icon-button remove-group"
               type="button"

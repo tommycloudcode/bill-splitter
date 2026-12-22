@@ -842,6 +842,7 @@ function App() {
                 onChange={(event) => updateDefaultDiscount(event.target.value)}
               />
               <span>%</span>
+              <span className="editable-pencil" aria-hidden="true">✎</span>
             </label>
           </div>
           <label className="currency-control">
@@ -863,18 +864,21 @@ function App() {
           <div className="ledger-card-heading">
             <div className="ledger-heading-main">
               <div className="ledger-title-date-row">
-                <input
-                  className="ledger-title-input ledger-card-title-input"
-                  aria-label="Ledger title"
-                  title="Rename ledger title"
-                  maxLength={64}
-                  value={ledger.title}
-                  onChange={(event) => renameLedgerTitle(event.target.value)}
-                  onBlur={(event) => {
-                    const title = event.currentTarget.value.trim();
-                    renameLedgerTitle(title || defaultLedger.title);
-                  }}
-                />
+                <span className="editable-text-wrap ledger-title-text-wrap">
+                  <input
+                    className="ledger-title-input ledger-card-title-input"
+                    aria-label="Ledger title"
+                    title="Rename ledger title"
+                    maxLength={64}
+                    value={ledger.title}
+                    onChange={(event) => renameLedgerTitle(event.target.value)}
+                    onBlur={(event) => {
+                      const title = event.currentTarget.value.trim();
+                      renameLedgerTitle(title || defaultLedger.title);
+                    }}
+                  />
+                  <span className="editable-pencil" aria-hidden="true">✎</span>
+                </span>
                 <p className="date-line">
                   <span className="ledger-date-picker">
                     <span className="ledger-date-label">

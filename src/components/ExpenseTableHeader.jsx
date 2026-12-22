@@ -84,12 +84,15 @@ export default function ExpenseTableHeader({
                     >
                       <span className="drag-grip" aria-hidden="true">⠿</span>
                     </button>
-                    <input
-                      className="person-name-input"
-                      aria-label="Person name"
-                      value={person.name}
-                      onChange={(event) => renamePerson(person.id, event.target.value)}
-                    />
+                    <span className="editable-text-wrap person-name-text-wrap">
+                      <input
+                        className="person-name-input"
+                        aria-label="Person name"
+                        value={person.name}
+                        onChange={(event) => renamePerson(person.id, event.target.value)}
+                      />
+                      <span className="editable-pencil" aria-hidden="true">✎</span>
+                    </span>
                     <button
                       className="remove-person"
                       type="button"

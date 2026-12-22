@@ -44,49 +44,58 @@ export default function ExpenseRow({
         >
           <span className="drag-grip" aria-hidden="true">⠿</span>
         </button>
-        <input
-          className="text-input item-input"
-          aria-label="Expense name"
-          placeholder="Expense name"
-          value={expense.name}
-          onChange={(event) => updateExpense(
-            expense.id,
-            (current) => ({ ...current, name: event.target.value }),
-            `expense-name:${expense.id}`,
-          )}
-        />
+        <span className="editable-text-wrap item-name-text-wrap">
+          <input
+            className="text-input item-input"
+            aria-label="Expense name"
+            placeholder="Expense name"
+            value={expense.name}
+            onChange={(event) => updateExpense(
+              expense.id,
+              (current) => ({ ...current, name: event.target.value }),
+              `expense-name:${expense.id}`,
+            )}
+          />
+          <span className="editable-pencil" aria-hidden="true">✎</span>
+        </span>
       </td>
       <td>
         <label className="sr-only" htmlFor={`amount-${expense.id}`}>Item charge</label>
-        <input
-          id={`amount-${expense.id}`}
-          className="money-input charge-input"
-          type="text"
-          inputMode={isEditingAmount ? 'decimal' : 'none'}
-          readOnly={!isEditingAmount}
-          value={isEditingAmount ? editingAmount.value : formatCharge(expense.amount)}
-          onFocus={(event) => {
-            setEditingAmount({ id: expense.id, value: String(expense.amount) });
-            event.currentTarget.select();
-          }}
-          onChange={(event) => setEditingAmount((current) => current?.id === expense.id
-            ? { ...current, value: event.target.value }
-            : current)}
-          onBlur={() => finishAmountEdit(expense.id)}
-        />
+        <span className="editable-text-wrap charge-number-wrap">
+          <input
+            id={`amount-${expense.id}`}
+            className="money-input charge-input"
+            type="text"
+            inputMode={isEditingAmount ? 'decimal' : 'none'}
+            readOnly={!isEditingAmount}
+            value={isEditingAmount ? editingAmount.value : formatCharge(expense.amount)}
+            onFocus={(event) => {
+              setEditingAmount({ id: expense.id, value: String(expense.amount) });
+              event.currentTarget.select();
+            }}
+            onChange={(event) => setEditingAmount((current) => current?.id === expense.id
+              ? { ...current, value: event.target.value }
+              : current)}
+            onBlur={() => finishAmountEdit(expense.id)}
+          />
+          <span className="editable-pencil" aria-hidden="true">✎</span>
+        </span>
       </td>
       <td>
         <label className="sr-only" htmlFor={`discount-${expense.id}`}>Discount amount</label>
-        <input
-          id={`discount-${expense.id}`}
-          className="money-input discount-input"
-          type="number"
-          min="0"
-          max={Math.max(0, expense.amount)}
-          step="0.01"
-          value={expense.discount}
-          onChange={(event) => updateDiscount(expense.id, event.target.value)}
-        />
+        <span className="editable-text-wrap discount-number-wrap">
+          <input
+            id={`discount-${expense.id}`}
+            className="money-input discount-input"
+            type="number"
+            min="0"
+            max={Math.max(0, expense.amount)}
+            step="0.01"
+            value={expense.discount}
+            onChange={(event) => updateDiscount(expense.id, event.target.value)}
+          />
+          <span className="editable-pencil" aria-hidden="true">✎</span>
+        </span>
       </td>
       <td className="total-cell">{formatMoney(row.totalCents)}</td>
       <td>
@@ -115,27 +124,30 @@ export default function ExpenseRow({
                 aria-label={`Include ${person.name} in ${expense.name || 'expense'} split`}
                 onChange={(event) => togglePersonOnExpense(expense, person.id, event.target.checked)}
               />
-              <input
-                className="ratio-input"
-                type="number"
-                min="0"
-                step="0.01"
-                value={isEditingRatio ? editingRatio.value : ratio > 0 ? ratio : ''}
-                disabled={ratio <= 0 && !isEditingRatio}
-                aria-label={`${person.name} split ratio`}
-                title="Share ratio (1 means one equal share)"
-                onFocus={() => setEditingRatio({
-                  expenseId: expense.id,
-                  personId: person.id,
-                  value: String(ratio),
-                })}
-                onChange={(event) => setEditingRatio((current) => (
-                  current?.expenseId === expense.id && current.personId === person.id
-                    ? { ...current, value: event.target.value }
-                    : current
-                ))}
-                onBlur={() => finishRatioEdit(expense, person.id)}
-              />
+              <span className="editable-text-wrap ratio-number-wrap">
+                <input
+                  className="ratio-input"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={isEditingRatio ? editingRatio.value : ratio > 0 ? ratio : ''}
+                  disabled={ratio <= 0 && !isEditingRatio}
+                  aria-label={`${person.name} split ratio`}
+                  title="Share ratio (1 means one equal share)"
+                  onFocus={() => setEditingRatio({
+                    expenseId: expense.id,
+                    personId: person.id,
+                    value: String(ratio),
+                  })}
+                  onChange={(event) => setEditingRatio((current) => (
+                    current?.expenseId === expense.id && current.personId === person.id
+                      ? { ...current, value: event.target.value }
+                      : current
+                  ))}
+                  onBlur={() => finishRatioEdit(expense, person.id)}
+                />
+                {ratio > 0 && <span className="editable-pencil" aria-hidden="true">✎</span>}
+              </span>
               <span className="share-amount">{ratio > 0 ? formatMoney(row.shares[person.id] || 0) : '—'}</span>
             </div>
           </td>
