@@ -101,10 +101,21 @@ function roundMoney(amount) {
 
 function moneyFormatter(currency) {
   const symbols = { CNY: '¥', USD: '$', HKD: 'HK$', EUR: '€' };
-  return (amount) => `${symbols[currency] || currency}${(amount / 100).toLocaleString('en-US', {
+  return (amount) => {
+    const formatted = `${symbols[currency] || currency}${(Math.abs(amount) / 100).toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
+    return amount < 0 ? `(${formatted})` : formatted;
+  };
+}
+
+function formatCharge(amount) {
+  const formatted = Math.abs(amount).toLocaleString('en-US', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  })}`;
+  });
+  return amount < 0 ? `(${formatted})` : formatted;
 }
 
 function makeId(prefix) {
@@ -125,6 +136,7 @@ function App() {
   const [draggedExpense, setDraggedExpense] = useState(null);
   const [draggedGroup, setDraggedGroup] = useState(null);
   const [dropTarget, setDropTarget] = useState(null);
+  const [editingAmount, setEditingAmount] = useState(null);
   const [notice, setNotice] = useState('');
 
   function setLedger(updater, groupKey = null) {
@@ -201,7 +213,7 @@ function App() {
 
   const formatMoney = useMemo(() => moneyFormatter(ledger.currency), [ledger.currency]);
   const rows = useMemo(() => ledger.expenses.map((expense) => {
-    const totalCents = Math.max(0, toCents(expense.amount) - toCents(expense.discount));
+    const totalCents = toCents(expense.amount) - toCents(expense.discount);
     const shares = allocateCents(totalCents, ledger.people, expense.ratios || {});
     return { ...expense, totalCents, shares };
   }), [ledger.expenses, ledger.people]);
@@ -236,20 +248,30 @@ function App() {
   }
 
   function updateAmount(id, value) {
-    const amount = Math.max(0, roundMoney(value));
+    const amount = roundMoney(value);
     updateExpense(id, (expense) => ({
       ...expense,
       amount,
       discount: expense.discountMode === 'default'
-        ? roundMoney(amount * ledger.defaultDiscount / 100)
-        : Math.min(expense.discount, amount),
+        ? amount > 0 ? roundMoney(amount * ledger.defaultDiscount / 100) : 0
+        : Math.min(expense.discount, Math.max(0, amount)),
     }), `amount:${id}`);
+  }
+
+  function finishAmountEdit(id) {
+    const draft = editingAmount?.id === id ? editingAmount.value.trim() : '';
+    setEditingAmount(null);
+    if (!draft || !Number.isFinite(Number(draft))) {
+      setNotice('Enter a valid charge amount.');
+      return;
+    }
+    updateAmount(id, Number(draft));
   }
 
   function updateDiscount(id, value) {
     updateExpense(id, (expense) => ({
       ...expense,
-      discount: Math.min(Math.max(0, roundMoney(value)), expense.amount),
+      discount: Math.min(Math.max(0, roundMoney(value)), Math.max(0, expense.amount)),
       discountMode: 'manual',
     }), `discount:${id}`);
   }
@@ -493,6 +515,7 @@ function App() {
 
   const renderExpenseRow = (expense) => {
     const row = rows.find((item) => item.id === expense.id);
+    const isEditingAmount = editingAmount?.id === expense.id;
     return (
       <tr
         key={expense.id}
@@ -535,12 +558,19 @@ function App() {
           <label className="sr-only" htmlFor={`amount-${expense.id}`}>Item charge</label>
           <input
             id={`amount-${expense.id}`}
-            className="money-input"
-            type="number"
-            min="0"
-            step="0.01"
-            value={expense.amount}
-            onChange={(event) => updateAmount(expense.id, event.target.value)}
+            className="money-input charge-input"
+            type="text"
+            inputMode={isEditingAmount ? 'decimal' : 'none'}
+            readOnly={!isEditingAmount}
+            value={isEditingAmount ? editingAmount.value : formatCharge(expense.amount)}
+            onFocus={(event) => {
+              setEditingAmount({ id: expense.id, value: String(expense.amount) });
+              event.currentTarget.select();
+            }}
+            onChange={(event) => setEditingAmount((current) => current?.id === expense.id
+              ? { ...current, value: event.target.value }
+              : current)}
+            onBlur={() => finishAmountEdit(expense.id)}
           />
         </td>
         <td>
@@ -550,7 +580,7 @@ function App() {
             className="money-input discount-input"
             type="number"
             min="0"
-            max={expense.amount}
+            max={Math.max(0, expense.amount)}
             step="0.01"
             value={expense.discount}
             onChange={(event) => updateDiscount(expense.id, event.target.value)}
@@ -911,7 +941,7 @@ function App() {
                       <td>{formatMoney(totals.people[person.id]?.paid || 0)}</td>
                       <td>{formatMoney(totals.people[person.id]?.share || 0)}</td>
                       <td className={balance > 0 ? 'balance-positive' : balance < 0 ? 'balance-negative' : ''}>
-                        {balance > 0 ? '+' : balance < 0 ? '−' : ''}{formatMoney(Math.abs(balance))}
+                        {balance > 0 ? '+' : ''}{formatMoney(balance)}
                         <span className="balance-description">{balance > 0 ? ' gets back' : balance < 0 ? ' owes' : ' settled'}</span>
                       </td>
                     </tr>

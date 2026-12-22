@@ -129,6 +129,8 @@ h1 { margin: 8px 0 7px; font: 800 29px/1.2 Manrope, sans-serif; letter-spacing: 
 .item-input { width: 100%; min-width: 125px; padding: 4px 7px; }
 .item-input::placeholder { color: #afb3bf; }
 .money-input { width: 78px; padding: 4px 5px; text-align: right; }
+.charge-input { width: 94px; }
+.charge-input[readonly] { cursor: text; }
 .money-input::-webkit-inner-spin-button { appearance: none; }
 .discount-input { color: #b46c62; }
 .total-cell { font-weight: 700; color: #343a4a !important; }

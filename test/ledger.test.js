@@ -148,3 +148,12 @@ test('allocates equal-share remainder cents deterministically', () => {
     quinn: 34,
   });
 });
+
+test('allocates negative expense shares without losing credit cents', () => {
+  const people = [{ id: 'avery' }, { id: 'jordan' }, { id: 'quinn' }];
+
+  const shares = allocateCents(-100, people, { avery: 1, jordan: 1, quinn: 1 });
+
+  assert.deepEqual(shares, { avery: -34, jordan: -33, quinn: -33 });
+  assert.equal(Object.values(shares).reduce((sum, share) => sum + share, 0), -100);
+});
