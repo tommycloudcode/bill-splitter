@@ -1,0 +1,121 @@
+import React from 'react';
+import ExpenseColumns from './ExpenseColumns.jsx';
+
+export default function ExpenseTableHeader({
+  ledger,
+  minWidth,
+  draggedPerson,
+  setDraggedPerson,
+  draggedPersonRef,
+  dropTarget,
+  setDropTarget,
+  getPersonDropPosition,
+  reorderPeople,
+  clearPersonDrag,
+  openAddPersonDialog,
+  removePerson,
+  renamePerson,
+}) {
+  return (
+    <div className="table-scroll">
+      <table className="expense-table" style={{ minWidth: `${minWidth}px` }}>
+        <ExpenseColumns people={ledger.people} />
+        <thead>
+          <tr>
+            <th className="item-heading">Item</th>
+            <th>Charge</th>
+            <th>Discount</th>
+            <th>Total</th>
+            <th>Paid by</th>
+            {ledger.people.map((person, personIndex) => {
+              const isPersonDropTarget = dropTarget?.type === 'person'
+                && dropTarget.personId === person.id;
+              const personDropPosition = isPersonDropTarget ? dropTarget.position : null;
+              return (
+                <th
+                  className={`person-heading ${draggedPerson === person.id ? 'is-dragging' : ''} ${personDropPosition ? `person-drop-${personDropPosition}` : ''}`}
+                  key={person.id}
+                  onDragOver={(event) => {
+                    const sourcePersonId = draggedPersonRef.current || draggedPerson;
+                    if (!sourcePersonId) return;
+                    event.preventDefault();
+                    if (sourcePersonId === person.id) {
+                      setDropTarget(null);
+                      return;
+                    }
+                    const position = getPersonDropPosition(event);
+                    setDropTarget((current) => (
+                      current?.type === 'person'
+                        && current.personId === person.id
+                        && current.position === position
+                        ? current
+                        : { type: 'person', personId: person.id, position }
+                    ));
+                  }}
+                  onDrop={(event) => {
+                    if (!draggedPersonRef.current && !draggedPerson) return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    reorderPeople(person.id, getPersonDropPosition(event));
+                  }}
+                >
+                  <button
+                    className="person-insert-button person-insert-before"
+                    type="button"
+                    aria-label={`Add person before ${person.name}`}
+                    title={`Add person before ${person.name}`}
+                    onClick={() => openAddPersonDialog(person.id)}
+                  >＋</button>
+                  <span className="person-column-label">
+                    <button
+                      className="person-drag-handle"
+                      type="button"
+                      draggable
+                      aria-label={`Drag ${person.name} column to reorder`}
+                      title="Drag to reorder people"
+                      onDragStart={(event) => {
+                        event.dataTransfer.effectAllowed = 'move';
+                        event.dataTransfer.setData('text/plain', person.id);
+                        draggedPersonRef.current = person.id;
+                        setDraggedPerson(person.id);
+                        setDropTarget(null);
+                      }}
+                      onDragEnd={clearPersonDrag}
+                    >
+                      <span className="drag-grip" aria-hidden="true">⠿</span>
+                    </button>
+                    <input
+                      className="person-name-input"
+                      aria-label="Person name"
+                      value={person.name}
+                      onChange={(event) => renamePerson(person.id, event.target.value)}
+                    />
+                    <button
+                      className="remove-person"
+                      type="button"
+                      aria-label={`Remove ${person.name}`}
+                      title={`Remove ${person.name}`}
+                      onClick={() => removePerson(person.id)}
+                    >
+                      ×
+                    </button>
+                  </span>
+                  {personIndex === ledger.people.length - 1 && (
+                    <button
+                      className="person-insert-button person-insert-after"
+                      type="button"
+                      aria-label={`Add person after ${person.name}`}
+                      title={`Add person after ${person.name}`}
+                      onClick={() => openAddPersonDialog()}
+                    >＋</button>
+                  )}
+                </th>
+              );
+            })}
+            <th className="row-action-heading" aria-label="Actions" />
+          </tr>
+        </thead>
+      </table>
+    </div>
+  );
+}
