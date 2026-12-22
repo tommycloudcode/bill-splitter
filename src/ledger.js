@@ -2,23 +2,17 @@ export function toCents(amount) {
   return Math.round((Number(amount) || 0) * 100);
 }
 
-export function allocateCents(totalCents, people, ratios) {
+export function allocateShares(totalCents, people, ratios) {
   const selected = people
-    .map((person, order) => ({ id: person.id, order, weight: Number(ratios[person.id]) || 0 }))
+    .map((person) => ({ id: person.id, weight: Number(ratios[person.id]) || 0 }))
     .filter((entry) => entry.weight > 0);
 
   if (!selected.length) return {};
   const weightTotal = selected.reduce((sum, entry) => sum + entry.weight, 0);
-  const shares = selected.map((entry) => {
-    const exact = (totalCents * entry.weight) / weightTotal;
-    return { ...entry, cents: Math.floor(exact), remainder: exact - Math.floor(exact) };
-  });
-  let centsLeft = totalCents - shares.reduce((sum, entry) => sum + entry.cents, 0);
-  const remainderOrder = [...shares].sort((a, b) => b.remainder - a.remainder || b.order - a.order);
-  for (let index = 0; index < centsLeft; index += 1) {
-    remainderOrder[index % remainderOrder.length].cents += 1;
-  }
-  return Object.fromEntries(shares.map((entry) => [entry.id, entry.cents]));
+  return Object.fromEntries(selected.map((entry) => [
+    entry.id,
+    (totalCents * entry.weight) / weightTotal,
+  ]));
 }
 
 export function duplicateExpenseAfter(expenses, expenseId, duplicateId) {

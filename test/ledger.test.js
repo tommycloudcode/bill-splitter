@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  allocateCents,
+  allocateShares,
   createExpenseGroup,
   duplicateExpenseAfter,
   moveExpenseToGroup,
@@ -157,39 +157,38 @@ test('converts money to integer cents', () => {
   assert.equal(toCents(12.34), 1234);
 });
 
-test('allocates weighted shares in cents and excludes unchecked people', () => {
+test('allocates weighted fractional shares and excludes unchecked people', () => {
   const people = [{ id: 'avery' }, { id: 'jordan' }, { id: 'quinn' }];
+  const shares = allocateShares(100, people, { avery: 2, jordan: 1, quinn: 0 });
 
-  assert.deepEqual(allocateCents(100, people, { avery: 2, jordan: 1, quinn: 0 }), {
-    avery: 67,
-    jordan: 33,
-  });
+  assert.ok(Math.abs(shares.avery - (200 / 3)) < 1e-10);
+  assert.ok(Math.abs(shares.jordan - (100 / 3)) < 1e-10);
+  assert.equal(shares.quinn, undefined);
+  assert.ok(Math.abs(Object.values(shares).reduce((sum, share) => sum + share, 0) - 100) < 1e-10);
 });
 
 test('allocates hundredth-precision split ratios and excludes zero ratios', () => {
   const people = [{ id: 'avery' }, { id: 'jordan' }, { id: 'quinn' }];
+  const shares = allocateShares(1000, people, { avery: 1, jordan: 0.13, quinn: 0 });
 
-  assert.deepEqual(allocateCents(1000, people, { avery: 1, jordan: 0.13, quinn: 0 }), {
-    avery: 885,
-    jordan: 115,
-  });
+  assert.ok(Math.abs(shares.avery - (1000 / 1.13)) < 1e-10);
+  assert.ok(Math.abs(shares.jordan - (130 / 1.13)) < 1e-10);
+  assert.equal(shares.quinn, undefined);
 });
 
-test('allocates equal-share remainder cents deterministically', () => {
+test('allocates equal shares without assigning remainder cents', () => {
   const people = [{ id: 'avery' }, { id: 'jordan' }, { id: 'quinn' }];
+  const shares = allocateShares(100, people, { avery: 1, jordan: 1, quinn: 1 });
 
-  assert.deepEqual(allocateCents(100, people, { avery: 1, jordan: 1, quinn: 1 }), {
-    avery: 33,
-    jordan: 33,
-    quinn: 34,
-  });
+  assert.ok(Object.values(shares).every((share) => Math.abs(share - (100 / 3)) < 1e-10));
+  assert.ok(Math.abs(Object.values(shares).reduce((sum, share) => sum + share, 0) - 100) < 1e-10);
 });
 
-test('allocates negative expense shares without losing credit cents', () => {
+test('allocates negative expense shares evenly', () => {
   const people = [{ id: 'avery' }, { id: 'jordan' }, { id: 'quinn' }];
 
-  const shares = allocateCents(-100, people, { avery: 1, jordan: 1, quinn: 1 });
+  const shares = allocateShares(-100, people, { avery: 1, jordan: 1, quinn: 1 });
 
-  assert.deepEqual(shares, { avery: -34, jordan: -33, quinn: -33 });
-  assert.equal(Object.values(shares).reduce((sum, share) => sum + share, 0), -100);
+  assert.ok(Object.values(shares).every((share) => Math.abs(share - (-100 / 3)) < 1e-10));
+  assert.ok(Math.abs(Object.values(shares).reduce((sum, share) => sum + share, 0) + 100) < 1e-10);
 });

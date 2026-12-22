@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  allocateCents,
+  allocateShares,
   createExpenseGroup,
   duplicateExpenseAfter,
   moveExpenseToGroup,
@@ -240,7 +240,7 @@ function App() {
   const formatMoney = useMemo(() => moneyFormatter(ledger.currency), [ledger.currency]);
   const rows = useMemo(() => ledger.expenses.map((expense) => {
     const totalCents = toCents(expense.amount) - toCents(expense.discount);
-    const shares = allocateCents(totalCents, ledger.people, expense.ratios || {});
+    const shares = allocateShares(totalCents, ledger.people, expense.ratios || {});
     return { ...expense, totalCents, shares };
   }), [ledger.expenses, ledger.people]);
 
@@ -1069,7 +1069,8 @@ function App() {
               <thead><tr><th>Person</th><th>Paid</th><th>Share of costs</th><th>Net balance</th></tr></thead>
               <tbody>
                 {ledger.people.map((person) => {
-                  const balance = totals.people[person.id]?.balance || 0;
+                  const rawBalance = totals.people[person.id]?.balance || 0;
+                  const balance = Math.sign(rawBalance) * Math.round(Math.abs(rawBalance));
                   return (
                     <tr key={person.id}>
                       <td><span className="person-avatar" style={{ '--avatar-color': person.color }}>{person.name.slice(0, 1).toUpperCase()}</span><strong>{person.name}</strong></td>
