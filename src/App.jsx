@@ -146,6 +146,7 @@ function App() {
   }));
   const ledger = history.present;
   const lastEditGroup = useRef({ key: null, timestamp: 0 });
+  const datePickerRef = useRef(null);
   const [newPersonName, setNewPersonName] = useState('');
   const [addingPerson, setAddingPerson] = useState(false);
   const [draggedPerson, setDraggedPerson] = useState(null);
@@ -173,6 +174,13 @@ function App() {
         future: [],
       };
     });
+  }
+
+  function openDatePicker() {
+    const input = datePickerRef.current;
+    if (!input) return;
+    if (typeof input.showPicker === 'function') input.showPicker();
+    else input.click();
   }
 
   const undo = useCallback(() => {
@@ -948,14 +956,23 @@ function App() {
               }}
             />
             <p className="date-line">
-              <span aria-hidden="true">▦</span>
-              <label className="ledger-date-picker">
+              <span className="ledger-date-picker">
                 <span className="ledger-date-label">{formatLedgerDate(ledger.date)}</span>
+                <button
+                  className="date-picker-trigger"
+                  type="button"
+                  aria-label={`Change ledger date, ${formatLedgerDate(ledger.date)}`}
+                  title="Choose date"
+                  onClick={openDatePicker}
+                >
+                  ▦
+                </button>
                 <input
-                  className="ledger-date-input"
+                  className="sr-only"
+                  ref={datePickerRef}
                   type="date"
                   aria-label="Ledger date"
-                  title="Change ledger date"
+                  tabIndex={-1}
                   value={ledger.date}
                   onChange={(event) => {
                     if (event.target.value) {
@@ -963,7 +980,7 @@ function App() {
                     }
                   }}
                 />
-              </label>
+              </span>
               <span className="date-divider">·</span> Your group ledger
             </p>
           </div>
