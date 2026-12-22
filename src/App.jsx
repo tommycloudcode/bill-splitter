@@ -689,6 +689,78 @@ function App() {
     );
   };
 
+  const renderExpenseHeader = () => (
+    <div className="table-scroll">
+      <table className="expense-table" style={{ minWidth: `${Math.max(900, 614 + ledger.people.length * 100)}px` }}>
+        {renderExpenseColumns()}
+        <thead>
+          <tr>
+            <th className="item-heading">Item</th>
+            <th>Charge</th>
+            <th>Discount</th>
+            <th>Total</th>
+            <th>Paid by</th>
+            {ledger.people.map((person) => (
+              <th
+                className="person-heading"
+                key={person.id}
+                draggable
+                onDragStart={() => setDraggedPerson(person.id)}
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={() => reorderPeople(person.id)}
+                onDragEnd={() => setDraggedPerson(null)}
+                title="Drag to reorder people"
+              >
+                <span className="person-column-label">
+                  <span className="drag-grip" aria-hidden="true">⠿</span>
+                  <input
+                    className="person-name-input"
+                    aria-label="Person name"
+                    value={person.name}
+                    onChange={(event) => setLedger((current) => ({
+                      ...current,
+                      people: current.people.map((item) => item.id === person.id
+                        ? { ...item, name: event.target.value }
+                        : item),
+                    }), `person-name:${person.id}`)}
+                  />
+                  <button
+                    className="remove-person"
+                    type="button"
+                    aria-label={`Remove ${person.name}`}
+                    title={`Remove ${person.name}`}
+                    onClick={() => removePerson(person.id)}
+                  >
+                    ×
+                  </button>
+                </span>
+              </th>
+            ))}
+            <th className="row-action-heading" aria-label="Actions" />
+          </tr>
+          <tr className="ratio-hint-row">
+            <th colSpan={5}>Split ratio <span>· 1 = one equal share</span></th>
+            <th colSpan={ledger.people.length + 1}>
+              <button className="add-person-link" type="button" onClick={() => setAddingPerson(true)}>＋ Add person</button>
+            </th>
+          </tr>
+        </thead>
+      </table>
+    </div>
+  );
+
+  const renderExpenseColumns = () => (
+    <colgroup>
+      <col className="item-column" />
+      <col className="charge-column" />
+      <col className="discount-column" />
+      <col className="total-column" />
+      <col className="payer-column" />
+      {ledger.people.map((person) => <col className="person-column" key={person.id} />)}
+      <col className="action-column" />
+    </colgroup>
+  );
+
   const renderGroup = (group, groupIndex) => {
     const groupId = group.id;
     const expenses = ledger.expenses.filter((expense) => expense.groupId === groupId);
@@ -759,63 +831,8 @@ function App() {
           </div>
         </div>
         <div className="table-scroll">
-          <table className="expense-table">
-            <thead>
-              <tr>
-                <th className="item-heading">Item</th>
-                <th>Charge</th>
-                <th>Discount</th>
-                <th>Total</th>
-                <th>Paid by</th>
-                {ledger.people.map((person) => (
-                  <th
-                    className="person-heading"
-                    key={person.id}
-                    draggable={groupIndex === 0}
-                    onDragStart={groupIndex === 0 ? () => setDraggedPerson(person.id) : undefined}
-                    onDragOver={groupIndex === 0 ? (event) => event.preventDefault() : undefined}
-                    onDrop={groupIndex === 0 ? () => reorderPeople(person.id) : undefined}
-                    onDragEnd={groupIndex === 0 ? () => setDraggedPerson(null) : undefined}
-                    title={groupIndex === 0 ? 'Drag to reorder people' : undefined}
-                  >
-                    {groupIndex === 0 ? (
-                      <span className="person-column-label">
-                        <span className="drag-grip" aria-hidden="true">⠿</span>
-                        <input
-                          className="person-name-input"
-                          aria-label="Person name"
-                          value={person.name}
-                          onChange={(event) => setLedger((current) => ({
-                            ...current,
-                            people: current.people.map((item) => item.id === person.id
-                              ? { ...item, name: event.target.value }
-                              : item),
-                          }), `person-name:${person.id}`)}
-                        />
-                        <button
-                          className="remove-person"
-                          type="button"
-                          aria-label={`Remove ${person.name}`}
-                          title={`Remove ${person.name}`}
-                          onClick={() => removePerson(person.id)}
-                        >
-                          ×
-                        </button>
-                      </span>
-                    ) : <span className="person-name-static">{person.name}</span>}
-                  </th>
-                ))}
-                <th className="row-action-heading" aria-label="Actions" />
-              </tr>
-              <tr className="ratio-hint-row">
-                <th colSpan={5}>Split ratio <span>· 1 = one equal share</span></th>
-                <th colSpan={ledger.people.length + 1}>
-                  {groupIndex === 0
-                    ? <button className="add-person-link" type="button" onClick={() => setAddingPerson(true)}>＋ Add person</button>
-                    : <span className="person-hint">Share amounts shown below each ratio</span>}
-                </th>
-              </tr>
-            </thead>
+          <table className="expense-table" style={{ minWidth: `${Math.max(900, 614 + ledger.people.length * 100)}px` }}>
+            {renderExpenseColumns()}
             <tbody>
               {expenses.length ? expenses.map(renderExpenseRow) : (
                 <tr className="empty-row">
@@ -949,6 +966,7 @@ function App() {
               </button>
             </div>
           </div>
+          {renderExpenseHeader()}
           {ledger.groups.map(renderGroup)}
         </div>
 

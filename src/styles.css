@@ -92,7 +92,14 @@ h1 { margin: 8px 0 7px; font: 800 29px/1.2 Manrope, sans-serif; letter-spacing: 
 .button-light:hover { background: #e8e6ff; }
 .add-expense span { margin-right: 4px; font-size: 13px; vertical-align: -1px; }
 .table-scroll { overflow-x: auto; }
-.expense-table { width: 100%; min-width: 900px; border-collapse: collapse; table-layout: auto; }
+.expense-table { width: 100%; min-width: 900px; border-collapse: collapse; table-layout: fixed; }
+.expense-table .item-column { width: 180px; }
+.expense-table .charge-column { width: 110px; }
+.expense-table .discount-column { width: 95px; }
+.expense-table .total-column { width: 75px; }
+.expense-table .payer-column { width: 90px; }
+.expense-table .person-column { width: 100px; }
+.expense-table .action-column { width: 64px; }
 .expense-table th { height: 29px; padding: 0 8px; border-top: 1px solid #edf0f5; border-bottom: 1px solid #edf0f5; color: #868c9b; background: #fbfbfd; text-align: right; font-size: 10px; font-weight: 600; white-space: nowrap; }
 .expense-table th:first-child { padding-left: 24px; text-align: left; }
 .expense-table th:nth-child(5) { text-align: left; }
