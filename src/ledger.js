@@ -88,3 +88,25 @@ export function createExpenseGroup(expenses, firstId, secondId, groupId) {
     ? { ...expense, groupId }
     : expense);
 }
+
+export function moveGroupToPosition(groups, groupId, targetId, position = 'before') {
+  if (groupId === targetId) return groups;
+  const sourceIndex = groups.findIndex((group) => group.id === groupId);
+  if (sourceIndex < 0 || !groups.some((group) => group.id === targetId)) return groups;
+
+  const next = [...groups];
+  const [moved] = next.splice(sourceIndex, 1);
+  const targetIndex = next.findIndex((group) => group.id === targetId);
+  next.splice(targetIndex + (position === 'after' ? 1 : 0), 0, moved);
+  return next.every((group, index) => group.id === groups[index].id) ? groups : next;
+}
+
+export function removeExpenseGroup(groups, expenses, groupId) {
+  if (!groups.some((group) => group.id === groupId)) return { groups, expenses };
+  return {
+    groups: groups.filter((group) => group.id !== groupId),
+    expenses: expenses.map((expense) => expense.groupId === groupId
+      ? { ...expense, groupId: null }
+      : expense),
+  };
+}

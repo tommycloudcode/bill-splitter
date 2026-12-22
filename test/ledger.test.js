@@ -6,6 +6,8 @@ import {
   duplicateExpenseAfter,
   moveExpenseToGroup,
   moveExpenseToPosition,
+  moveGroupToPosition,
+  removeExpenseGroup,
   toCents,
 } from '../src/ledger.js';
 
@@ -84,6 +86,43 @@ test('groups two expenses without changing their order', () => {
     ['market', 'weekend'],
   ]);
   assert.deepEqual(expenses.map((expense) => expense.groupId), [null, null]);
+});
+
+test('reorders groups before or after a target without changing group data', () => {
+  const groups = [
+    { id: 'trip', name: 'Trip expenses' },
+    { id: 'shared', name: 'Shared expenses' },
+    { id: 'weekend', name: 'Weekend' },
+  ];
+
+  const moved = moveGroupToPosition(groups, 'weekend', 'trip', 'before');
+
+  assert.deepEqual(moved.map((group) => group.id), ['weekend', 'trip', 'shared']);
+  assert.deepEqual(moveGroupToPosition(moved, 'weekend', 'shared', 'after').map((group) => group.id), [
+    'trip',
+    'shared',
+    'weekend',
+  ]);
+  assert.equal(moved[0].name, 'Weekend');
+  assert.deepEqual(groups.map((group) => group.id), ['trip', 'shared', 'weekend']);
+});
+
+test('removing a group moves its expenses to Ungrouped', () => {
+  const groups = [{ id: 'trip', name: 'Trip' }, { id: 'shared', name: 'Shared' }];
+  const expenses = [
+    { id: 'cabin', groupId: 'trip' },
+    { id: 'cafe', groupId: 'shared' },
+    { id: 'market', groupId: null },
+  ];
+
+  const result = removeExpenseGroup(groups, expenses, 'trip');
+
+  assert.deepEqual(result.groups, [{ id: 'shared', name: 'Shared' }]);
+  assert.deepEqual(result.expenses.map((expense) => [expense.id, expense.groupId]), [
+    ['cabin', null],
+    ['cafe', 'shared'],
+    ['market', null],
+  ]);
 });
 
 test('converts money to integer cents', () => {
