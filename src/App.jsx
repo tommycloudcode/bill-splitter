@@ -1055,7 +1055,6 @@ function App() {
               ) : (
                 <tr className="empty-row">
                   <td colSpan={ledger.people.length + 6}>
-                    No items in this group yet.
                     <button className="empty-add-row" type="button" onClick={() => addExpense(groupId)}>
                       ＋ Add first item
                     </button>

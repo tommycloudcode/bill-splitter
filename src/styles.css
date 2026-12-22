@@ -184,8 +184,8 @@ h1 { margin: 8px 0 7px; font: 800 29px/1.2 Manrope, sans-serif; letter-spacing: 
 .grand-total-row.group-drop-after-last td { border-top-color: #7068d4; }
 .grand-total-row td:first-child { font-size: 12px; }
 .grand-total-row .discount-total { color: #a85e55; }
-.empty-row td { padding: 20px !important; color: #a1a5b1; text-align: center !important; }
-.empty-add-row { display: block; margin: 8px auto 0; border: 0; border-radius: 6px; padding: 5px 9px; color: #6159c5; background: #f7f6ff; font-size: 11px; font-weight: 700; }
+.empty-row td { height: 32px; padding: 4px 12px !important; text-align: center !important; }
+.empty-add-row { display: block; margin: 0 auto; border: 0; border-radius: 6px; padding: 5px 9px; color: #6159c5; background: #f7f6ff; font-size: 11px; font-weight: 700; }
 .ledger-section + .ledger-section { padding-top: 13px; }
 .ledger-section:last-child { padding-bottom: 12px; }
 
