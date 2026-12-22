@@ -26,7 +26,7 @@ For the first deployment, set the repository's Pages source to **GitHub Actions*
 ## Features
 
 - Start with an editable example ledger using fictional people and expenses; rename the main ledger title inline.
-- Add items from each group header, or create groups from the ledger heading. New expenses start in the default group, initially **Ungrouped**.
+- Add items from each group header, or create groups from the ledger heading. New expenses start in the default group, initially **Trip expenses**.
 - Rename, remove, and drag to reorder any group. Removing a populated group asks for confirmation and deletes its items; removing the default group selects a remaining group as the new default, creating a fresh **Ungrouped** group if needed.
 - Reorder expenses with drag and drop, create groups by dropping an item onto another in the default group, and rename group headers.
 - Duplicate an expense row with its payer, discount, and split ratios.

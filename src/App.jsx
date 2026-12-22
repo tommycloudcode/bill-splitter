@@ -38,11 +38,10 @@ const defaultLedger = {
   people: initialPeople,
   expenses: initialExpenses,
   groups: [
-    { id: 'ungrouped', name: 'Ungrouped' },
     { id: 'trip', name: 'Trip expenses' },
     { id: 'shared', name: 'Shared expenses' },
   ],
-  defaultGroupId: 'ungrouped',
+  defaultGroupId: 'trip',
   currency: 'CNY',
   defaultDiscount: 15,
 };
