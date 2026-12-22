@@ -66,18 +66,6 @@ h1 { margin: 8px 0 7px; font: 800 29px/1.2 Manrope, sans-serif; letter-spacing: 
 .percent-input input { width: 32px; border: 0; outline: 0; color: #514bb1; background: transparent; text-align: right; font-weight: 700; }
 .percent-input input::-webkit-inner-spin-button { appearance: none; }
 
-.overview-grid { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-.overview-card { min-height: 82px; padding: 10px 15px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: 0 3px 12px #242a3a05; }
-.total-card { background: linear-gradient(118deg, #625bc7 0%, #756fd5 100%); border-color: transparent; color: #fff; }
-.card-topline { display: flex; align-items: center; justify-content: space-between; color: #868c9d; font-size: 12px; font-weight: 600; }
-.total-card .card-topline { color: #e5e3ff; }
-.card-icon { width: 23px; height: 23px; border: 1px solid #ffffff3b; border-radius: 7px; display: grid; place-items: center; font-size: 14px; }
-.mini-icon { color: #999eaf; font-size: 15px; }
-.overview-card strong { display: block; margin-top: 6px; font: 700 20px/1 Manrope, sans-serif; letter-spacing: -.5px; color: #252b3b; }
-.total-card .main-total { color: #fff; }
-.card-caption { display: block; margin-top: 4px; color: #9a9eac; font-size: 10px; }
-.total-card .card-caption { color: #dedcff; }
-
 .ledger-card, .balances-card { background: #fff; border: 1px solid var(--line); border-radius: 13px; box-shadow: 0 4px 18px #252a3a07; overflow: hidden; }
 .ledger-card-heading { padding: 13px 20px 1px; display: flex; justify-content: space-between; gap: 16px; align-items: center; }
 .ledger-card-heading h2, .balance-heading h2 { margin: 0; font: 700 17px Manrope, sans-serif; letter-spacing: -.35px; }
@@ -160,8 +148,11 @@ h1 { margin: 8px 0 7px; font: 800 29px/1.2 Manrope, sans-serif; letter-spacing: 
 .duplicate-expense { color: #8c88c9; font-size: 14px; }
 .duplicate-expense:hover { color: var(--purple); background: #f1f0ff; }
 .subtotal-row td { height: 28px; border-top: 1px solid #e9eaf0; border-bottom: 0 !important; background: #fafafd; color: #414658; font-weight: 700; }
-.subtotal-row td:first-child { font-size: 10px; }
+.subtotal-row td:first-child { font-size: 11px; }
 .subtotal-row .discount-total { color: #b46c62; }
+.grand-total-row td { height: 34px; border-top: 2px solid #dfe1ea; border-bottom: 0 !important; background: #f5f5fb; color: #30364a; font-weight: 800; }
+.grand-total-row td:first-child { font-size: 12px; }
+.grand-total-row .discount-total { color: #a85e55; }
 .empty-row td { padding: 20px !important; color: #a1a5b1; text-align: center !important; }
 .ledger-section + .ledger-section { padding-top: 13px; }
 .ledger-section:last-child { padding-bottom: 12px; }
@@ -218,10 +209,6 @@ h1 { margin: 8px 0 7px; font: 800 29px/1.2 Manrope, sans-serif; letter-spacing: 
   .page-intro { align-items: flex-start; flex-direction: column; margin-bottom: 18px; }
   h1, .ledger-title-input { font-size: 25px; }
   .discount-setting { width: 100%; justify-content: space-between; }
-  .overview-grid { grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 13px; }
-  .overview-card { min-height: 100px; padding: 13px; }
-  .overview-card:first-child { grid-column: span 2; min-height: 100px; }
-  .overview-card strong { font-size: 21px; }
   .ledger-card-heading { align-items: flex-start; flex-direction: column; padding: 17px 15px 3px; }
   .ledger-heading-actions { width: 100%; justify-content: space-between; }
   .legend { white-space: normal; }

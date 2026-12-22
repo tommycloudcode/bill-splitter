@@ -224,11 +224,10 @@ function App() {
     return {
       people: summary,
       total: rows.reduce((sum, row) => sum + row.totalCents, 0),
-      grouped: rows
-        .filter((row) => row.groupId !== ledger.defaultGroupId)
-        .reduce((sum, row) => sum + row.totalCents, 0),
+      charge: rows.reduce((sum, row) => sum + toCents(row.amount), 0),
+      discount: rows.reduce((sum, row) => sum + toCents(row.discount), 0),
     };
-  }, [rows, ledger.people, ledger.defaultGroupId]);
+  }, [rows, ledger.people]);
 
   function updateExpense(id, updater, groupKey = null) {
     setLedger((current) => ({
@@ -774,6 +773,19 @@ function App() {
                 })}
                 <td />
               </tr>
+              {groupIndex === ledger.groups.length - 1 && (
+                <tr className="grand-total-row">
+                  <td>Grand Total</td>
+                  <td>{formatMoney(totals.charge)}</td>
+                  <td className="discount-total">−{formatMoney(totals.discount)}</td>
+                  <td>{formatMoney(totals.total)}</td>
+                  <td />
+                  {ledger.people.map((person) => (
+                    <td key={person.id}>{formatMoney(totals.people[person.id]?.share || 0)}</td>
+                  ))}
+                  <td />
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
@@ -861,24 +873,6 @@ function App() {
               <span>%</span>
             </label>
           </div>
-        </section>
-
-        <section className="overview-grid" aria-label="Expense overview">
-          <article className="overview-card total-card">
-            <div className="card-topline"><span>Total expenses</span><span className="card-icon" aria-hidden="true">↗</span></div>
-            <strong className="main-total">{formatMoney(totals.total)}</strong>
-            <span className="card-caption">{rows.length} expense{rows.length === 1 ? '' : 's'} across {ledger.groups.length + 1} groups</span>
-          </article>
-          <article className="overview-card">
-            <div className="card-topline"><span>Grouped expenses</span><span className="mini-icon" aria-hidden="true">▤</span></div>
-            <strong>{formatMoney(totals.grouped)}</strong>
-            <span className="card-caption">Assigned to named groups</span>
-          </article>
-          <article className="overview-card">
-            <div className="card-topline"><span>People</span><span className="mini-icon" aria-hidden="true">♧</span></div>
-            <strong>{ledger.people.length}</strong>
-            <span className="card-caption">Drag columns to reorder</span>
-          </article>
         </section>
 
         <div className="ledger-card">
