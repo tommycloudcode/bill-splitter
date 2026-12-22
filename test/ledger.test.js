@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { allocateCents, duplicateExpenseAfter, toCents } from '../src/ledger.js';
+
+test('duplicates an expense immediately after the source without sharing split state', () => {
+  const source = {
+    id: 'cabin',
+    section: 'trip',
+    name: 'Lakeside cabin',
+    amount: 1280,
+    discount: 192,
+    payer: 'quinn',
+    ratios: { avery: 1, quinn: 2 },
+  };
+  const following = { id: 'groceries', name: 'Market groceries' };
+  const expenses = [source, following];
+
+  const result = duplicateExpenseAfter(expenses, 'cabin', 'cabin-copy');
+
+  assert.deepEqual(result.map((expense) => expense.id), ['cabin', 'cabin-copy', 'groceries']);
+  assert.deepEqual(result[1], { ...source, id: 'cabin-copy' });
+  assert.notStrictEqual(result[1].ratios, source.ratios);
+  result[1].ratios.avery = 4;
+  assert.equal(source.ratios.avery, 1);
+  assert.equal(expenses.length, 2);
+});
+
+test('returns the original expenses when the source row is missing', () => {
+  const expenses = [{ id: 'cabin' }];
+  assert.strictEqual(duplicateExpenseAfter(expenses, 'missing', 'copy'), expenses);
+});
+
+test('converts money to integer cents', () => {
+  assert.equal(toCents(12.34), 1234);
+});
+
+test('allocates weighted shares in cents and excludes unchecked people', () => {
+  const people = [{ id: 'avery' }, { id: 'jordan' }, { id: 'quinn' }];
+
+  assert.deepEqual(allocateCents(100, people, { avery: 2, jordan: 1, quinn: 0 }), {
+    avery: 67,
+    jordan: 33,
+  });
+});
+
+test('allocates equal-share remainder cents deterministically', () => {
+  const people = [{ id: 'avery' }, { id: 'jordan' }, { id: 'quinn' }];
+
+  assert.deepEqual(allocateCents(100, people, { avery: 1, jordan: 1, quinn: 1 }), {
+    avery: 33,
+    jordan: 33,
+    quinn: 34,
+  });
+});
