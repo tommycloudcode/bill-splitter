@@ -55,6 +55,8 @@ h1 { margin: 8px 0 7px; font: 800 29px/1.2 Manrope, sans-serif; letter-spacing: 
 .ledger-title-input:focus { border-bottom-color: #cbc8f4; }
 .date-line { margin: 0; display: flex; align-items: center; gap: 8px; color: #7d8495; font-size: 12px; }
 .date-line > span:first-child { color: #a4a8b7; font-size: 14px; }
+.ledger-date-input { width: 140px; border: 0; border-bottom: 1px solid transparent; padding: 1px 2px; color: inherit; background: transparent; font: inherit; cursor: pointer; }
+.ledger-date-input:focus { outline: 0; border-bottom-color: #cbc8f4; }
 .date-divider { color: #c7cad4; }
 .discount-setting { display: flex; align-items: center; gap: 15px; padding: 8px 11px; background: #fff; border: 1px solid var(--line); border-radius: 11px; box-shadow: 0 3px 12px #242a3a05; }
 .discount-setting-copy { display: flex; align-items: center; gap: 10px; }

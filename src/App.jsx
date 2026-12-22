@@ -35,6 +35,7 @@ const initialExpenses = [
 
 const defaultLedger = {
   title: 'Pine Lake Weekend',
+  date: '2026-06-20',
   people: initialPeople,
   expenses: initialExpenses,
   groups: [
@@ -88,7 +89,10 @@ function readLedger() {
     const title = typeof parsed.title === 'string' && parsed.title.trim()
       ? parsed.title
       : defaultLedger.title;
-    return { ...defaultLedger, ...parsed, title, groups, defaultGroupId, expenses };
+    const date = typeof parsed.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.date)
+      ? parsed.date
+      : defaultLedger.date;
+    return { ...defaultLedger, ...parsed, title, date, groups, defaultGroupId, expenses };
   } catch (error) {
     console.error('Could not load the saved ledger; showing the example ledger instead.', error);
     return defaultLedger;
@@ -931,7 +935,22 @@ function App() {
                 renameLedgerTitle(title || defaultLedger.title);
               }}
             />
-            <p className="date-line"><span aria-hidden="true">▦</span> Saturday, June 20, 2026 <span className="date-divider">·</span> Your group ledger</p>
+            <p className="date-line">
+              <span aria-hidden="true">▦</span>
+              <input
+                className="ledger-date-input"
+                type="date"
+                aria-label="Ledger date"
+                title="Change ledger date"
+                value={ledger.date}
+                onChange={(event) => {
+                  if (event.target.value) {
+                    setLedger((current) => ({ ...current, date: event.target.value }));
+                  }
+                }}
+              />
+              <span className="date-divider">·</span> Your group ledger
+            </p>
           </div>
           <div className="discount-setting">
             <div className="discount-setting-copy">
