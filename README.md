@@ -26,7 +26,8 @@ For the first deployment, set the repository's Pages source to **GitHub Actions*
 ## Features
 
 - Start with an editable example ledger using fictional people and expenses.
-- Add and remove expenses in the trip or shared expenses sections.
+- Add and remove expenses in any group.
+- Reorder expenses with drag and drop, create groups by dropping one ungrouped item onto another, and rename group headers. New expenses start in **Ungrouped**.
 - Duplicate an expense row with its payer, discount, and split ratios.
 - Track the payer, charge, per-item discount, and split ratio for every expense.
 - New items split equally among all current people and use the configurable default discount (15% initially); set a discount to zero for no discount.

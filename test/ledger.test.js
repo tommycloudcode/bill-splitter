@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { allocateCents, duplicateExpenseAfter, toCents } from '../src/ledger.js';
+import {
+  allocateCents,
+  createExpenseGroup,
+  duplicateExpenseAfter,
+  moveExpenseToGroup,
+  moveExpenseToPosition,
+  toCents,
+} from '../src/ledger.js';
 
 test('duplicates an expense immediately after the source without sharing split state', () => {
   const source = {
@@ -28,6 +35,55 @@ test('duplicates an expense immediately after the source without sharing split s
 test('returns the original expenses when the source row is missing', () => {
   const expenses = [{ id: 'cabin' }];
   assert.strictEqual(duplicateExpenseAfter(expenses, 'missing', 'copy'), expenses);
+});
+
+test('reorders an expense before or after a target and adopts its group', () => {
+  const expenses = [
+    { id: 'cabin', groupId: 'trip' },
+    { id: 'cafe', groupId: 'shared' },
+    { id: 'market', groupId: 'trip' },
+  ];
+
+  const moved = moveExpenseToPosition(expenses, 'market', 'cafe', 'before');
+
+  assert.deepEqual(moved.map((expense) => [expense.id, expense.groupId]), [
+    ['cabin', 'trip'],
+    ['market', 'shared'],
+    ['cafe', 'shared'],
+  ]);
+  assert.deepEqual(moveExpenseToPosition(moved, 'cafe', 'market', 'after').map((expense) => expense.id), [
+    'cabin',
+    'market',
+    'cafe',
+  ]);
+});
+
+test('moves an expense to the end of a group', () => {
+  const expenses = [
+    { id: 'cabin', groupId: 'trip' },
+    { id: 'market', groupId: null },
+    { id: 'cafe', groupId: 'shared' },
+  ];
+
+  const moved = moveExpenseToGroup(expenses, 'cabin', 'shared');
+
+  assert.deepEqual(moved.map((expense) => [expense.id, expense.groupId]), [
+    ['market', null],
+    ['cafe', 'shared'],
+    ['cabin', 'shared'],
+  ]);
+});
+
+test('groups two expenses without changing their order', () => {
+  const expenses = [{ id: 'cabin', groupId: null }, { id: 'market', groupId: null }];
+
+  const grouped = createExpenseGroup(expenses, 'market', 'cabin', 'weekend');
+
+  assert.deepEqual(grouped.map((expense) => [expense.id, expense.groupId]), [
+    ['cabin', 'weekend'],
+    ['market', 'weekend'],
+  ]);
+  assert.deepEqual(expenses.map((expense) => expense.groupId), [null, null]);
 });
 
 test('converts money to integer cents', () => {
