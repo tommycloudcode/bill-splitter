@@ -859,6 +859,9 @@ function App() {
       && dropTarget.groupId === groupId
       ? dropTarget.position
       : null;
+    const groupDropAfterGrandTotal = groupDropPosition === 'after'
+      && groupIndex === ledger.groups.length - 1;
+    const sectionDropPosition = groupDropAfterGrandTotal ? null : groupDropPosition;
     const insertionRows = expenses.length
       ? expenses.flatMap((expense) => [
         <tr className="row-insertion-row" key={`insert-before-${expense.id}`}>
@@ -877,7 +880,7 @@ function App() {
       : null;
     return (
       <section
-        className={`ledger-section ${draggedGroup === groupId ? 'is-dragging' : ''} ${groupDropPosition ? `group-drop-${groupDropPosition}` : ''}`}
+        className={`ledger-section ${draggedGroup === groupId ? 'is-dragging' : ''} ${sectionDropPosition ? `group-drop-${sectionDropPosition}` : ''}`}
         key={dropKey}
         onDragOver={(event) => {
           if (!isGroupDrag(event)) return;
@@ -1002,7 +1005,7 @@ function App() {
                 <td />
               </tr>
               {groupIndex === ledger.groups.length - 1 && (
-                <tr className="grand-total-row">
+                <tr className={`grand-total-row ${groupDropAfterGrandTotal ? 'group-drop-after-last' : ''}`}>
                   <td>Grand Total</td>
                   <td>{formatMoney(totals.charge)}</td>
                   <td className="discount-total">−{formatMoney(totals.discount)}</td>

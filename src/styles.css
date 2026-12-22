@@ -175,6 +175,7 @@ h1 { margin: 8px 0 7px; font: 800 29px/1.2 Manrope, sans-serif; letter-spacing: 
 .subtotal-row td:first-child { font-size: 11px; }
 .subtotal-row .discount-total { color: #b46c62; }
 .grand-total-row td { height: 34px; border-top: 2px solid #dfe1ea; border-bottom: 0 !important; background: #f5f5fb; color: #30364a; font-weight: 800; }
+.grand-total-row.group-drop-after-last td { border-top-color: #7068d4; }
 .grand-total-row td:first-child { font-size: 12px; }
 .grand-total-row .discount-total { color: #a85e55; }
 .empty-row td { padding: 20px !important; color: #a1a5b1; text-align: center !important; }
