@@ -137,6 +137,7 @@ function App() {
   const [draggedGroup, setDraggedGroup] = useState(null);
   const [dropTarget, setDropTarget] = useState(null);
   const [editingAmount, setEditingAmount] = useState(null);
+  const [editingRatio, setEditingRatio] = useState(null);
   const [notice, setNotice] = useState('');
 
   function setLedger(updater, groupKey = null) {
@@ -266,6 +267,31 @@ function App() {
       return;
     }
     updateAmount(id, Number(draft));
+  }
+
+  function finishRatioEdit(expense, personId) {
+    if (editingRatio?.expenseId !== expense.id || editingRatio.personId !== personId) return;
+    const draft = editingRatio.value.trim();
+    const ratio = draft === '' ? 0 : Number(draft);
+    setEditingRatio(null);
+    if (
+      !Number.isFinite(ratio)
+      || ratio < 0
+      || (draft !== '' && !/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(draft))
+    ) {
+      setNotice('Enter a non-negative split ratio with no more than 2 decimal places.');
+      return;
+    }
+    if (ratio === 0 && !ledger.people.some((person) => (
+      person.id !== personId && Number(expense.ratios?.[person.id]) > 0
+    ))) {
+      setNotice('At least one person must remain included in the split.');
+      return;
+    }
+    updateExpense(expense.id, (current) => ({
+      ...current,
+      ratios: { ...current.ratios, [personId]: ratio },
+    }), `ratio:${expense.id}:${personId}`);
   }
 
   function updateDiscount(id, value) {
@@ -601,6 +627,8 @@ function App() {
         {ledger.people.map((person) => {
           const ratio = Number(expense.ratios?.[person.id]) || 0;
           const selectedCount = ledger.people.filter((item) => (Number(expense.ratios?.[item.id]) || 0) > 0).length;
+          const isEditingRatio = editingRatio?.expenseId === expense.id
+            && editingRatio.personId === person.id;
           return (
             <td className="split-cell" key={person.id}>
               <div className={`ratio-control ${ratio > 0 ? 'is-selected' : ''}`}>
@@ -614,19 +642,23 @@ function App() {
                 <input
                   className="ratio-input"
                   type="number"
-                  min="0.01"
-                  step="0.25"
-                  value={ratio > 0 ? ratio : ''}
-                  disabled={ratio <= 0}
+                  min="0"
+                  step="0.01"
+                  value={isEditingRatio ? editingRatio.value : ratio > 0 ? ratio : ''}
+                  disabled={ratio <= 0 && !isEditingRatio}
                   aria-label={`${person.name} split ratio`}
                   title="Share ratio (1 means one equal share)"
-                  onChange={(event) => {
-                    const value = Math.max(0.01, Number(event.target.value) || 0);
-                    updateExpense(expense.id, (current) => ({
-                      ...current,
-                      ratios: { ...current.ratios, [person.id]: value },
-                    }), `ratio:${expense.id}:${person.id}`);
-                  }}
+                  onFocus={() => setEditingRatio({
+                    expenseId: expense.id,
+                    personId: person.id,
+                    value: String(ratio),
+                  })}
+                  onChange={(event) => setEditingRatio((current) => (
+                    current?.expenseId === expense.id && current.personId === person.id
+                      ? { ...current, value: event.target.value }
+                      : current
+                  ))}
+                  onBlur={() => finishRatioEdit(expense, person.id)}
                 />
               </div>
               <span className="share-amount">{ratio > 0 ? formatMoney(row.shares[person.id] || 0) : '—'}</span>

@@ -139,6 +139,15 @@ test('allocates weighted shares in cents and excludes unchecked people', () => {
   });
 });
 
+test('allocates hundredth-precision split ratios and excludes zero ratios', () => {
+  const people = [{ id: 'avery' }, { id: 'jordan' }, { id: 'quinn' }];
+
+  assert.deepEqual(allocateCents(1000, people, { avery: 1, jordan: 0.13, quinn: 0 }), {
+    avery: 885,
+    jordan: 115,
+  });
+});
+
 test('allocates equal-share remainder cents deterministically', () => {
   const people = [{ id: 'avery' }, { id: 'jordan' }, { id: 'quinn' }];
 
