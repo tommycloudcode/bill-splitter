@@ -897,12 +897,6 @@ function App() {
             })}
             <th className="row-action-heading" aria-label="Actions" />
           </tr>
-          <tr className="ratio-hint-row">
-            <th colSpan={5}>Split ratio <span>· 1 = one equal share</span></th>
-            <th colSpan={ledger.people.length + 1}>
-              <button className="add-person-link" type="button" onClick={() => openAddPersonDialog()}>＋ Add person</button>
-            </th>
-          </tr>
         </thead>
       </table>
     </div>
@@ -1037,7 +1031,6 @@ function App() {
               <span className="row-count">{expenses.length} items</span>
               <span className="group-total">{formatMoney(groupTotal)}</span>
             </div>
-            <p>Drop an item here to append it; drop a group anywhere to reorder.</p>
           </div>
         </div>
         <div className="table-scroll">

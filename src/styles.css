@@ -87,7 +87,6 @@ h1 { margin: 8px 0 7px; font: 800 29px/1.2 Manrope, sans-serif; letter-spacing: 
 .section-heading h2 { margin: 0; font: 700 14px Manrope, sans-serif; color: #343a4b; }
 .group-name-input { width: min(230px, 42vw); border: 0; border-bottom: 1px solid transparent; padding: 0; outline: 0; color: #343a4b; background: transparent; font: 700 13px Manrope, sans-serif; }
 .group-name-input:focus { border-bottom-color: #8a84db; }
-.section-heading p { margin: 4px 0 0; color: #9a9eac; font-size: 11px; }
 .row-count { padding: 3px 7px; border-radius: 10px; color: #898e9f; background: #f3f4f8; font-size: 10px; font-weight: 600; }
 .group-total { color: #747a8b; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .button { border: 0; border-radius: 7px; padding: 8px 11px; font-size: 11px; font-weight: 700; transition: background .15s, transform .15s; }
@@ -151,11 +150,6 @@ h1 { margin: 8px 0 7px; font: 800 29px/1.2 Manrope, sans-serif; letter-spacing: 
 .remove-person { width: 17px; height: 17px; padding: 0; border: 0; border-radius: 5px; color: #a4a8b5; background: transparent; line-height: 15px; font-size: 14px; }
 .remove-person:hover { color: #d6505e; background: #fff0f1; }
 .row-action-heading { width: 32px; }
-.ratio-hint-row th { height: 20px; border-top: 0; color: #a1a5b1; background: #fff; text-align: left !important; font-size: 10px; font-weight: 500; }
-.ratio-hint-row th:first-child { padding-left: 24px; }
-.ratio-hint-row th span { color: #b0b4c0; }
-.add-person-link { padding: 2px 6px; border: 0; border-radius: 5px; background: transparent; color: #6159c5; font-size: 10px; font-weight: 700; }
-.add-person-link:hover { background: #f3f2ff; }
 .text-input, .money-input { height: 22px; border: 1px solid transparent; border-radius: 5px; color: #414759; background: transparent; outline: none; font-size: 11px; }
 .payer-select { height: 24px; max-width: 180px; border: 1px solid transparent; border-radius: 5px; padding: 0 18px 0 4px; color: #414759; background: transparent; outline: none; font-size: 11px; line-height: 1.2; }
 .payer-select option { font-size: 12px; }
@@ -264,8 +258,7 @@ h1 { margin: 8px 0 7px; font: 800 29px/1.2 Manrope, sans-serif; letter-spacing: 
   .section-heading.group-drop-target { align-items: flex-start; flex-wrap: wrap; }
   .section-title-row { flex-wrap: wrap; gap: 6px; }
   .group-name-input { width: min(210px, 38vw); }
-  .section-heading p { max-width: 250px; line-height: 1.4; }
-  .expense-table th:first-child, .expense-table td:first-child, .ratio-hint-row th:first-child { padding-left: 15px; }
+  .expense-table th:first-child, .expense-table td:first-child { padding-left: 15px; }
   .balances-card { padding: 18px 14px 14px; }
   .balance-heading { align-items: flex-start; flex-direction: column; }
   .balance-note { white-space: normal; }
