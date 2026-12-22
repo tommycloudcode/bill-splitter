@@ -101,12 +101,16 @@ export function moveGroupToPosition(groups, groupId, targetId, position = 'befor
   return next.every((group, index) => group.id === groups[index].id) ? groups : next;
 }
 
-export function removeExpenseGroup(groups, expenses, groupId) {
-  if (!groups.some((group) => group.id === groupId)) return { groups, expenses };
+export function removeExpenseGroup(groups, expenses, groupId, defaultGroupId) {
+  if (!groups.some((group) => group.id === groupId)) {
+    return { groups, expenses, defaultGroupId };
+  }
+  const remainingGroups = groups.filter((group) => group.id !== groupId);
   return {
-    groups: groups.filter((group) => group.id !== groupId),
-    expenses: expenses.map((expense) => expense.groupId === groupId
-      ? { ...expense, groupId: null }
-      : expense),
+    groups: remainingGroups,
+    expenses: expenses.filter((expense) => expense.groupId !== groupId),
+    defaultGroupId: defaultGroupId === groupId
+      ? remainingGroups[0]?.id ?? null
+      : defaultGroupId,
   };
 }

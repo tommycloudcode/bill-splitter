@@ -38,9 +38,11 @@ const defaultLedger = {
   people: initialPeople,
   expenses: initialExpenses,
   groups: [
+    { id: 'ungrouped', name: 'Ungrouped' },
     { id: 'trip', name: 'Trip expenses' },
     { id: 'shared', name: 'Shared expenses' },
   ],
+  defaultGroupId: 'ungrouped',
   currency: 'CNY',
   defaultDiscount: 15,
 };
@@ -66,20 +68,28 @@ function readLedger() {
     if (!Array.isArray(parsed.people) || !Array.isArray(parsed.expenses)) {
       throw new Error('Saved ledger is missing people or expenses.');
     }
-    const groups = Array.isArray(parsed.groups) ? parsed.groups : defaultLedger.groups;
+    let groups = Array.isArray(parsed.groups) ? parsed.groups : defaultLedger.groups;
+    let defaultGroupId = typeof parsed.defaultGroupId === 'string'
+      && groups.some((group) => group.id === parsed.defaultGroupId)
+      ? parsed.defaultGroupId
+      : groups.find((group) => group.id === 'ungrouped')?.id;
+    if (!defaultGroupId) {
+      groups = [{ id: 'ungrouped', name: 'Ungrouped' }, ...groups];
+      defaultGroupId = 'ungrouped';
+    }
     const groupIds = new Set(groups.map((group) => group.id));
     const expenses = parsed.expenses.map((expense) => {
       const { section, ...rest } = expense;
-      const groupId = expense.groupId ?? section ?? null;
+      const savedGroupId = expense.groupId ?? section ?? defaultGroupId;
       return {
         ...rest,
-        groupId: groupId === null || groupIds.has(groupId) ? groupId : null,
+        groupId: groupIds.has(savedGroupId) ? savedGroupId : defaultGroupId,
       };
     });
     const title = typeof parsed.title === 'string' && parsed.title.trim()
       ? parsed.title
       : defaultLedger.title;
-    return { ...defaultLedger, ...parsed, title, groups, expenses };
+    return { ...defaultLedger, ...parsed, title, groups, defaultGroupId, expenses };
   } catch (error) {
     console.error('Could not load the saved ledger; showing the example ledger instead.', error);
     return defaultLedger;
@@ -214,9 +224,11 @@ function App() {
     return {
       people: summary,
       total: rows.reduce((sum, row) => sum + row.totalCents, 0),
-      grouped: rows.filter((row) => row.groupId != null).reduce((sum, row) => sum + row.totalCents, 0),
+      grouped: rows
+        .filter((row) => row.groupId !== ledger.defaultGroupId)
+        .reduce((sum, row) => sum + row.totalCents, 0),
     };
-  }, [rows, ledger.people]);
+  }, [rows, ledger.people, ledger.defaultGroupId]);
 
   function updateExpense(id, updater, groupKey = null) {
     setLedger((current) => ({
@@ -267,7 +279,7 @@ function App() {
     updateExpense(expense.id, (current) => ({ ...current, ratios }));
   }
 
-  function addExpense(groupId = null) {
+  function addExpense(groupId = ledger.defaultGroupId) {
     const ratios = Object.fromEntries(ledger.people.map((person) => [person.id, 1]));
     const expense = {
       id: makeId('expense'),
@@ -280,9 +292,7 @@ function App() {
       ratios,
     };
     setLedger((current) => ({ ...current, expenses: [...current.expenses, expense] }));
-    const groupName = groupId === null
-      ? 'Ungrouped'
-      : ledger.groups.find((group) => group.id === groupId)?.name || 'the selected group';
+    const groupName = ledger.groups.find((group) => group.id === groupId)?.name || 'the selected group';
     setNotice(`Expense added to ${groupName}. Enter the item details below.`);
   }
 
@@ -323,16 +333,31 @@ function App() {
     if (!group) return;
     const groupExpenses = ledger.expenses.filter((expense) => expense.groupId === groupId);
     if (groupExpenses.length && !window.confirm(
-      `Remove "${group.name}" and move its ${groupExpenses.length} item${groupExpenses.length === 1 ? '' : 's'} to Ungrouped?`,
+      `Remove "${group.name}" and delete its ${groupExpenses.length} item${groupExpenses.length === 1 ? '' : 's'}?`,
     )) return;
 
+    const fallbackGroup = ledger.groups.length === 1
+      ? { id: makeId('group'), name: 'Ungrouped' }
+      : null;
+    const newDefaultName = ledger.defaultGroupId === groupId
+      ? ledger.groups.find((item) => item.id !== groupId)?.name || fallbackGroup?.name
+      : null;
     setLedger((current) => {
-      const updated = removeExpenseGroup(current.groups, current.expenses, groupId);
-      return updated.groups === current.groups ? current : { ...current, ...updated };
+      const updated = removeExpenseGroup(
+        current.groups,
+        current.expenses,
+        groupId,
+        current.defaultGroupId,
+      );
+      if (updated.groups === current.groups) return current;
+      return updated.groups.length || !fallbackGroup
+        ? { ...current, ...updated }
+        : { ...current, ...updated, groups: [fallbackGroup], defaultGroupId: fallbackGroup.id };
     });
-    if (groupExpenses.length) {
-      setNotice(`${groupExpenses.length} item${groupExpenses.length === 1 ? '' : 's'} moved to Ungrouped.`);
-    }
+    const removalNotice = groupExpenses.length
+      ? `${groupExpenses.length} item${groupExpenses.length === 1 ? '' : 's'} deleted.`
+      : 'Group removed.';
+    setNotice(`${removalNotice}${newDefaultName ? ` ${newDefaultName} is now the default group.` : ''}`);
   }
 
   function clearExpenseDrag() {
@@ -354,7 +379,7 @@ function App() {
     const bounds = event.currentTarget.getBoundingClientRect();
     const dropRatio = (event.clientY - bounds.top) / bounds.height;
     const isCenterDrop = dropRatio >= 0.25 && dropRatio <= 0.75;
-    const newGroupId = isCenterDrop && (targetExpense.groupId ?? null) === null
+    const newGroupId = isCenterDrop && targetExpense.groupId === ledger.defaultGroupId
       ? makeId('group')
       : null;
     setLedger((current) => {
@@ -362,9 +387,9 @@ function App() {
       const target = current.expenses.find((expense) => expense.id === targetExpense.id);
       if (!source || !target) return current;
       const sourceGroupId = source.groupId ?? null;
-      const targetGroupId = target.groupId ?? null;
+      const targetGroupId = target.groupId;
 
-      if (isCenterDrop && targetGroupId === null) {
+      if (isCenterDrop && targetGroupId === current.defaultGroupId) {
         return {
           ...current,
           groups: [...current.groups, { id: newGroupId, name: 'New group' }],
@@ -486,7 +511,7 @@ function App() {
             type="button"
             draggable
             aria-label={`Drag ${expense.name || 'expense'} to reorder or group`}
-            title="Drop near a row edge to reorder; drop onto an ungrouped item to group"
+            title="Drop near a row edge to reorder; drop onto an item in the default group to group"
             onDragStart={(event) => {
               event.dataTransfer.effectAllowed = 'move';
               event.dataTransfer.setData('text/plain', expense.id);
@@ -606,12 +631,12 @@ function App() {
 
   const renderGroup = (group, groupIndex) => {
     const groupId = group.id;
-    const expenses = ledger.expenses.filter((expense) => (expense.groupId ?? null) === groupId);
-    const groupRows = rows.filter((row) => (row.groupId ?? null) === groupId);
+    const expenses = ledger.expenses.filter((expense) => expense.groupId === groupId);
+    const groupRows = rows.filter((row) => row.groupId === groupId);
     const groupTotal = groupRows.reduce((sum, row) => sum + row.totalCents, 0);
     const groupCharge = expenses.reduce((sum, expense) => sum + toCents(expense.amount), 0);
     const groupDiscount = expenses.reduce((sum, expense) => sum + toCents(expense.discount), 0);
-    const dropKey = `group:${groupId ?? 'ungrouped'}`;
+    const dropKey = `group:${groupId}`;
     return (
       <section className="ledger-section" key={dropKey}>
         <div
@@ -624,45 +649,37 @@ function App() {
         >
           <div>
             <div className="section-title-row">
-              {groupId === null ? (
-                <h2>Ungrouped</h2>
-              ) : (
-                <input
-                  className="group-name-input"
-                  aria-label="Group name"
-                  maxLength={32}
-                  value={group.name}
-                  onChange={(event) => renameGroup(groupId, event.target.value)}
-                  onBlur={(event) => {
-                    if (!event.currentTarget.value.trim()) renameGroup(groupId, 'New group');
-                  }}
-                />
-              )}
+              <input
+                className="group-name-input"
+                aria-label="Group name"
+                maxLength={32}
+                value={group.name}
+                onChange={(event) => renameGroup(groupId, event.target.value)}
+                onBlur={(event) => {
+                  if (!event.currentTarget.value.trim()) renameGroup(groupId, 'New group');
+                }}
+              />
               <span className="row-count">{expenses.length} items</span>
               <span className="group-total">{formatMoney(groupTotal)}</span>
             </div>
-            <p>{groupId === null
-              ? 'Add items here or drop an item onto this header to move it here.'
-              : 'Drag items onto this header to move them into this group.'}</p>
+            <p>Drag items onto this header to move them into this group.</p>
           </div>
           <div className="group-heading-actions">
-            {groupId !== null && (
-              <button
-                className="group-drag-handle"
-                type="button"
-                draggable
-                aria-label={`Drag ${group.name} group to reorder`}
-                title="Drag to reorder groups"
-                onDragStart={(event) => {
-                  event.dataTransfer.effectAllowed = 'move';
-                  event.dataTransfer.setData('text/plain', groupId);
-                  setDraggedGroup(groupId);
-                }}
-                onDragEnd={clearGroupDrag}
-              >
-                <span className="drag-grip" aria-hidden="true">⠿</span>
-              </button>
-            )}
+            <button
+              className="group-drag-handle"
+              type="button"
+              draggable
+              aria-label={`Drag ${group.name} group to reorder`}
+              title="Drag to reorder groups"
+              onDragStart={(event) => {
+                event.dataTransfer.effectAllowed = 'move';
+                event.dataTransfer.setData('text/plain', groupId);
+                setDraggedGroup(groupId);
+              }}
+              onDragEnd={clearGroupDrag}
+            >
+              <span className="drag-grip" aria-hidden="true">⠿</span>
+            </button>
             <button
               className="button button-light add-expense"
               type="button"
@@ -670,17 +687,15 @@ function App() {
             >
               <span aria-hidden="true">＋</span> Add item
             </button>
-            {groupId !== null && (
-              <button
-                className="icon-button remove-group"
-                type="button"
-                aria-label={`Remove ${group.name} group`}
-                title="Remove group"
-                onClick={() => removeGroup(groupId)}
-              >
-                ×
-              </button>
-            )}
+            <button
+              className="icon-button remove-group"
+              type="button"
+              aria-label={`Remove ${group.name} group`}
+              title="Remove group"
+              onClick={() => removeGroup(groupId)}
+            >
+              ×
+            </button>
           </div>
         </div>
         <div className="table-scroll">
@@ -870,7 +885,7 @@ function App() {
           <div className="ledger-card-heading">
             <div>
               <h2>Expense ledger</h2>
-              <p>Drag rows to reorder (drop near a row edge) or drop one ungrouped item onto another to group them.</p>
+              <p>Drag rows to reorder (drop near a row edge) or drop an item onto one in the default group to create a group.</p>
             </div>
             <div className="ledger-heading-actions">
               <div className="legend"><span className="legend-check">✓</span> Included in split <span className="legend-divider" /> Adjust the ratio</div>
@@ -879,8 +894,7 @@ function App() {
               </button>
             </div>
           </div>
-          {renderGroup({ id: null, name: 'Ungrouped' }, 0)}
-          {ledger.groups.map((group, index) => renderGroup(group, index + 1))}
+          {ledger.groups.map(renderGroup)}
         </div>
 
         <section className="balances-card">

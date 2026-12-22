@@ -63,21 +63,21 @@ test('reorders an expense before or after a target and adopts its group', () => 
 test('moves an expense to the end of a group', () => {
   const expenses = [
     { id: 'cabin', groupId: 'trip' },
-    { id: 'market', groupId: null },
+    { id: 'market', groupId: 'ungrouped' },
     { id: 'cafe', groupId: 'shared' },
   ];
 
   const moved = moveExpenseToGroup(expenses, 'cabin', 'shared');
 
   assert.deepEqual(moved.map((expense) => [expense.id, expense.groupId]), [
-    ['market', null],
+    ['market', 'ungrouped'],
     ['cafe', 'shared'],
     ['cabin', 'shared'],
   ]);
 });
 
 test('groups two expenses without changing their order', () => {
-  const expenses = [{ id: 'cabin', groupId: null }, { id: 'market', groupId: null }];
+  const expenses = [{ id: 'cabin', groupId: 'ungrouped' }, { id: 'market', groupId: 'ungrouped' }];
 
   const grouped = createExpenseGroup(expenses, 'market', 'cabin', 'weekend');
 
@@ -85,7 +85,7 @@ test('groups two expenses without changing their order', () => {
     ['cabin', 'weekend'],
     ['market', 'weekend'],
   ]);
-  assert.deepEqual(expenses.map((expense) => expense.groupId), [null, null]);
+  assert.deepEqual(expenses.map((expense) => expense.groupId), ['ungrouped', 'ungrouped']);
 });
 
 test('reorders groups before or after a target without changing group data', () => {
@@ -107,22 +107,23 @@ test('reorders groups before or after a target without changing group data', () 
   assert.deepEqual(groups.map((group) => group.id), ['trip', 'shared', 'weekend']);
 });
 
-test('removing a group moves its expenses to Ungrouped', () => {
-  const groups = [{ id: 'trip', name: 'Trip' }, { id: 'shared', name: 'Shared' }];
+test('removing the default group deletes its expenses and selects another default', () => {
+  const groups = [
+    { id: 'ungrouped', name: 'Ungrouped' },
+    { id: 'trip', name: 'Trip' },
+    { id: 'shared', name: 'Shared' },
+  ];
   const expenses = [
+    { id: 'misc', groupId: 'ungrouped' },
     { id: 'cabin', groupId: 'trip' },
     { id: 'cafe', groupId: 'shared' },
-    { id: 'market', groupId: null },
   ];
 
-  const result = removeExpenseGroup(groups, expenses, 'trip');
+  const result = removeExpenseGroup(groups, expenses, 'ungrouped', 'ungrouped');
 
-  assert.deepEqual(result.groups, [{ id: 'shared', name: 'Shared' }]);
-  assert.deepEqual(result.expenses.map((expense) => [expense.id, expense.groupId]), [
-    ['cabin', null],
-    ['cafe', 'shared'],
-    ['market', null],
-  ]);
+  assert.deepEqual(result.groups, [{ id: 'trip', name: 'Trip' }, { id: 'shared', name: 'Shared' }]);
+  assert.deepEqual(result.expenses, [expenses[1], expenses[2]]);
+  assert.equal(result.defaultGroupId, 'trip');
 });
 
 test('converts money to integer cents', () => {
