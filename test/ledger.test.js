@@ -126,6 +126,33 @@ test('removing the default group deletes its expenses and selects another defaul
   assert.equal(result.defaultGroupId, 'trip');
 });
 
+test('moves removed-group items to the end of the chosen group in original order', () => {
+  const groups = [
+    { id: 'trip', name: 'Trip' },
+    { id: 'shared', name: 'Shared' },
+    { id: 'other', name: 'Other' },
+  ];
+  const expenses = [
+    { id: 'trip-1', groupId: 'trip' },
+    { id: 'shared-1', groupId: 'shared' },
+    { id: 'other-1', groupId: 'other' },
+    { id: 'trip-2', groupId: 'trip' },
+    { id: 'shared-2', groupId: 'shared' },
+  ];
+
+  const result = removeExpenseGroup(groups, expenses, 'trip', 'trip', 'shared');
+
+  assert.deepEqual(result.groups.map((group) => group.id), ['shared', 'other']);
+  assert.deepEqual(result.expenses.map((expense) => [expense.id, expense.groupId]), [
+    ['shared-1', 'shared'],
+    ['other-1', 'other'],
+    ['shared-2', 'shared'],
+    ['trip-1', 'shared'],
+    ['trip-2', 'shared'],
+  ]);
+  assert.equal(result.defaultGroupId, 'shared');
+});
+
 test('converts money to integer cents', () => {
   assert.equal(toCents(12.34), 1234);
 });

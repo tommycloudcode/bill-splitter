@@ -149,6 +149,7 @@ function App() {
   const datePickerRef = useRef(null);
   const [newPersonName, setNewPersonName] = useState('');
   const [addingPerson, setAddingPerson] = useState(false);
+  const [groupRemoval, setGroupRemoval] = useState(null);
   const [draggedPerson, setDraggedPerson] = useState(null);
   const [draggedExpense, setDraggedExpense] = useState(null);
   const [draggedGroup, setDraggedGroup] = useState(null);
@@ -398,13 +399,17 @@ function App() {
     setLedger((current) => ({ ...current, groups: [...current.groups, group] }));
   }
 
-  function removeGroup(groupId) {
+  function finalizeGroupRemoval(groupId, targetGroupId = null) {
     const group = ledger.groups.find((item) => item.id === groupId);
     if (!group) return;
     const groupExpenses = ledger.expenses.filter((expense) => expense.groupId === groupId);
-    if (groupExpenses.length && !window.confirm(
-      `Remove "${group.name}" and delete its ${groupExpenses.length} item${groupExpenses.length === 1 ? '' : 's'}?`,
-    )) return;
+    const targetGroup = targetGroupId
+      ? ledger.groups.find((item) => item.id === targetGroupId && item.id !== groupId)
+      : null;
+    if (targetGroupId && !targetGroup) {
+      setNotice('Choose an existing group to move the items into.');
+      return;
+    }
 
     const fallbackGroup = ledger.groups.length === 1
       ? { id: makeId('group'), name: 'Ungrouped' }
@@ -418,16 +423,35 @@ function App() {
         current.expenses,
         groupId,
         current.defaultGroupId,
+        targetGroupId,
       );
       if (updated.groups === current.groups) return current;
       return updated.groups.length || !fallbackGroup
         ? { ...current, ...updated }
         : { ...current, ...updated, groups: [fallbackGroup], defaultGroupId: fallbackGroup.id };
     });
-    const removalNotice = groupExpenses.length
+    const removalNotice = targetGroup
+      ? `${groupExpenses.length} item${groupExpenses.length === 1 ? '' : 's'} moved to "${targetGroup.name}".`
+      : groupExpenses.length
       ? `${groupExpenses.length} item${groupExpenses.length === 1 ? '' : 's'} deleted.`
       : 'Group removed.';
     setNotice(`${removalNotice}${newDefaultName ? ` ${newDefaultName} is now the default group.` : ''}`);
+    setGroupRemoval(null);
+  }
+
+  function removeGroup(groupId) {
+    const group = ledger.groups.find((item) => item.id === groupId);
+    if (!group) return;
+    const groupExpenses = ledger.expenses.filter((expense) => expense.groupId === groupId);
+    if (!groupExpenses.length) {
+      finalizeGroupRemoval(groupId);
+      return;
+    }
+    const firstDestination = ledger.groups.find((item) => item.id !== groupId);
+    setGroupRemoval({
+      groupId,
+      targetGroupId: firstDestination?.id || '',
+    });
   }
 
   function clearExpenseDrag() {
@@ -895,6 +919,16 @@ function App() {
     );
   };
 
+  const groupRemovalGroup = groupRemoval
+    ? ledger.groups.find((group) => group.id === groupRemoval.groupId)
+    : null;
+  const groupRemovalTargets = groupRemoval
+    ? ledger.groups.filter((group) => group.id !== groupRemoval.groupId)
+    : [];
+  const groupRemovalItemCount = groupRemoval
+    ? ledger.expenses.filter((expense) => expense.groupId === groupRemoval.groupId).length
+    : 0;
+
   return (
     <main className="app-shell">
       <header className="topbar">
@@ -1060,6 +1094,68 @@ function App() {
           <span>Made for sharing the math, not the stress.</span>
         </footer>
       </div>
+
+      {groupRemoval && groupRemovalGroup && (
+        <div className="dialog-backdrop" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setGroupRemoval(null);
+        }}>
+          <section
+            className="add-person-dialog group-removal-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="remove-group-title"
+            aria-describedby="remove-group-description"
+          >
+            <button className="dialog-close" type="button" aria-label="Close" onClick={() => setGroupRemoval(null)}>×</button>
+            <span className="dialog-kicker">REMOVE GROUP</span>
+            <h2 id="remove-group-title">Remove "{groupRemovalGroup.name}"?</h2>
+            <p id="remove-group-description">
+              This group contains {groupRemovalItemCount} item{groupRemovalItemCount === 1 ? '' : 's'}.
+              {groupRemovalTargets.length
+                ? ' Move them to another group or delete them permanently.'
+                : ' There are no other groups to move them to, so deleting this group will delete its items.'}
+            </p>
+            {groupRemovalTargets.length > 0 && (
+              <>
+                <label htmlFor="group-move-target">Move items to</label>
+                <select
+                  id="group-move-target"
+                  className="group-move-select"
+                  autoFocus
+                  value={groupRemoval.targetGroupId}
+                  onChange={(event) => setGroupRemoval((current) => (
+                    current ? { ...current, targetGroupId: event.target.value } : current
+                  ))}
+                >
+                  {groupRemovalTargets.map((group) => (
+                    <option key={group.id} value={group.id}>{group.name}</option>
+                  ))}
+                </select>
+                <p className="group-move-note">Items will be appended after existing items in their original order.</p>
+              </>
+            )}
+            <div className="group-removal-actions">
+              <button className="button button-light" type="button" onClick={() => setGroupRemoval(null)}>Cancel</button>
+              <button
+                className="button button-danger"
+                type="button"
+                onClick={() => finalizeGroupRemoval(groupRemoval.groupId)}
+              >
+                Delete group and items
+              </button>
+              {groupRemovalTargets.length > 0 && (
+                <button
+                  className="button button-primary"
+                  type="button"
+                  onClick={() => finalizeGroupRemoval(groupRemoval.groupId, groupRemoval.targetGroupId)}
+                >
+                  Move items
+                </button>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
 
       {addingPerson && (
         <div className="dialog-backdrop" onMouseDown={(event) => {

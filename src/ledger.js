@@ -101,14 +101,31 @@ export function moveGroupToPosition(groups, groupId, targetId, position = 'befor
   return next.every((group, index) => group.id === groups[index].id) ? groups : next;
 }
 
-export function removeExpenseGroup(groups, expenses, groupId, defaultGroupId) {
+export function removeExpenseGroup(groups, expenses, groupId, defaultGroupId, targetGroupId = null) {
   if (!groups.some((group) => group.id === groupId)) {
     return { groups, expenses, defaultGroupId };
   }
   const remainingGroups = groups.filter((group) => group.id !== groupId);
+  if (targetGroupId && !remainingGroups.some((group) => group.id === targetGroupId)) {
+    return { groups, expenses, defaultGroupId };
+  }
+  let remainingExpenses;
+  if (targetGroupId) {
+    const movedExpenses = expenses
+      .filter((expense) => expense.groupId === groupId)
+      .map((expense) => ({ ...expense, groupId: targetGroupId }));
+    remainingExpenses = expenses.filter((expense) => expense.groupId !== groupId);
+    const targetEnd = remainingExpenses.reduce(
+      (lastIndex, expense, index) => expense.groupId === targetGroupId ? index + 1 : lastIndex,
+      0,
+    );
+    remainingExpenses.splice(targetEnd, 0, ...movedExpenses);
+  } else {
+    remainingExpenses = expenses.filter((expense) => expense.groupId !== groupId);
+  }
   return {
     groups: remainingGroups,
-    expenses: expenses.filter((expense) => expense.groupId !== groupId),
+    expenses: remainingExpenses,
     defaultGroupId: defaultGroupId === groupId
       ? remainingGroups[0]?.id ?? null
       : defaultGroupId,
