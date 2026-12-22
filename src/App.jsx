@@ -877,7 +877,7 @@ function App() {
       : null;
     return (
       <section
-        className={`ledger-section ${groupDropPosition ? `group-drop-${groupDropPosition}` : ''}`}
+        className={`ledger-section ${draggedGroup === groupId ? 'is-dragging' : ''} ${groupDropPosition ? `group-drop-${groupDropPosition}` : ''}`}
         key={dropKey}
         onDragOver={(event) => {
           if (!isGroupDrag(event)) return;
