@@ -12,6 +12,7 @@ import {
 
 const HISTORY_LIMIT = 50;
 const HISTORY_GROUP_WINDOW_MS = 750;
+const GROUP_DRAG_TYPE = 'application/x-split-ledger-group';
 
 const initialPeople = [
   { id: 'avery', name: 'Avery', color: '#6678db' },
@@ -154,6 +155,7 @@ function App() {
   const [draggedExpense, setDraggedExpense] = useState(null);
   const [draggedGroup, setDraggedGroup] = useState(null);
   const [dropTarget, setDropTarget] = useState(null);
+  const draggedGroupRef = useRef(null);
   const [editingAmount, setEditingAmount] = useState(null);
   const [editingRatio, setEditingRatio] = useState(null);
   const [notice, setNotice] = useState('');
@@ -463,8 +465,22 @@ function App() {
   }
 
   function clearGroupDrag() {
+    draggedGroupRef.current = null;
     setDraggedGroup(null);
     setDropTarget(null);
+  }
+
+  function getDraggedGroupId(event) {
+    return draggedGroupRef.current
+      || event.dataTransfer.getData(GROUP_DRAG_TYPE)
+      || null;
+  }
+
+  function isGroupDrag(event) {
+    return Boolean(
+      getDraggedGroupId(event)
+      || Array.from(event.dataTransfer.types || []).includes(GROUP_DRAG_TYPE),
+    );
   }
 
   function getExpenseDropPosition(event) {
@@ -472,8 +488,15 @@ function App() {
     return event.clientY < bounds.top + bounds.height / 2 ? 'before' : 'after';
   }
 
+  function getGroupDropPosition(event) {
+    const section = event.currentTarget.closest('.ledger-section') || event.currentTarget;
+    const bounds = section.getBoundingClientRect();
+    return event.clientY < bounds.top + bounds.height / 2 ? 'before' : 'after';
+  }
+
   function handleExpenseDrop(event, targetExpense) {
     event.preventDefault();
+    event.stopPropagation();
     const expenseId = draggedExpense || event.dataTransfer.getData('text/plain');
     const position = getExpenseDropPosition(event);
     clearExpenseDrag();
@@ -488,11 +511,13 @@ function App() {
     });
   }
 
-  function handleGroupDrop(event, groupId) {
+  function handleGroupDrop(event, groupId, allowExpenseDrop = false) {
+    const sourceGroupId = getDraggedGroupId(event);
+    if (!sourceGroupId && !allowExpenseDrop) return;
     event.preventDefault();
-    if (draggedGroup) {
-      const sourceGroupId = draggedGroup;
-      const position = getExpenseDropPosition(event);
+    event.stopPropagation();
+    if (sourceGroupId) {
+      const position = getGroupDropPosition(event);
       clearGroupDrag();
       if (sourceGroupId === groupId) return;
       setLedger((current) => {
@@ -601,7 +626,10 @@ function App() {
               : { type: 'expense', expenseId: expense.id, groupId: expense.groupId, position }
           ));
         }}
-        onDrop={(event) => handleExpenseDrop(event, expense)}
+        onDrop={(event) => {
+          if (isGroupDrag(event)) return;
+          handleExpenseDrop(event, expense);
+        }}
       >
         <td className="item-cell">
           <button
@@ -851,17 +879,32 @@ function App() {
       <section
         className={`ledger-section ${groupDropPosition ? `group-drop-${groupDropPosition}` : ''}`}
         key={dropKey}
+        onDragOver={(event) => {
+          if (!isGroupDrag(event)) return;
+          event.preventDefault();
+          const sourceGroupId = getDraggedGroupId(event);
+          if (sourceGroupId === groupId) {
+            setDropTarget(null);
+            return;
+          }
+          const position = getGroupDropPosition(event);
+          setDropTarget((current) => (
+            current?.type === 'group'
+              && current.groupId === groupId
+              && current.position === position
+              ? current
+              : { type: 'group', groupId, position }
+          ));
+        }}
+        onDrop={(event) => handleGroupDrop(event, groupId)}
       >
         <div
           className={`section-heading group-drop-target ${isExpenseGroupTarget ? 'is-drop-target' : ''}`}
           onDragOver={(event) => {
+            if (isGroupDrag(event)) return;
             event.preventDefault();
             if (!draggedExpense && !draggedGroup) return;
-            if (draggedGroup && draggedGroup === groupId) {
-              setDropTarget(null);
-              return;
-            }
-            const position = draggedGroup ? getExpenseDropPosition(event) : 'after';
+            const position = 'after';
             setDropTarget((current) => (
               current?.type === 'group'
                 && current.groupId === groupId
@@ -870,7 +913,7 @@ function App() {
                 : { type: 'group', groupId, position }
             ));
           }}
-          onDrop={(event) => handleGroupDrop(event, groupId)}
+          onDrop={(event) => handleGroupDrop(event, groupId, true)}
         >
           <div>
             <div className="section-title-row">
@@ -882,7 +925,9 @@ function App() {
                 title="Drag to reorder groups"
                 onDragStart={(event) => {
                   event.dataTransfer.effectAllowed = 'move';
+                  event.dataTransfer.setData(GROUP_DRAG_TYPE, groupId);
                   event.dataTransfer.setData('text/plain', groupId);
+                  draggedGroupRef.current = groupId;
                   setDraggedGroup(groupId);
                   setDropTarget(null);
                 }}
@@ -912,7 +957,7 @@ function App() {
               <span className="row-count">{expenses.length} items</span>
               <span className="group-total">{formatMoney(groupTotal)}</span>
             </div>
-            <p>Drop an item on this header to append it to this group.</p>
+            <p>Drop an item here to append it; drop a group anywhere to reorder.</p>
           </div>
         </div>
         <div className="table-scroll">
