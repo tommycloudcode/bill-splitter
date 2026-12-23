@@ -26,6 +26,7 @@ export default function ExpenseGroup({
   clearGroupDrag,
   addExpense,
   renameGroup,
+  toggleGroup,
   removeGroup,
 }) {
   const groupId = group.id;
@@ -120,6 +121,16 @@ export default function ExpenseGroup({
         <div>
           <div className="section-title-row">
             <button
+              className="group-collapse-toggle"
+              type="button"
+              aria-label={`${group.collapsed ? 'Expand' : 'Collapse'} ${group.name} group`}
+              aria-expanded={!group.collapsed}
+              title={`${group.collapsed ? 'Expand' : 'Collapse'} group`}
+              onClick={() => toggleGroup(groupId)}
+            >
+              <span aria-hidden="true">{group.collapsed ? '▸' : '▾'}</span>
+            </button>
+            <button
               className="group-drag-handle"
               type="button"
               draggable
@@ -168,7 +179,7 @@ export default function ExpenseGroup({
         <table className="expense-table" style={{ minWidth: `${minWidth}px` }}>
           <ExpenseColumns people={ledger.people} />
           <tbody>
-            {expenses.length ? (
+            {!group.collapsed && expenses.length ? (
               <>
                 {insertionRows}
                 <tr className="row-insertion-row" key={`insert-after-${expenses[expenses.length - 1].id}`}>
@@ -183,7 +194,7 @@ export default function ExpenseGroup({
                   </td>
                 </tr>
               </>
-            ) : (
+            ) : !group.collapsed ? (
               <tr className="empty-row">
                 <td colSpan={ledger.people.length + 6}>
                   <button className="empty-add-row" type="button" onClick={() => addExpense(groupId)}>
@@ -191,7 +202,7 @@ export default function ExpenseGroup({
                   </button>
                 </td>
               </tr>
-            )}
+            ) : null}
             <tr className="subtotal-row">
               <td>Subtotal</td>
               <td>{formatMoney(groupCharge)}</td>

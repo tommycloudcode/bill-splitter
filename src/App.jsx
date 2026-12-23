@@ -414,6 +414,15 @@ function App() {
     }), `group-name:${groupId}`);
   }
 
+  function toggleGroup(groupId) {
+    setLedger((current) => ({
+      ...current,
+      groups: current.groups.map((group) => (
+        group.id === groupId ? { ...group, collapsed: !group.collapsed } : group
+      )),
+    }));
+  }
+
   function renameLedgerTitle(title) {
     setLedger((current) => current.title === title ? current : { ...current, title }, 'ledger-title');
   }
@@ -720,6 +729,7 @@ function App() {
     clearGroupDrag,
     addExpense,
     renameGroup,
+    toggleGroup,
     removeGroup,
   };
 

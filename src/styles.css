@@ -95,6 +95,8 @@ h2, p { margin-top: 0; }
 .ledger-section.group-drop-before::before, .ledger-section.group-drop-after::after { content: ''; display: block; height: 2px; margin: 0 20px; background: #7068d4; }
 .section-title-row { display: flex; align-items: center; gap: 9px; }
 .section-heading h2 { margin: 0; font: 700 14px Manrope, sans-serif; color: #343a4b; }
+.group-collapse-toggle { width: 20px; height: 24px; flex: 0 0 20px; border: 0; border-radius: 5px; padding: 0; color: #858b9a; background: transparent; cursor: pointer; }
+.group-collapse-toggle:hover, .group-collapse-toggle:focus-visible { color: var(--purple); background: #f3f2ff; }
 .group-name-text-wrap { width: min(230px, 42vw); flex: 0 1 auto; }
 .group-name-text-wrap .group-name-input { width: 100%; border: 0; border-bottom: 1px solid transparent; padding: 0 20px 0 0; outline: 0; color: #343a4b; background: transparent; font: 700 13px Manrope, sans-serif; }
 .group-name-input:focus { border-bottom-color: #8a84db; }
