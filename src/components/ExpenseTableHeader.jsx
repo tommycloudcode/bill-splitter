@@ -19,16 +19,28 @@ export default function ExpenseTableHeader({
   return (
     <div className="table-scroll">
       <table className="expense-table" style={{ minWidth: `${minWidth}px` }}>
-        <ExpenseColumns people={ledger.people} />
+        <ExpenseColumns
+          people={ledger.people}
+          serviceChargeEnabled={ledger.serviceChargeEnabled !== false}
+          discountEnabled={ledger.discountEnabled !== false}
+        />
         <thead>
           <tr>
             <th className="item-heading">Item</th>
             <th>Charge</th>
-            <th>Serv Charge</th>
-            <th>Total</th>
-            <th>Discount</th>
-            <th>Discounted</th>
-            <th>Paid by</th>
+            {ledger.serviceChargeEnabled !== false && (
+              <>
+                <th>Serv Charge</th>
+                <th>Total</th>
+              </>
+            )}
+            {ledger.discountEnabled !== false && (
+              <>
+                <th>Discount</th>
+                <th>Discounted</th>
+              </>
+            )}
+            <th className="payer-column-heading">Paid by</th>
             {ledger.people.map((person, personIndex) => {
               const isPersonDropTarget = dropTarget?.type === 'person'
                 && dropTarget.personId === person.id;

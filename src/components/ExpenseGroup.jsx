@@ -32,6 +32,14 @@ export default function ExpenseGroup({
   removeGroup,
 }) {
   const groupId = group.id;
+  const serviceChargeEnabled = ledger.serviceChargeEnabled !== false;
+  const discountEnabled = ledger.discountEnabled !== false;
+  const columnCount = ledger.people.length + 4
+    + (serviceChargeEnabled ? 2 : 0)
+    + (discountEnabled ? 2 : 0);
+  const settlementSpacerCount = 2
+    + (serviceChargeEnabled ? 2 : 0)
+    + (discountEnabled ? 2 : 0);
   const [discountFactorDraft, setDiscountFactorDraft] = useState(String(group.discountFactor ?? 1));
   const [serviceChargePercentDraft, setServiceChargePercentDraft] = useState(
     String(group.serviceChargePercent ?? 0),
@@ -73,7 +81,7 @@ export default function ExpenseGroup({
   const insertionRows = expenses.length
     ? expenses.flatMap((expense) => [
       <tr className="row-insertion-row" key={`insert-before-${expense.id}`}>
-        <td className="row-insertion-cell" colSpan={ledger.people.length + 8}>
+        <td className="row-insertion-cell" colSpan={columnCount}>
           <button
             className="row-insert-button"
             type="button"
@@ -87,6 +95,8 @@ export default function ExpenseGroup({
         key={expense.id}
         expense={expense}
         row={rows.find((item) => item.id === expense.id)}
+        serviceChargeEnabled={serviceChargeEnabled}
+        discountEnabled={discountEnabled}
         {...expenseRowProps}
       />,
     ])
@@ -175,49 +185,53 @@ export default function ExpenseGroup({
               />
               <span className="editable-pencil" aria-hidden="true">✎</span>
             </span>
-            <label className="group-service-charge-setting">
-              <span>Service charge %</span>
-              <span className="editable-text-wrap group-service-charge-wrap">
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  aria-label={`Service charge percentage for ${group.name}`}
-                  value={serviceChargePercentDraft}
-                  onChange={(event) => setServiceChargePercentDraft(event.target.value)}
-                  onBlur={() => {
-                    const saved = updateGroupServiceChargePercent(groupId, serviceChargePercentDraft);
-                    if (!saved) setServiceChargePercentDraft(String(group.serviceChargePercent ?? 0));
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') event.currentTarget.blur();
-                  }}
-                />
-                <span className="editable-pencil" aria-hidden="true">✎</span>
-              </span>
-            </label>
-            <label className="group-discount-setting">
-              <span>Discount factor</span>
-              <span className="editable-text-wrap group-discount-factor-wrap">
-                <input
-                  type="number"
-                  min="0"
-                  max="1"
-                  step="0.0001"
-                  aria-label={`Discount factor for ${group.name}`}
-                  value={discountFactorDraft}
-                  onChange={(event) => setDiscountFactorDraft(event.target.value)}
-                  onBlur={() => {
-                    const saved = updateGroupDiscountFactor(groupId, discountFactorDraft);
-                    if (!saved) setDiscountFactorDraft(String(group.discountFactor ?? 1));
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') event.currentTarget.blur();
-                  }}
-                />
-                <span className="editable-pencil" aria-hidden="true">✎</span>
-              </span>
-            </label>
+            {serviceChargeEnabled && (
+              <label className="group-service-charge-setting">
+                <span>Service charge %</span>
+                <span className="editable-text-wrap group-service-charge-wrap">
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    aria-label={`Service charge percentage for ${group.name}`}
+                    value={serviceChargePercentDraft}
+                    onChange={(event) => setServiceChargePercentDraft(event.target.value)}
+                    onBlur={() => {
+                      const saved = updateGroupServiceChargePercent(groupId, serviceChargePercentDraft);
+                      if (!saved) setServiceChargePercentDraft(String(group.serviceChargePercent ?? 0));
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') event.currentTarget.blur();
+                    }}
+                  />
+                  <span className="editable-pencil" aria-hidden="true">✎</span>
+                </span>
+              </label>
+            )}
+            {discountEnabled && (
+              <label className="group-discount-setting">
+                <span>Discount factor</span>
+                <span className="editable-text-wrap group-discount-factor-wrap">
+                  <input
+                    type="number"
+                    min="0"
+                    max="1"
+                    step="0.0001"
+                    aria-label={`Discount factor for ${group.name}`}
+                    value={discountFactorDraft}
+                    onChange={(event) => setDiscountFactorDraft(event.target.value)}
+                    onBlur={() => {
+                      const saved = updateGroupDiscountFactor(groupId, discountFactorDraft);
+                      if (!saved) setDiscountFactorDraft(String(group.discountFactor ?? 1));
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') event.currentTarget.blur();
+                    }}
+                  />
+                  <span className="editable-pencil" aria-hidden="true">✎</span>
+                </span>
+              </label>
+            )}
             <span className="row-count">{expenses.length} items</span>
             <button
               className="icon-button remove-group"
@@ -234,13 +248,17 @@ export default function ExpenseGroup({
       </div>
       <div className="table-scroll">
         <table className="expense-table" style={{ minWidth: `${minWidth}px` }}>
-          <ExpenseColumns people={ledger.people} />
+          <ExpenseColumns
+            people={ledger.people}
+            serviceChargeEnabled={serviceChargeEnabled}
+            discountEnabled={discountEnabled}
+          />
           <tbody>
             {!group.collapsed && expenses.length ? (
               <>
                 {insertionRows}
                 <tr className="row-insertion-row" key={`insert-after-${expenses[expenses.length - 1].id}`}>
-                  <td className="row-insertion-cell" colSpan={ledger.people.length + 8}>
+                  <td className="row-insertion-cell" colSpan={columnCount}>
                     <button
                       className="row-insert-button"
                       type="button"
@@ -253,7 +271,7 @@ export default function ExpenseGroup({
               </>
             ) : !group.collapsed ? (
               <tr className="empty-row">
-                <td colSpan={ledger.people.length + 8}>
+                <td colSpan={columnCount}>
                   <button className="empty-add-row" type="button" onClick={() => addExpense(groupId)}>
                     ＋ Add first item
                   </button>
@@ -263,11 +281,19 @@ export default function ExpenseGroup({
             <tr className="subtotal-row">
               <td>Subtotal</td>
               <td>{formatMoney(groupCharge)}</td>
-              <td>{groupServiceCharge === 0 ? '—' : formatMoney(groupServiceCharge)}</td>
-              <td>{groupSubtotal === 0 ? '—' : formatMoney(groupSubtotal)}</td>
-              <td className="discount-total">{groupDiscount === 0 ? '—' : formatMoney(groupDiscount)}</td>
-              <td>{groupTotal === 0 ? '—' : formatMoney(groupTotal)}</td>
-              <td />
+              {serviceChargeEnabled && (
+                <>
+                  <td>{groupServiceCharge === 0 ? '—' : formatMoney(groupServiceCharge)}</td>
+                  <td>{groupSubtotal === 0 ? '—' : formatMoney(groupSubtotal)}</td>
+                </>
+              )}
+              {discountEnabled && (
+                <>
+                  <td className="discount-total">{groupDiscount === 0 ? '—' : formatMoney(groupDiscount)}</td>
+                  <td>{groupTotal === 0 ? '—' : formatMoney(groupTotal)}</td>
+                </>
+              )}
+              <td className="payer-cell" />
               {ledger.people.map((person) => {
                 const personShare = groupRows.reduce((sum, row) => sum + (row.shares[person.id] || 0), 0);
                 return <td key={person.id}>{formatMoney(personShare)}</td>;
@@ -279,11 +305,19 @@ export default function ExpenseGroup({
                 <tr className={`grand-total-row ${groupDropAfterGrandTotal ? 'group-drop-after-last' : ''}`}>
                   <td>Grand Total</td>
                   <td>{formatMoney(totals.charge)}</td>
-                  <td>{totals.serviceCharge === 0 ? '—' : formatMoney(totals.serviceCharge)}</td>
-                  <td>{totals.total === 0 ? '—' : formatMoney(totals.total)}</td>
-                  <td className="discount-total">{totals.discount === 0 ? '—' : formatMoney(totals.discount)}</td>
-                  <td>{totals.discounted === 0 ? '—' : formatMoney(totals.discounted)}</td>
-                  <td>Share of costs</td>
+                  {serviceChargeEnabled && (
+                    <>
+                      <td>{totals.serviceCharge === 0 ? '—' : formatMoney(totals.serviceCharge)}</td>
+                      <td>{totals.total === 0 ? '—' : formatMoney(totals.total)}</td>
+                    </>
+                  )}
+                  {discountEnabled && (
+                    <>
+                      <td className="discount-total">{totals.discount === 0 ? '—' : formatMoney(totals.discount)}</td>
+                      <td>{totals.discounted === 0 ? '—' : formatMoney(totals.discounted)}</td>
+                    </>
+                  )}
+                  <td className="payer-cell">Share of costs</td>
                   {ledger.people.map((person) => (
                     <td key={person.id}>{formatMoney(totals.people[person.id]?.share || 0)}</td>
                   ))}
@@ -291,12 +325,7 @@ export default function ExpenseGroup({
                 </tr>
                 <tr className="settlement-row">
                   <td>Paid</td>
-                  <td />
-                  <td />
-                  <td />
-                  <td />
-                  <td />
-                  <td />
+                  {Array.from({ length: settlementSpacerCount }, (_, index) => <td key={index} />)}
                   {settlement.map(({ person, paid }) => (
                     <td key={person.id}>{formatMoney(paid)}</td>
                   ))}
@@ -304,12 +333,7 @@ export default function ExpenseGroup({
                 </tr>
                 <tr className="settlement-row net-balance-row">
                   <td>Net balance</td>
-                  <td />
-                  <td />
-                  <td />
-                  <td />
-                  <td />
-                  <td />
+                  {Array.from({ length: settlementSpacerCount }, (_, index) => <td key={index} />)}
                   {settlement.map(({ person, balance }) => (
                     <td
                       className={balance > 0 ? 'net-balance-positive' : balance < 0 ? 'net-balance-negative' : ''}

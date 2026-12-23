@@ -4,6 +4,8 @@ export default function ExpenseRow({
   expense,
   row,
   people,
+  serviceChargeEnabled = true,
+  discountEnabled = true,
   formatMoney,
   formatCharge,
   editingAmount,
@@ -80,40 +82,48 @@ export default function ExpenseRow({
           <span className="editable-pencil" aria-hidden="true">✎</span>
         </span>
       </td>
-      <td>
-        <div className="service-charge-control">
-          <input
-            className="service-charge-toggle"
-            type="checkbox"
-            checked={expense.serviceChargeEnabled !== false}
-            aria-label={`Apply service charge to ${expense.name || 'expense'}`}
-            onChange={(event) => updateExpense(
-              expense.id,
-              (current) => ({ ...current, serviceChargeEnabled: event.target.checked }),
-              `service-charge:${expense.id}`,
-            )}
-          />
-          <span className="service-charge-value">
-            {row.serviceChargeCents === 0 ? '—' : formatCharge(row.serviceChargeCents / 100)}
-          </span>
-        </div>
-      </td>
-      <td className="pre-discount-total-cell">
-        {row.totalCents === 0 ? '—' : formatMoney(row.totalCents)}
-      </td>
-      <td>
-        <span className="discount-value">
-          {row.discountCents === 0
-            ? '—'
-            : row.discountCents < 0
-              ? `(${(Math.abs(row.discountCents) / 100).toFixed(2)})`
-              : (row.discountCents / 100).toFixed(2)}
-        </span>
-      </td>
-      <td className="total-cell">
-        {row.discountedCents === 0 ? '—' : formatMoney(row.discountedCents)}
-      </td>
-      <td>
+      {serviceChargeEnabled && (
+        <>
+          <td>
+            <div className="service-charge-control">
+              <input
+                className="service-charge-toggle"
+                type="checkbox"
+                checked={expense.serviceChargeApplied !== false}
+                aria-label={`Apply service charge to ${expense.name || 'expense'}`}
+                onChange={(event) => updateExpense(
+                  expense.id,
+                  (current) => ({ ...current, serviceChargeApplied: event.target.checked }),
+                  `service-charge:${expense.id}`,
+                )}
+              />
+              <span className="service-charge-value">
+                {row.serviceChargeCents === 0 ? '—' : formatCharge(row.serviceChargeCents / 100)}
+              </span>
+            </div>
+          </td>
+          <td className="pre-discount-total-cell">
+            {row.totalCents === 0 ? '—' : formatMoney(row.totalCents)}
+          </td>
+        </>
+      )}
+      {discountEnabled && (
+        <>
+          <td>
+            <span className="discount-value">
+              {row.discountCents === 0
+                ? '—'
+                : row.discountCents < 0
+                  ? `(${(Math.abs(row.discountCents) / 100).toFixed(2)})`
+                  : (row.discountCents / 100).toFixed(2)}
+            </span>
+          </td>
+          <td className="total-cell">
+            {row.discountedCents === 0 ? '—' : formatMoney(row.discountedCents)}
+          </td>
+        </>
+      )}
+      <td className="payer-cell">
         <label className="sr-only" htmlFor={`payer-${expense.id}`}>Paid by</label>
         <select
           id={`payer-${expense.id}`}

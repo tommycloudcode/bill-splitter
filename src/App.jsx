@@ -18,6 +18,7 @@ import {
 import AddPersonDialog from './components/AddPersonDialog.jsx';
 import ExpenseGroup from './components/ExpenseGroup.jsx';
 import ExpenseTableHeader from './components/ExpenseTableHeader.jsx';
+import FeatureDisableDialog from './components/FeatureDisableDialog.jsx';
 import GroupRemovalDialog from './components/GroupRemovalDialog.jsx';
 
 const HISTORY_LIMIT = 50;
@@ -55,13 +56,16 @@ const defaultLedger = {
   ],
   defaultGroupId: 'trip',
   currency: 'CNY',
+  serviceChargeEnabled: true,
+  discountEnabled: true,
 };
 
 const currencyOptions = [
-  { code: 'CNY', label: 'CNY · RMB' },
-  { code: 'USD', label: 'USD · US Dollar' },
-  { code: 'HKD', label: 'HKD · Hong Kong Dollar' },
-  { code: 'EUR', label: 'EUR · Euro' },
+  { code: 'CNY', label: 'CNY' },
+  { code: 'USD', label: 'USD' },
+  { code: 'HKD', label: 'HKD' },
+  { code: 'EUR', label: 'EUR' },
+  { code: 'CREDITS', label: 'Credits' },
 ];
 
 function readLedger() {
@@ -87,6 +91,8 @@ function readLedger() {
       groups = [{ id: 'ungrouped', name: 'Ungrouped' }, ...groups];
       defaultGroupId = 'ungrouped';
     }
+    const serviceChargeEnabled = parsed.serviceChargeEnabled !== false;
+    const discountEnabled = parsed.discountEnabled !== false;
     const groupIds = new Set(groups.map((group) => group.id));
     const legacyDefaultFactor = 1 - (Number.isFinite(parsed.defaultDiscount)
       ? Math.min(100, Math.max(0, parsed.defaultDiscount))
@@ -94,25 +100,32 @@ function readLedger() {
     const legacyExpenses = parsed.expenses.map((expense) => {
       const { section, ...rest } = expense;
       const savedGroupId = expense.groupId ?? section ?? defaultGroupId;
-      return {
+      const normalized = {
         ...rest,
         groupId: groupIds.has(savedGroupId) ? savedGroupId : defaultGroupId,
-        serviceChargeEnabled: expense.serviceChargeEnabled !== false,
+        serviceChargeApplied: !serviceChargeEnabled
+          || (expense.serviceChargeApplied !== false && expense.serviceChargeEnabled !== false),
       };
+      delete normalized.serviceChargeEnabled;
+      return normalized;
     });
     groups = groups.map((group) => {
       const hasSavedFactor = Number.isFinite(group.discountFactor)
         && group.discountFactor >= 0
         && group.discountFactor <= 1;
-      return {
-        ...group,
-        discountFactor: hasSavedFactor
+      const discountFactor = !discountEnabled
+        ? 1
+        : hasSavedFactor
           ? group.discountFactor
           : inferDiscountFactor(
             legacyExpenses.filter((expense) => expense.groupId === group.id),
             legacyDefaultFactor,
-          ),
-        serviceChargePercent: isValidServiceChargePercent(group.serviceChargePercent)
+          );
+      return {
+        ...group,
+        discountFactor,
+        serviceChargePercent: serviceChargeEnabled
+          && isValidServiceChargePercent(group.serviceChargePercent)
           ? Number(group.serviceChargePercent)
           : 0,
       };
@@ -131,7 +144,17 @@ function readLedger() {
       : defaultLedger.date;
     const normalizedLedger = { ...parsed };
     delete normalizedLedger.defaultDiscount;
-    return { ...defaultLedger, ...normalizedLedger, title, date, groups, defaultGroupId, expenses };
+    return {
+      ...defaultLedger,
+      ...normalizedLedger,
+      title,
+      date,
+      groups,
+      defaultGroupId,
+      expenses,
+      serviceChargeEnabled,
+      discountEnabled,
+    };
   } catch (error) {
     console.error('Could not load the saved ledger; showing the example ledger instead.', error);
     return defaultLedger;
@@ -143,9 +166,9 @@ function roundMoney(amount) {
 }
 
 function moneyFormatter(currency) {
-  const symbols = { CNY: '¥', USD: '$', HKD: 'HK$', EUR: '€' };
+  const symbols = { CNY: '¥', USD: '$', HKD: 'HK$', EUR: '€', CREDITS: '' };
   return (amount) => {
-    const formatted = `${symbols[currency] || currency}${(Math.abs(amount) / 100).toLocaleString('en-US', {
+    const formatted = `${symbols[currency] ?? currency}${(Math.abs(amount) / 100).toLocaleString('en-US', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     })}`;
@@ -201,6 +224,7 @@ function App() {
   const [addingPerson, setAddingPerson] = useState(false);
   const [personInsertionBeforeId, setPersonInsertionBeforeId] = useState(null);
   const [groupRemoval, setGroupRemoval] = useState(null);
+  const [featureDisableConfirmation, setFeatureDisableConfirmation] = useState(null);
   const [draggedPerson, setDraggedPerson] = useState(null);
   const draggedPersonRef = useRef(null);
   const [draggedExpense, setDraggedExpense] = useState(null);
@@ -293,20 +317,27 @@ function App() {
   const formatMoney = useMemo(() => moneyFormatter(ledger.currency), [ledger.currency]);
   const rows = useMemo(() => ledger.expenses.map((expense) => {
     const group = ledger.groups.find((item) => item.id === expense.groupId);
-    const serviceChargeCents = calculateServiceChargeCents(
-      expense.amount,
-      group?.serviceChargePercent ?? 0,
-      expense.serviceChargeEnabled !== false,
-    );
-    const discountCents = calculateDiscountCents(
-      expense.amount,
-      group?.discountFactor ?? 1,
-    );
+    const serviceChargeCents = ledger.serviceChargeEnabled === false
+      ? 0
+      : calculateServiceChargeCents(
+        expense.amount,
+        group?.serviceChargePercent ?? 0,
+        expense.serviceChargeApplied !== false,
+      );
+    const discountCents = ledger.discountEnabled === false
+      ? 0
+      : calculateDiscountCents(expense.amount, group?.discountFactor ?? 1);
     const totalCents = toCents(expense.amount) + serviceChargeCents;
     const discountedCents = totalCents + discountCents;
     const shares = allocateShares(discountedCents, ledger.people, expense.ratios || {});
     return { ...expense, serviceChargeCents, discountCents, totalCents, discountedCents, shares };
-  }), [ledger.expenses, ledger.groups, ledger.people]);
+  }), [
+    ledger.discountEnabled,
+    ledger.expenses,
+    ledger.groups,
+    ledger.people,
+    ledger.serviceChargeEnabled,
+  ]);
 
   const totals = useMemo(() => {
     const summary = Object.fromEntries(ledger.people.map((person) => [
@@ -417,6 +448,36 @@ function App() {
       )),
     }), `group-service-charge:${groupId}`);
     return true;
+  }
+
+  function setFeatureEnabled(feature, enabled) {
+    if (!enabled) {
+      setFeatureDisableConfirmation(feature);
+      return;
+    }
+    const ledgerKey = feature === 'serviceCharge' ? 'serviceChargeEnabled' : 'discountEnabled';
+    setLedger((current) => ({ ...current, [ledgerKey]: true }));
+  }
+
+  function confirmFeatureDisable() {
+    if (!featureDisableConfirmation) return;
+    const feature = featureDisableConfirmation;
+    setLedger((current) => feature === 'serviceCharge'
+      ? {
+        ...current,
+        serviceChargeEnabled: false,
+        groups: current.groups.map((group) => ({ ...group, serviceChargePercent: 0 })),
+        expenses: current.expenses.map((expense) => ({ ...expense, serviceChargeApplied: true })),
+      }
+      : {
+        ...current,
+        discountEnabled: false,
+        groups: current.groups.map((group) => ({ ...group, discountFactor: 1 })),
+      });
+    setFeatureDisableConfirmation(null);
+    setNotice(feature === 'serviceCharge'
+      ? 'Service charge disabled; all group rates were reset to 0%.'
+      : 'Discount disabled; all group factors were reset to 1.');
   }
 
   function togglePersonOnExpense(expense, personId, checked) {
@@ -749,7 +810,12 @@ function App() {
     setNotice('Example ledger restored.');
   }
 
-  const expenseTableMinWidth = Math.max(900, 779 + ledger.people.length * 100);
+  const expenseTableMinWidth = Math.max(
+    900,
+    444 + ledger.people.length * 100
+      + (ledger.serviceChargeEnabled !== false ? 165 : 0)
+      + (ledger.discountEnabled !== false ? 170 : 0),
+  );
   const expenseRowProps = {
     people: ledger.people,
     formatMoney,
@@ -901,16 +967,6 @@ function App() {
               <span className="history-icon" aria-hidden="true">↷</span><span className="history-label">Redo</span>
             </button>
           </div>
-          <label className="currency-control">
-            <span>Currency</span>
-            <select
-              aria-label="Currency"
-              value={ledger.currency}
-              onChange={(event) => setLedger((current) => ({ ...current, currency: event.target.value }))}
-            >
-              {currencyOptions.map((option) => <option key={option.code} value={option.code}>{option.label}</option>)}
-            </select>
-          </label>
           <button className="reset-button" type="button" onClick={resetExample}>Reset example</button>
         </div>
       </header>
@@ -968,7 +1024,38 @@ function App() {
               </div>
             </div>
             <div className="ledger-heading-actions">
-              <div className="legend"><span className="legend-check">✓</span> Included in split <span className="legend-divider" /> Adjust the ratio</div>
+              <div className="ledger-settings">
+                <label className="currency-control">
+                  <span>Currency</span>
+                  <select
+                    aria-label="Currency"
+                    value={ledger.currency}
+                    onChange={(event) => setLedger((current) => ({ ...current, currency: event.target.value }))}
+                  >
+                    {currencyOptions.map((option) => (
+                      <option key={option.code} value={option.code}>{option.label}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="feature-toggle">
+                  <input
+                    type="checkbox"
+                    aria-label="Enable service charge"
+                    checked={ledger.serviceChargeEnabled !== false}
+                    onChange={(event) => setFeatureEnabled('serviceCharge', event.target.checked)}
+                  />
+                  <span>Serv Charge</span>
+                </label>
+                <label className="feature-toggle">
+                  <input
+                    type="checkbox"
+                    aria-label="Enable discount"
+                    checked={ledger.discountEnabled !== false}
+                    onChange={(event) => setFeatureEnabled('discount', event.target.checked)}
+                  />
+                  <span>Discount</span>
+                </label>
+              </div>
               <button className="button button-light add-group" type="button" onClick={addGroup}>
                 <span aria-hidden="true">＋</span> Add group
               </button>
@@ -1022,6 +1109,13 @@ function App() {
           onNameChange={setNewPersonName}
           onClose={closeAddPersonDialog}
           onSubmit={addPerson}
+        />
+      )}
+      {featureDisableConfirmation && (
+        <FeatureDisableDialog
+          feature={featureDisableConfirmation}
+          onCancel={() => setFeatureDisableConfirmation(null)}
+          onConfirm={confirmFeatureDisable}
         />
       )}
       {notice && <div className="notice" role="status">{notice}<button type="button" aria-label="Dismiss message" onClick={() => setNotice('')}>×</button></div>}

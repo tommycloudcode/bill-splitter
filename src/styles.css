@@ -71,9 +71,12 @@ h2, p { margin-top: 0; }
 .ledger-card { background: #fff; border: 1px solid var(--line); border-radius: 13px; box-shadow: 0 4px 18px #252a3a07; overflow: hidden; }
 .ledger-card-heading { padding: 14px 20px 11px; display: flex; justify-content: space-between; gap: 16px; align-items: center; }
 .ledger-heading-actions { display: flex; align-items: center; gap: 14px; }
-.legend { color: #999eab; font-size: 11px; white-space: nowrap; }
-.legend-check { color: #2da88c; font-weight: 700; font-size: 13px; }
-.legend-divider { display: inline-block; height: 12px; margin: 0 8px -3px; border-left: 1px solid #e3e5ec; }
+.ledger-settings { display: flex; align-items: center; gap: 13px; }
+.ledger-settings .currency-control { gap: 6px; font-size: 11px; white-space: nowrap; }
+.ledger-settings .currency-control > span { display: inline; }
+.ledger-settings .currency-control select { width: 100px; min-height: 26px; font-size: 12px; }
+.feature-toggle { display: inline-flex; align-items: center; gap: 5px; color: #777d8c; font-size: 11px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.feature-toggle input { width: 13px; height: 13px; margin: 0; accent-color: #6d64d0; cursor: pointer; }
 .ledger-section { padding-top: 11px; }
 .section-heading { padding: 0 20px 7px; display: flex; justify-content: space-between; align-items: center; gap: 14px; }
 .group-drop-target { transition: background .15s, box-shadow .15s; }
@@ -116,10 +119,9 @@ h2, p { margin-top: 0; }
 .expense-table th { height: 29px; padding: 0 8px; border-top: 1px solid #edf0f5; border-bottom: 1px solid #edf0f5; color: #868c9b; background: #fbfbfd; text-align: right; font-size: 10px; font-weight: 600; white-space: nowrap; }
 .expense-table th:not(:last-child), .expense-table td:not(:last-child) { border-right: 1px solid #e6e8ef; }
 .expense-table th:first-child { padding-left: 24px; text-align: left; }
-.expense-table th:nth-child(7) { text-align: left; }
 .expense-table td { min-width: 75px; padding: 2px 7px; border-bottom: 1px solid #f0f1f5; color: #454b5c; text-align: right; font-size: 11px; white-space: nowrap; }
 .expense-table td:first-child { padding-left: 24px; text-align: left; }
-.expense-table td:nth-child(7) { text-align: left; }
+.expense-table th.payer-column-heading, .expense-table td.payer-cell { text-align: left; }
 .expense-table tbody tr:last-child td { border-bottom-color: #e8eaf0; }
 .expense-table .item-cell { min-width: 180px; display: flex; align-items: center; gap: 4px; }
 .expense-table .person-heading { position: relative; min-width: 100px; text-align: center; }
@@ -239,6 +241,9 @@ h2, p { margin-top: 0; }
 .group-removal-dialog .group-move-note { margin: 8px 0 0; color: #9298a8; font-size: 10px; }
 .group-removal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 .group-removal-actions .button-danger { margin-right: auto; }
+.feature-disable-dialog { width: min(100%, 420px); }
+.feature-disable-dialog p { margin-bottom: 0; }
+.feature-disable-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 .button-danger { color: #b94d58; background: #fff0f1; }
 .button-danger:hover { background: #ffe5e7; }
 .button-primary { background: var(--purple); color: #fff; }
@@ -256,9 +261,6 @@ h2, p { margin-top: 0; }
   .history-controls { gap: 0; padding-right: 5px; }
   .history-button { padding: 6px; }
   .history-label { display: none; }
-  .currency-control { gap: 5px; }
-  .currency-control > span { display: none; }
-  .currency-control select { max-width: 80px; }
   .reset-button { font-size: 11px; }
   .content { padding: 28px 14px 20px; }
   .ledger-title-input { font-size: 25px; }
@@ -269,8 +271,10 @@ h2, p { margin-top: 0; }
   .ledger-card-heading .date-line { font-size: 10px; }
   .ledger-date-full { display: none; }
   .ledger-date-compact { display: inline; }
-  .ledger-heading-actions { width: 100%; justify-content: space-between; }
-  .legend { white-space: normal; }
+  .ledger-heading-actions { width: 100%; justify-content: space-between; flex-wrap: wrap; }
+  .ledger-settings { gap: 9px; flex-wrap: wrap; }
+  .ledger-settings .currency-control { gap: 4px; }
+  .ledger-settings .currency-control select { max-width: 78px; }
   .section-heading { padding: 0 15px 11px; }
   .section-heading.group-drop-target { align-items: flex-start; flex-wrap: wrap; }
   .section-title-row { flex-wrap: wrap; gap: 6px; }
