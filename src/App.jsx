@@ -324,10 +324,10 @@ function App() {
         group?.serviceChargePercent ?? 0,
         expense.serviceChargeApplied !== false,
       );
+    const totalCents = toCents(expense.amount) + serviceChargeCents;
     const discountCents = ledger.discountEnabled === false
       ? 0
-      : calculateDiscountCents(expense.amount, group?.discountFactor ?? 1);
-    const totalCents = toCents(expense.amount) + serviceChargeCents;
+      : calculateDiscountCents(totalCents / 100, group?.discountFactor ?? 1);
     const discountedCents = totalCents + discountCents;
     const shares = allocateShares(discountedCents, ledger.people, expense.ratios || {});
     return { ...expense, serviceChargeCents, discountCents, totalCents, discountedCents, shares };

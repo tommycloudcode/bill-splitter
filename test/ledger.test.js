@@ -241,6 +241,14 @@ test('calculates service charges at cent precision and supports per-item opt-out
   assert.equal(calculateServiceChargeCents(-100, 15), -1500);
 });
 
+test('applies the discount factor to the amount after service charge', () => {
+  const totalCents = toCents(100) + calculateServiceChargeCents(100, 15);
+  const discountCents = calculateDiscountCents(totalCents / 100, 0.89);
+
+  assert.equal(discountCents, -1265);
+  assert.equal(totalCents + discountCents, 10235);
+});
+
 test('validates non-negative service charge percentages with at most 2 decimals', () => {
   assert.equal(isValidServiceChargePercent('15'), true);
   assert.equal(isValidServiceChargePercent('12.5'), true);
