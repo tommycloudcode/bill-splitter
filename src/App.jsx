@@ -304,9 +304,14 @@ function App() {
   const [tabRemovalId, setTabRemovalId] = useState(null);
   const [editingTabId, setEditingTabId] = useState(null);
   const [tabNameDraft, setTabNameDraft] = useState('');
+  const tabBarRef = useRef(null);
   const [draggedTabId, setDraggedTabId] = useState(null);
+  const draggedTabIdRef = useRef(null);
   const [tabDropTargetId, setTabDropTargetId] = useState(null);
   const [tabDropPosition, setTabDropPosition] = useState(null);
+  const tabDropCueRef = useRef({ targetId: null, position: null });
+  const tabDragOverHandlerRef = useRef(null);
+  const tabDropHandlerRef = useRef(null);
   const [featureDisableConfirmation, setFeatureDisableConfirmation] = useState(null);
   const [draggedPerson, setDraggedPerson] = useState(null);
   const draggedPersonRef = useRef(null);
@@ -428,6 +433,27 @@ function App() {
     window.addEventListener('keydown', handleHistoryShortcut);
     return () => window.removeEventListener('keydown', handleHistoryShortcut);
   }, [redo, undo]);
+
+  useEffect(() => {
+    function allowTabDropAnywhere(event) {
+      if (!draggedTabIdRef.current) return;
+      tabDragOverHandlerRef.current?.(event);
+      event.preventDefault();
+    }
+
+    function handleTabDropAnywhere(event) {
+      if (!draggedTabIdRef.current) return;
+      event.preventDefault();
+      tabDropHandlerRef.current?.(event);
+    }
+
+    window.addEventListener('dragover', allowTabDropAnywhere);
+    window.addEventListener('drop', handleTabDropAnywhere);
+    return () => {
+      window.removeEventListener('dragover', allowTabDropAnywhere);
+      window.removeEventListener('drop', handleTabDropAnywhere);
+    };
+  }, []);
 
   useEffect(() => {
     if (tabs.some((tab) => tab.id === activeTabId)) return;
@@ -823,6 +849,65 @@ function App() {
       description: `Move tab “${sourceTab?.ledger.title || 'Untitled ledger'}”`,
     });
   }
+
+  function clearTabDrag() {
+    draggedTabIdRef.current = null;
+    tabDropCueRef.current = { targetId: null, position: null };
+    setDraggedTabId(null);
+    setTabDropTargetId(null);
+    setTabDropPosition(null);
+  }
+
+  function handleTabDragOver(event) {
+    const sourceTabId = draggedTabIdRef.current;
+    if (!sourceTabId) return;
+
+    const targetTabs = Array.from(tabBarRef.current?.querySelectorAll('.ledger-tab') || [])
+      .filter((tabElement) => tabElement.dataset.tabId !== sourceTabId);
+    if (!targetTabs.length) return;
+
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    const targetTab = targetTabs.reduce((closest, candidate) => {
+      const bounds = candidate.getBoundingClientRect();
+      const distance = event.clientX < bounds.left
+        ? bounds.left - event.clientX
+        : event.clientX > bounds.right
+          ? event.clientX - bounds.right
+          : 0;
+      return distance < closest.distance ? { element: candidate, distance } : closest;
+    }, { element: null, distance: Infinity }).element;
+    const bounds = targetTab.getBoundingClientRect();
+    const targetId = targetTab.dataset.tabId;
+    const position = event.clientX < bounds.left + bounds.width / 2 ? 'before' : 'after';
+    if (tabDropCueRef.current.targetId === targetId && tabDropCueRef.current.position === position) return;
+
+    tabDropCueRef.current = { targetId, position };
+    setTabDropTargetId(targetId);
+    setTabDropPosition(position);
+  }
+
+  function handleTabDrop(event) {
+    const sourceTabId = draggedTabIdRef.current || event.dataTransfer.getData(TAB_DRAG_TYPE);
+    const { targetId, position } = tabDropCueRef.current;
+    if (!sourceTabId || !targetId || !position) return;
+
+    event.preventDefault();
+    reorderTabs(sourceTabId, targetId, position);
+    clearTabDrag();
+  }
+
+  function handleTabDragEnd(event) {
+    const sourceTabId = draggedTabIdRef.current;
+    const { targetId, position } = tabDropCueRef.current;
+    if (event.dataTransfer.dropEffect !== 'none' && sourceTabId && targetId && position) {
+      reorderTabs(sourceTabId, targetId, position);
+    }
+    clearTabDrag();
+  }
+
+  tabDragOverHandlerRef.current = handleTabDragOver;
+  tabDropHandlerRef.current = handleTabDrop;
 
   function renamePerson(personId, name) {
     setLedger((current) => ({
@@ -1269,7 +1354,13 @@ function App() {
 
       <div className="content">
         <div className="ledger-card">
-          <nav className="ledger-tab-bar" aria-label="Ledger tabs">
+          <nav
+            className="ledger-tab-bar"
+            aria-label="Ledger tabs"
+            ref={tabBarRef}
+            onDragOver={handleTabDragOver}
+            onDrop={handleTabDrop}
+          >
             <div className="ledger-tab-list">
               {tabs.map((tab) => {
                 const title = tab.ledger.title || 'Untitled ledger';
@@ -1279,23 +1370,7 @@ function App() {
                   <div
                     className={`ledger-tab ${isActive ? 'is-active' : ''} ${isDropTarget ? `tab-drop-${tabDropPosition}` : ''} ${draggedTabId === tab.id ? 'is-dragging' : ''}`}
                     key={tab.id}
-                    onDragOver={(event) => {
-                      if (!draggedTabId || draggedTabId === tab.id) return;
-                      event.preventDefault();
-                      const bounds = event.currentTarget.getBoundingClientRect();
-                      setTabDropTargetId(tab.id);
-                      setTabDropPosition(event.clientX < bounds.left + bounds.width / 2 ? 'before' : 'after');
-                    }}
-                    onDrop={(event) => {
-                      event.preventDefault();
-                      const sourceTabId = draggedTabId || event.dataTransfer.getData(TAB_DRAG_TYPE);
-                      const bounds = event.currentTarget.getBoundingClientRect();
-                      const position = event.clientX < bounds.left + bounds.width / 2 ? 'before' : 'after';
-                      reorderTabs(sourceTabId, tab.id, position);
-                      setDraggedTabId(null);
-                      setTabDropTargetId(null);
-                      setTabDropPosition(null);
-                    }}
+                    data-tab-id={tab.id}
                   >
                     <button
                       className="ledger-tab-drag"
@@ -1307,15 +1382,13 @@ function App() {
                         event.dataTransfer.effectAllowed = 'move';
                         event.dataTransfer.setData(TAB_DRAG_TYPE, tab.id);
                         event.dataTransfer.setData('text/plain', tab.id);
+                        draggedTabIdRef.current = tab.id;
+                        tabDropCueRef.current = { targetId: null, position: null };
                         setDraggedTabId(tab.id);
                         setTabDropTargetId(null);
                         setTabDropPosition(null);
                       }}
-                      onDragEnd={() => {
-                        setDraggedTabId(null);
-                        setTabDropTargetId(null);
-                        setTabDropPosition(null);
-                      }}
+                      onDragEnd={handleTabDragEnd}
                     >
                       <span aria-hidden="true">⠿</span>
                     </button>
