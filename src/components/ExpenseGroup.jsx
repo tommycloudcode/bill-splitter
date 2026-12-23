@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { toCents } from '../ledger.js';
 import ExpenseColumns from './ExpenseColumns.jsx';
 import ExpenseRow from './ExpenseRow.jsx';
@@ -26,15 +26,20 @@ export default function ExpenseGroup({
   clearGroupDrag,
   addExpense,
   renameGroup,
+  updateGroupDiscountFactor,
   toggleGroup,
   removeGroup,
 }) {
   const groupId = group.id;
+  const [discountFactorDraft, setDiscountFactorDraft] = useState(String(group.discountFactor ?? 1));
+  useEffect(() => {
+    setDiscountFactorDraft(String(group.discountFactor ?? 1));
+  }, [group.discountFactor]);
   const expenses = ledger.expenses.filter((expense) => expense.groupId === groupId);
   const groupRows = rows.filter((row) => row.groupId === groupId);
   const groupTotal = groupRows.reduce((sum, row) => sum + row.totalCents, 0);
   const groupCharge = expenses.reduce((sum, expense) => sum + toCents(expense.amount), 0);
-  const groupDiscount = expenses.reduce((sum, expense) => sum + toCents(expense.discount), 0);
+  const groupDiscount = groupRows.reduce((sum, row) => sum + row.discountCents, 0);
   const settlement = ledger.people.map((person) => {
     const personTotals = totals.people[person.id] || {};
     const rawBalance = personTotals.balance || 0;
@@ -161,6 +166,29 @@ export default function ExpenseGroup({
               />
               <span className="editable-pencil" aria-hidden="true">✎</span>
             </span>
+            <label className="group-discount-setting">
+              <span>Discount factor</span>
+              <span className="editable-text-wrap group-discount-factor-wrap">
+                <input
+                  type="number"
+                  min="0"
+                  max="1"
+                  step="0.0001"
+                  aria-label={`Discount factor for ${group.name}`}
+                  value={discountFactorDraft}
+                  onChange={(event) => setDiscountFactorDraft(event.target.value)}
+                  onBlur={() => {
+                    const saved = updateGroupDiscountFactor(groupId, discountFactorDraft);
+                    if (!saved) setDiscountFactorDraft(String(group.discountFactor ?? 1));
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') event.currentTarget.blur();
+                  }}
+                />
+                <span className="editable-pencil" aria-hidden="true">✎</span>
+              </span>
+            </label>
+            <span className="row-count">{expenses.length} items</span>
             <button
               className="icon-button remove-group"
               type="button"
@@ -170,7 +198,6 @@ export default function ExpenseGroup({
             >
               ×
             </button>
-            <span className="row-count">{expenses.length} items</span>
             <span className="group-total">{formatMoney(groupTotal)}</span>
           </div>
         </div>
@@ -206,8 +233,8 @@ export default function ExpenseGroup({
             <tr className="subtotal-row">
               <td>Subtotal</td>
               <td>{formatMoney(groupCharge)}</td>
-              <td className="discount-total">−{formatMoney(groupDiscount)}</td>
-              <td>{formatMoney(groupTotal)}</td>
+              <td className="discount-total">{groupDiscount === 0 ? '—' : formatMoney(groupDiscount)}</td>
+              <td>{groupTotal === 0 ? '—' : formatMoney(groupTotal)}</td>
               <td />
               {ledger.people.map((person) => {
                 const personShare = groupRows.reduce((sum, row) => sum + (row.shares[person.id] || 0), 0);
@@ -220,8 +247,8 @@ export default function ExpenseGroup({
                 <tr className={`grand-total-row ${groupDropAfterGrandTotal ? 'group-drop-after-last' : ''}`}>
                   <td>Grand Total</td>
                   <td>{formatMoney(totals.charge)}</td>
-                  <td className="discount-total">−{formatMoney(totals.discount)}</td>
-                  <td>{formatMoney(totals.total)}</td>
+                  <td className="discount-total">{totals.discount === 0 ? '—' : formatMoney(totals.discount)}</td>
+                  <td>{totals.total === 0 ? '—' : formatMoney(totals.total)}</td>
                   <td>Share of costs</td>
                   {ledger.people.map((person) => (
                     <td key={person.id}>{formatMoney(totals.people[person.id]?.share || 0)}</td>

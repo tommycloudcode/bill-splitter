@@ -18,7 +18,6 @@ export default function ExpenseRow({
   onDragEnd,
   updateExpense,
   finishAmountEdit,
-  updateDiscount,
   togglePersonOnExpense,
   finishRatioEdit,
   duplicateExpense,
@@ -82,22 +81,15 @@ export default function ExpenseRow({
         </span>
       </td>
       <td>
-        <label className="sr-only" htmlFor={`discount-${expense.id}`}>Discount amount</label>
-        <span className="editable-text-wrap discount-number-wrap">
-          <input
-            id={`discount-${expense.id}`}
-            className="money-input discount-input"
-            type="number"
-            min="0"
-            max={Math.max(0, expense.amount)}
-            step="0.01"
-            value={expense.discount}
-            onChange={(event) => updateDiscount(expense.id, event.target.value)}
-          />
-          <span className="editable-pencil" aria-hidden="true">✎</span>
+        <span className="discount-value">
+          {row.discountCents === 0
+            ? '—'
+            : row.discountCents < 0
+              ? `(${(Math.abs(row.discountCents) / 100).toFixed(2)})`
+              : (row.discountCents / 100).toFixed(2)}
         </span>
       </td>
-      <td className="total-cell">{formatMoney(row.totalCents)}</td>
+      <td className="total-cell">{row.totalCents === 0 ? '—' : formatMoney(row.totalCents)}</td>
       <td>
         <label className="sr-only" htmlFor={`payer-${expense.id}`}>Paid by</label>
         <select

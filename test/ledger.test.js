@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   allocateShares,
+  calculateDiscountCents,
   createExpenseGroup,
   duplicateExpenseAfter,
+  inferDiscountFactor,
   insertExpenseAtGroupPosition,
   insertPersonAtPosition,
   moveExpenseToGroup,
@@ -218,6 +220,25 @@ test('moves removed-group items to the end of the chosen group in original order
 
 test('converts money to integer cents', () => {
   assert.equal(toCents(12.34), 1234);
+});
+
+test('calculates signed group discounts from the charge and discount factor', () => {
+  assert.equal(calculateDiscountCents(100, 0.89), -1100);
+  assert.equal(calculateDiscountCents(-100, 0.89), 1100);
+  assert.equal(calculateDiscountCents(100, 0.8912), -1088);
+  assert.equal(calculateDiscountCents(86.5, 0.89), -952);
+  assert.equal(calculateDiscountCents(86.5, 0.85), -1298);
+  assert.equal(calculateDiscountCents(100, 1), 0);
+});
+
+test('infers legacy group discount factors while preserving old group totals', () => {
+  assert.equal(inferDiscountFactor([
+    { amount: 100, discount: 15 },
+    { amount: 200, discount: 30 },
+  ]), 0.85);
+  assert.equal(inferDiscountFactor([{ amount: 86.5, discount: 12.98 }]), 0.8499);
+  assert.equal(inferDiscountFactor([{ amount: 100, discount: 12.34 }]), 0.8766);
+  assert.equal(inferDiscountFactor([{ amount: 0, discount: 0 }], 0.9), 0.9);
 });
 
 test('allocates weighted fractional shares and excludes unchecked people', () => {

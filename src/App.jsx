@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   allocateShares,
+  calculateDiscountCents,
   duplicateExpenseAfter,
+  inferDiscountFactor,
   insertExpenseAtGroupPosition,
   insertPersonAtPosition,
   moveExpenseToGroup,
@@ -27,17 +29,17 @@ const initialPeople = [
 ];
 
 const initialExpenses = [
-  { id: 'cabin', groupId: 'trip', name: 'Lakeside cabin', amount: 1280, discount: 192, payer: 'quinn', ratios: { avery: 1, quinn: 1 } },
-  { id: 'groceries', groupId: 'trip', name: 'Market groceries', amount: 346.80, discount: 52.02, payer: 'quinn', ratios: { avery: 1, quinn: 1 } },
-  { id: 'lantern', groupId: 'trip', name: 'Solar lantern', amount: 86.50, discount: 12.98, payer: 'quinn', ratios: { avery: 1, quinn: 1 } },
-  { id: 'kayak', groupId: 'trip', name: 'Kayak rental', amount: 420, discount: 63, payer: 'quinn', ratios: { avery: 1 } },
-  { id: 'parking', groupId: 'trip', name: 'Parking pass', amount: 90, discount: 13.50, payer: 'quinn', ratios: { quinn: 1 } },
-  { id: 'nature-walk', groupId: 'trip', name: 'Guided nature walk', amount: 540, discount: 81, payer: 'quinn', ratios: { avery: 1 } },
-  { id: 'checkout', groupId: 'trip', name: 'Late checkout', amount: 180, discount: 27, payer: 'quinn', ratios: { jordan: 1 } },
-  { id: 'bbq', groupId: 'shared', name: 'Campfire barbecue', amount: 268.40, discount: 0, payer: 'quinn', ratios: { avery: 1, jordan: 1, quinn: 1 } },
-  { id: 'picnic', groupId: 'shared', name: 'Picnic lunch', amount: 315.60, discount: 0, payer: 'avery', ratios: { avery: 1, jordan: 1, quinn: 1 } },
-  { id: 'cafe', groupId: 'shared', name: 'Cafe drinks', amount: 126, discount: 0, payer: 'jordan', ratios: { avery: 1, jordan: 1, quinn: 1 } },
-  { id: 'bakery', groupId: 'shared', name: 'Local bakery treats', amount: 84, discount: 0, payer: 'avery', ratios: { avery: 1, jordan: 1, quinn: 1 } },
+  { id: 'cabin', groupId: 'trip', name: 'Lakeside cabin', amount: 1280, payer: 'quinn', ratios: { avery: 1, quinn: 1 } },
+  { id: 'groceries', groupId: 'trip', name: 'Market groceries', amount: 346.80, payer: 'quinn', ratios: { avery: 1, quinn: 1 } },
+  { id: 'lantern', groupId: 'trip', name: 'Solar lantern', amount: 86.50, payer: 'quinn', ratios: { avery: 1, quinn: 1 } },
+  { id: 'kayak', groupId: 'trip', name: 'Kayak rental', amount: 420, payer: 'quinn', ratios: { avery: 1 } },
+  { id: 'parking', groupId: 'trip', name: 'Parking pass', amount: 90, payer: 'quinn', ratios: { quinn: 1 } },
+  { id: 'nature-walk', groupId: 'trip', name: 'Guided nature walk', amount: 540, payer: 'quinn', ratios: { avery: 1 } },
+  { id: 'checkout', groupId: 'trip', name: 'Late checkout', amount: 180, payer: 'quinn', ratios: { jordan: 1 } },
+  { id: 'bbq', groupId: 'shared', name: 'Campfire barbecue', amount: 268.40, payer: 'quinn', ratios: { avery: 1, jordan: 1, quinn: 1 } },
+  { id: 'picnic', groupId: 'shared', name: 'Picnic lunch', amount: 315.60, payer: 'avery', ratios: { avery: 1, jordan: 1, quinn: 1 } },
+  { id: 'cafe', groupId: 'shared', name: 'Cafe drinks', amount: 126, payer: 'jordan', ratios: { avery: 1, jordan: 1, quinn: 1 } },
+  { id: 'bakery', groupId: 'shared', name: 'Local bakery treats', amount: 84, payer: 'avery', ratios: { avery: 1, jordan: 1, quinn: 1 } },
 ];
 
 const defaultLedger = {
@@ -46,12 +48,11 @@ const defaultLedger = {
   people: initialPeople,
   expenses: initialExpenses,
   groups: [
-    { id: 'trip', name: 'Trip expenses' },
-    { id: 'shared', name: 'Shared expenses' },
+    { id: 'trip', name: 'Trip expenses', discountFactor: 0.85 },
+    { id: 'shared', name: 'Shared expenses', discountFactor: 1 },
   ],
   defaultGroupId: 'trip',
   currency: 'CNY',
-  defaultDiscount: 15,
 };
 
 const currencyOptions = [
@@ -85,7 +86,10 @@ function readLedger() {
       defaultGroupId = 'ungrouped';
     }
     const groupIds = new Set(groups.map((group) => group.id));
-    const expenses = parsed.expenses.map((expense) => {
+    const legacyDefaultFactor = 1 - (Number.isFinite(parsed.defaultDiscount)
+      ? Math.min(100, Math.max(0, parsed.defaultDiscount))
+      : 0) / 100;
+    const legacyExpenses = parsed.expenses.map((expense) => {
       const { section, ...rest } = expense;
       const savedGroupId = expense.groupId ?? section ?? defaultGroupId;
       return {
@@ -93,13 +97,35 @@ function readLedger() {
         groupId: groupIds.has(savedGroupId) ? savedGroupId : defaultGroupId,
       };
     });
+    groups = groups.map((group) => {
+      const hasSavedFactor = Number.isFinite(group.discountFactor)
+        && group.discountFactor >= 0
+        && group.discountFactor <= 1;
+      return {
+        ...group,
+        discountFactor: hasSavedFactor
+          ? group.discountFactor
+          : inferDiscountFactor(
+            legacyExpenses.filter((expense) => expense.groupId === group.id),
+            legacyDefaultFactor,
+          ),
+      };
+    });
+    const expenses = legacyExpenses.map((expense) => {
+      const normalized = { ...expense };
+      delete normalized.discount;
+      delete normalized.discountMode;
+      return normalized;
+    });
     const title = typeof parsed.title === 'string' && parsed.title.trim()
       ? parsed.title
       : defaultLedger.title;
     const date = typeof parsed.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.date)
       ? parsed.date
       : defaultLedger.date;
-    return { ...defaultLedger, ...parsed, title, date, groups, defaultGroupId, expenses };
+    const normalizedLedger = { ...parsed };
+    delete normalizedLedger.defaultDiscount;
+    return { ...defaultLedger, ...normalizedLedger, title, date, groups, defaultGroupId, expenses };
   } catch (error) {
     console.error('Could not load the saved ledger; showing the example ledger instead.', error);
     return defaultLedger;
@@ -260,10 +286,14 @@ function App() {
 
   const formatMoney = useMemo(() => moneyFormatter(ledger.currency), [ledger.currency]);
   const rows = useMemo(() => ledger.expenses.map((expense) => {
-    const totalCents = toCents(expense.amount) - toCents(expense.discount);
+    const discountCents = calculateDiscountCents(
+      expense.amount,
+      ledger.groups.find((group) => group.id === expense.groupId)?.discountFactor ?? 1,
+    );
+    const totalCents = toCents(expense.amount) + discountCents;
     const shares = allocateShares(totalCents, ledger.people, expense.ratios || {});
-    return { ...expense, totalCents, shares };
-  }), [ledger.expenses, ledger.people]);
+    return { ...expense, discountCents, totalCents, shares };
+  }), [ledger.expenses, ledger.groups, ledger.people]);
 
   const totals = useMemo(() => {
     const summary = Object.fromEntries(ledger.people.map((person) => [
@@ -283,7 +313,7 @@ function App() {
       people: summary,
       total: rows.reduce((sum, row) => sum + row.totalCents, 0),
       charge: rows.reduce((sum, row) => sum + toCents(row.amount), 0),
-      discount: rows.reduce((sum, row) => sum + toCents(row.discount), 0),
+      discount: rows.reduce((sum, row) => sum + row.discountCents, 0),
     };
   }, [rows, ledger.people]);
 
@@ -296,13 +326,7 @@ function App() {
 
   function updateAmount(id, value) {
     const amount = roundMoney(value);
-    updateExpense(id, (expense) => ({
-      ...expense,
-      amount,
-      discount: expense.discountMode === 'default'
-        ? amount > 0 ? roundMoney(amount * ledger.defaultDiscount / 100) : 0
-        : Math.min(expense.discount, Math.max(0, amount)),
-    }), `amount:${id}`);
+    updateExpense(id, (expense) => ({ ...expense, amount }), `amount:${id}`);
   }
 
   function finishAmountEdit(id) {
@@ -340,23 +364,26 @@ function App() {
     }), `ratio:${expense.id}:${personId}`);
   }
 
-  function updateDiscount(id, value) {
-    updateExpense(id, (expense) => ({
-      ...expense,
-      discount: Math.min(Math.max(0, roundMoney(value)), Math.max(0, expense.amount)),
-      discountMode: 'manual',
-    }), `discount:${id}`);
-  }
-
-  function updateDefaultDiscount(value) {
-    const defaultDiscount = Math.min(100, Math.max(0, Number(value) || 0));
+  function updateGroupDiscountFactor(groupId, value) {
+    if (!/^(?:\d+(?:\.\d{0,4})?|\.\d{1,4})$/.test(value)) {
+      setNotice('Enter a discount factor from 0 to 1 with up to 4 decimal places.');
+      return false;
+    }
+    const discountFactor = Number(value);
+    if (!Number.isFinite(discountFactor) || discountFactor < 0 || discountFactor > 1) {
+      setNotice('Enter a discount factor from 0 to 1 with up to 4 decimal places.');
+      return false;
+    }
+    if (ledger.groups.find((group) => group.id === groupId)?.discountFactor === discountFactor) {
+      return true;
+    }
     setLedger((current) => ({
       ...current,
-      defaultDiscount,
-      expenses: current.expenses.map((expense) => expense.discountMode === 'default'
-        ? { ...expense, discount: roundMoney(expense.amount * defaultDiscount / 100) }
-        : expense),
-    }), 'default-discount');
+      groups: current.groups.map((group) => (
+        group.id === groupId ? { ...group, discountFactor } : group
+      )),
+    }), `group-discount-factor:${groupId}`);
+    return true;
   }
 
   function togglePersonOnExpense(expense, personId, checked) {
@@ -378,8 +405,6 @@ function App() {
       groupId,
       name: '',
       amount: 0,
-      discount: 0,
-      discountMode: 'default',
       payer: ledger.people[0]?.id || '',
       ratios,
     };
@@ -435,7 +460,7 @@ function App() {
   }
 
   function addGroup() {
-    const group = { id: makeId('group'), name: 'New group' };
+    const group = { id: makeId('group'), name: 'New group', discountFactor: 1 };
     setLedger((current) => ({ ...current, groups: [...current.groups, group] }));
   }
 
@@ -702,7 +727,6 @@ function App() {
     onDragEnd: clearExpenseDrag,
     updateExpense,
     finishAmountEdit,
-    updateDiscount,
     togglePersonOnExpense,
     finishRatioEdit,
     duplicateExpense,
@@ -729,6 +753,7 @@ function App() {
     clearGroupDrag,
     addExpense,
     renameGroup,
+    updateGroupDiscountFactor,
     toggleGroup,
     removeGroup,
   };
@@ -835,25 +860,6 @@ function App() {
             >
               <span className="history-icon" aria-hidden="true">↷</span><span className="history-label">Redo</span>
             </button>
-          </div>
-          <div className="discount-setting">
-            <div className="discount-setting-copy">
-              <span className="setting-icon" aria-hidden="true">%</span>
-              <div><strong><span className="discount-setting-default-label">Default </span>discount</strong><small>Applied to new item charges</small></div>
-            </div>
-            <label className="percent-input">
-              <input
-                type="number"
-                min="0"
-                max="100"
-                step="1"
-                aria-label="Default discount percentage"
-                value={ledger.defaultDiscount}
-                onChange={(event) => updateDefaultDiscount(event.target.value)}
-              />
-              <span>%</span>
-              <span className="editable-pencil" aria-hidden="true">✎</span>
-            </label>
           </div>
           <label className="currency-control">
             <span>Currency</span>

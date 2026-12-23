@@ -2,6 +2,27 @@ export function toCents(amount) {
   return Math.round((Number(amount) || 0) * 100);
 }
 
+export function calculateDiscountCents(amount, discountFactor) {
+  const discount = amount * (discountFactor - 1);
+  const absoluteCents = Math.abs(discount) * 100;
+  return Math.sign(discount) * Math.round(absoluteCents + Number.EPSILON * absoluteCents);
+}
+
+export function inferDiscountFactor(expenses, fallbackFactor = 1) {
+  const chargeCents = expenses.reduce(
+    (sum, expense) => sum + Math.max(0, toCents(expense.amount)),
+    0,
+  );
+  if (!chargeCents) return fallbackFactor;
+
+  const discountCents = expenses.reduce(
+    (sum, expense) => sum + Math.max(0, toCents(expense.discount)),
+    0,
+  );
+  const factor = Math.min(1, Math.max(0, 1 - discountCents / chargeCents));
+  return Math.round(factor * 10000) / 10000;
+}
+
 export function allocateShares(totalCents, people, ratios) {
   const selected = people
     .map((person) => ({ id: person.id, weight: Number(ratios[person.id]) || 0 }))

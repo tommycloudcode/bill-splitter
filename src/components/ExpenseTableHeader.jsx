@@ -25,7 +25,7 @@ export default function ExpenseTableHeader({
             <th className="item-heading">Item</th>
             <th>Charge</th>
             <th>Discount</th>
-            <th>Total</th>
+            <th>Discounted</th>
             <th>Paid by</th>
             {ledger.people.map((person, personIndex) => {
               const isPersonDropTarget = dropTarget?.type === 'person'
