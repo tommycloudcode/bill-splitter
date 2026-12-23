@@ -10,6 +10,7 @@ import {
   moveExpenseToGroup,
   moveExpenseToPosition,
   moveGroupToPosition,
+  moveItemToPosition,
   movePersonToPosition,
   removeExpenseGroup,
   isValidServiceChargePercent,
@@ -20,10 +21,12 @@ import ExpenseGroup from './components/ExpenseGroup.jsx';
 import ExpenseTableHeader from './components/ExpenseTableHeader.jsx';
 import FeatureDisableDialog from './components/FeatureDisableDialog.jsx';
 import GroupRemovalDialog from './components/GroupRemovalDialog.jsx';
+import TabRemovalDialog from './components/TabRemovalDialog.jsx';
 
 const HISTORY_LIMIT = 50;
 const HISTORY_GROUP_WINDOW_MS = 750;
 const GROUP_DRAG_TYPE = 'application/x-split-ledger-group';
+const TAB_DRAG_TYPE = 'application/x-split-ledger-tab';
 
 const initialPeople = [
   { id: 'avery', name: 'Avery', color: '#6678db' },
@@ -68,96 +71,136 @@ const currencyOptions = [
   { code: 'CREDITS', label: 'Credits' },
 ];
 
-function readLedger() {
+function cloneLedger(ledger) {
+  return {
+    ...ledger,
+    people: ledger.people.map((person) => ({ ...person })),
+    groups: ledger.groups.map((group) => ({ ...group })),
+    expenses: ledger.expenses.map((expense) => ({
+      ...expense,
+      ratios: { ...(expense.ratios || {}) },
+    })),
+  };
+}
+
+function createInitialWorkspace() {
+  const id = makeId('tab');
+  return {
+    tabs: [{ id, ledger: cloneLedger(defaultLedger) }],
+    activeTabId: id,
+  };
+}
+
+function normalizeLedger(parsed) {
+  if (!Array.isArray(parsed.people) || !Array.isArray(parsed.expenses)) {
+    throw new Error('Saved ledger is missing people or expenses.');
+  }
+  let groups = Array.isArray(parsed.groups) ? parsed.groups : defaultLedger.groups;
+  let defaultGroupId = typeof parsed.defaultGroupId === 'string'
+    && groups.some((group) => group.id === parsed.defaultGroupId)
+    ? parsed.defaultGroupId
+    : groups.find((group) => group.id === 'ungrouped')?.id;
+  if (!defaultGroupId) {
+    groups = [{ id: 'ungrouped', name: 'Ungrouped' }, ...groups];
+    defaultGroupId = 'ungrouped';
+  }
+  const serviceChargeEnabled = parsed.serviceChargeEnabled !== false;
+  const discountEnabled = parsed.discountEnabled !== false;
+  const groupIds = new Set(groups.map((group) => group.id));
+  const legacyDefaultFactor = 1 - (Number.isFinite(parsed.defaultDiscount)
+    ? Math.min(100, Math.max(0, parsed.defaultDiscount))
+    : 0) / 100;
+  const legacyExpenses = parsed.expenses.map((expense) => {
+    const { section, ...rest } = expense;
+    const savedGroupId = expense.groupId ?? section ?? defaultGroupId;
+    const normalized = {
+      ...rest,
+      groupId: groupIds.has(savedGroupId) ? savedGroupId : defaultGroupId,
+      serviceChargeApplied: !serviceChargeEnabled
+        || (expense.serviceChargeApplied !== false && expense.serviceChargeEnabled !== false),
+    };
+    delete normalized.serviceChargeEnabled;
+    return normalized;
+  });
+  groups = groups.map((group) => {
+    const hasSavedFactor = Number.isFinite(group.discountFactor)
+      && group.discountFactor >= 0
+      && group.discountFactor <= 1;
+    const discountFactor = !discountEnabled
+      ? 1
+      : hasSavedFactor
+        ? group.discountFactor
+        : inferDiscountFactor(
+          legacyExpenses.filter((expense) => expense.groupId === group.id),
+          legacyDefaultFactor,
+        );
+    return {
+      ...group,
+      discountFactor,
+      serviceChargePercent: serviceChargeEnabled
+        && isValidServiceChargePercent(group.serviceChargePercent)
+        ? Number(group.serviceChargePercent)
+        : 0,
+    };
+  });
+  const expenses = legacyExpenses.map((expense) => {
+    const normalized = { ...expense };
+    delete normalized.discount;
+    delete normalized.discountMode;
+    return normalized;
+  });
+  const title = typeof parsed.title === 'string' && parsed.title.trim()
+    ? parsed.title
+    : defaultLedger.title;
+  const date = typeof parsed.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.date)
+    ? parsed.date
+    : defaultLedger.date;
+  const normalizedLedger = { ...parsed };
+  delete normalizedLedger.defaultDiscount;
+  return {
+    ...defaultLedger,
+    ...normalizedLedger,
+    title,
+    date,
+    groups,
+    defaultGroupId,
+    expenses,
+    serviceChargeEnabled,
+    discountEnabled,
+  };
+}
+
+function readWorkspace() {
   let saved;
   try {
     saved = localStorage.getItem('split-ledger-v1');
   } catch (error) {
-    console.error('Could not read the saved ledger; showing the example ledger instead.', error);
-    return defaultLedger;
+    console.error('Could not read saved ledgers; showing the example ledger instead.', error);
+    return createInitialWorkspace();
   }
-  if (!saved) return defaultLedger;
+  if (!saved) return createInitialWorkspace();
   try {
     const parsed = JSON.parse(saved);
-    if (!Array.isArray(parsed.people) || !Array.isArray(parsed.expenses)) {
-      throw new Error('Saved ledger is missing people or expenses.');
-    }
-    let groups = Array.isArray(parsed.groups) ? parsed.groups : defaultLedger.groups;
-    let defaultGroupId = typeof parsed.defaultGroupId === 'string'
-      && groups.some((group) => group.id === parsed.defaultGroupId)
-      ? parsed.defaultGroupId
-      : groups.find((group) => group.id === 'ungrouped')?.id;
-    if (!defaultGroupId) {
-      groups = [{ id: 'ungrouped', name: 'Ungrouped' }, ...groups];
-      defaultGroupId = 'ungrouped';
-    }
-    const serviceChargeEnabled = parsed.serviceChargeEnabled !== false;
-    const discountEnabled = parsed.discountEnabled !== false;
-    const groupIds = new Set(groups.map((group) => group.id));
-    const legacyDefaultFactor = 1 - (Number.isFinite(parsed.defaultDiscount)
-      ? Math.min(100, Math.max(0, parsed.defaultDiscount))
-      : 0) / 100;
-    const legacyExpenses = parsed.expenses.map((expense) => {
-      const { section, ...rest } = expense;
-      const savedGroupId = expense.groupId ?? section ?? defaultGroupId;
-      const normalized = {
-        ...rest,
-        groupId: groupIds.has(savedGroupId) ? savedGroupId : defaultGroupId,
-        serviceChargeApplied: !serviceChargeEnabled
-          || (expense.serviceChargeApplied !== false && expense.serviceChargeEnabled !== false),
-      };
-      delete normalized.serviceChargeEnabled;
-      return normalized;
-    });
-    groups = groups.map((group) => {
-      const hasSavedFactor = Number.isFinite(group.discountFactor)
-        && group.discountFactor >= 0
-        && group.discountFactor <= 1;
-      const discountFactor = !discountEnabled
-        ? 1
-        : hasSavedFactor
-          ? group.discountFactor
-          : inferDiscountFactor(
-            legacyExpenses.filter((expense) => expense.groupId === group.id),
-            legacyDefaultFactor,
-          );
+    if (Array.isArray(parsed.tabs)) {
+      if (!parsed.tabs.length) throw new Error('Saved workspace must contain at least one tab.');
+      const tabs = parsed.tabs.map((tab) => {
+        if (typeof tab.id !== 'string' || !tab.ledger) {
+          throw new Error('Saved workspace contains an invalid tab.');
+        }
+        return { id: tab.id, ledger: normalizeLedger(tab.ledger) };
+      });
       return {
-        ...group,
-        discountFactor,
-        serviceChargePercent: serviceChargeEnabled
-          && isValidServiceChargePercent(group.serviceChargePercent)
-          ? Number(group.serviceChargePercent)
-          : 0,
+        tabs,
+        activeTabId: tabs.some((tab) => tab.id === parsed.activeTabId)
+          ? parsed.activeTabId
+          : tabs[0].id,
       };
-    });
-    const expenses = legacyExpenses.map((expense) => {
-      const normalized = { ...expense };
-      delete normalized.discount;
-      delete normalized.discountMode;
-      return normalized;
-    });
-    const title = typeof parsed.title === 'string' && parsed.title.trim()
-      ? parsed.title
-      : defaultLedger.title;
-    const date = typeof parsed.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.date)
-      ? parsed.date
-      : defaultLedger.date;
-    const normalizedLedger = { ...parsed };
-    delete normalizedLedger.defaultDiscount;
-    return {
-      ...defaultLedger,
-      ...normalizedLedger,
-      title,
-      date,
-      groups,
-      defaultGroupId,
-      expenses,
-      serviceChargeEnabled,
-      discountEnabled,
-    };
+    }
+    const id = makeId('tab');
+    return { tabs: [{ id, ledger: normalizeLedger(parsed) }], activeTabId: id };
   } catch (error) {
-    console.error('Could not load the saved ledger; showing the example ledger instead.', error);
-    return defaultLedger;
+    console.error('Could not load saved ledgers; showing the example ledger instead.', error);
+    return createInitialWorkspace();
   }
 }
 
@@ -211,19 +254,55 @@ function makeId(prefix) {
   return `${prefix}-${globalThis.crypto?.randomUUID?.() || Date.now().toString(36)}`;
 }
 
+function uniqueLedgerTitle(tabs, baseTitle, ignoreTabId = null) {
+  const existing = new Set(tabs
+    .filter((tab) => tab.id !== ignoreTabId)
+    .map((tab) => tab.ledger.title.trim().toLocaleLowerCase()));
+  if (!existing.has(baseTitle.trim().toLocaleLowerCase())) return baseTitle;
+  let suffix = 2;
+  let title = `${baseTitle} (${suffix})`;
+  while (existing.has(title.trim().toLocaleLowerCase())) {
+    suffix += 1;
+    title = `${baseTitle} (${suffix})`;
+  }
+  return title;
+}
+
+function createBlankLedger(tabs) {
+  const groupId = makeId('group');
+  return {
+    ...cloneLedger(defaultLedger),
+    title: uniqueLedgerTitle(tabs, 'New ledger'),
+    date: new Date().toISOString().slice(0, 10),
+    groups: [{ id: groupId, name: 'Expenses', discountFactor: 1, serviceChargePercent: 0 }],
+    expenses: [],
+    defaultGroupId: groupId,
+  };
+}
+
 function App() {
+  const [initialWorkspace] = useState(readWorkspace);
   const [history, setHistory] = useState(() => ({
-    present: readLedger(),
+    present: initialWorkspace.tabs,
     past: [],
     future: [],
   }));
-  const ledger = history.present;
+  const [activeTabId, setActiveTabId] = useState(initialWorkspace.activeTabId);
+  const activeTabPreferenceRef = useRef(initialWorkspace.activeTabId);
+  const tabs = history.present;
+  const activeTab = tabs.find((tab) => tab.id === activeTabId) || tabs[0];
+  const ledger = activeTab.ledger;
   const lastEditGroup = useRef({ key: null, timestamp: 0 });
   const datePickerRef = useRef(null);
   const [newPersonName, setNewPersonName] = useState('');
   const [addingPerson, setAddingPerson] = useState(false);
   const [personInsertionBeforeId, setPersonInsertionBeforeId] = useState(null);
   const [groupRemoval, setGroupRemoval] = useState(null);
+  const [tabRemovalId, setTabRemovalId] = useState(null);
+  const [editingTabId, setEditingTabId] = useState(null);
+  const [tabNameDraft, setTabNameDraft] = useState('');
+  const [draggedTabId, setDraggedTabId] = useState(null);
+  const [tabDropTargetId, setTabDropTargetId] = useState(null);
   const [featureDisableConfirmation, setFeatureDisableConfirmation] = useState(null);
   const [draggedPerson, setDraggedPerson] = useState(null);
   const draggedPersonRef = useRef(null);
@@ -235,7 +314,7 @@ function App() {
   const [editingRatio, setEditingRatio] = useState(null);
   const [notice, setNotice] = useState('');
 
-  function setLedger(updater, groupKey = null) {
+  function setTabs(updater, groupKey = null) {
     const now = Date.now();
     const lastGroup = lastEditGroup.current;
     const shouldGroup = groupKey !== null
@@ -252,6 +331,18 @@ function App() {
         future: [],
       };
     });
+  }
+
+  function setLedger(updater, groupKey = null) {
+    setTabs((currentTabs) => {
+      const currentTab = currentTabs.find((tab) => tab.id === activeTabId);
+      if (!currentTab) return currentTabs;
+      const nextLedger = typeof updater === 'function' ? updater(currentTab.ledger) : updater;
+      if (nextLedger === currentTab.ledger) return currentTabs;
+      return currentTabs.map((tab) => (
+        tab.id === currentTab.id ? { ...tab, ledger: nextLedger } : tab
+      ));
+    }, groupKey);
   }
 
   function openDatePicker() {
@@ -306,13 +397,22 @@ function App() {
   }, [redo, undo]);
 
   useEffect(() => {
+    const preferredTabExists = tabs.some((tab) => tab.id === activeTabPreferenceRef.current);
+    if (preferredTabExists && activeTabId !== activeTabPreferenceRef.current) {
+      setActiveTabId(activeTabPreferenceRef.current);
+    } else if (!tabs.some((tab) => tab.id === activeTabId)) {
+      setActiveTabId(tabs[0].id);
+    }
+  }, [tabs, activeTabId]);
+
+  useEffect(() => {
     try {
-      localStorage.setItem('split-ledger-v1', JSON.stringify(ledger));
+      localStorage.setItem('split-ledger-v1', JSON.stringify({ tabs, activeTabId }));
     } catch (error) {
-      console.error('Could not save the ledger in this browser.', error);
+      console.error('Could not save the ledgers in this browser.', error);
       setNotice('Changes could not be saved in this browser.');
     }
-  }, [ledger]);
+  }, [tabs, activeTabId]);
 
   const formatMoney = useMemo(() => moneyFormatter(ledger.currency), [ledger.currency]);
   const rows = useMemo(() => ledger.expenses.map((expense) => {
@@ -499,7 +599,7 @@ function App() {
       groupId,
       name: '',
       amount: 0,
-      serviceChargeEnabled: true,
+      serviceChargeApplied: true,
       payer: ledger.people[0]?.id || '',
       ratios,
     };
@@ -545,6 +645,101 @@ function App() {
 
   function renameLedgerTitle(title) {
     setLedger((current) => current.title === title ? current : { ...current, title }, 'ledger-title');
+  }
+
+  function activateTab(tabId) {
+    lastEditGroup.current = { key: null, timestamp: 0 };
+    activeTabPreferenceRef.current = tabId;
+    setActiveTabId(tabId);
+    setEditingTabId(null);
+  }
+
+  function addTab() {
+    const id = makeId('tab');
+    const newTab = { id, ledger: createBlankLedger(tabs) };
+    setTabs((current) => [...current, newTab]);
+    activeTabPreferenceRef.current = id;
+    setActiveTabId(id);
+    setNotice('A new blank ledger was added.');
+  }
+
+  function addExampleTab() {
+    const id = makeId('tab');
+    const exampleLedger = cloneLedger(defaultLedger);
+    exampleLedger.title = uniqueLedgerTitle(tabs, exampleLedger.title);
+    setTabs((current) => [...current, { id, ledger: exampleLedger }]);
+    activeTabPreferenceRef.current = id;
+    setActiveTabId(id);
+    setNotice('The example ledger was added in a new tab.');
+  }
+
+  function duplicateTab(tabId) {
+    const sourceTab = tabs.find((tab) => tab.id === tabId);
+    if (!sourceTab) return;
+    const id = makeId('tab');
+    const ledgerCopy = cloneLedger(sourceTab.ledger);
+    ledgerCopy.title = uniqueLedgerTitle(tabs, `${ledgerCopy.title} copy`);
+    setTabs((current) => {
+      const index = current.findIndex((tab) => tab.id === tabId);
+      if (index < 0) return current;
+      return [...current.slice(0, index + 1), { id, ledger: ledgerCopy }, ...current.slice(index + 1)];
+    });
+    activeTabPreferenceRef.current = id;
+    setActiveTabId(id);
+    setNotice('The ledger was duplicated in a new tab.');
+  }
+
+  function beginTabRename(tab) {
+    activateTab(tab.id);
+    setTabNameDraft(tab.ledger.title);
+    setEditingTabId(tab.id);
+  }
+
+  function finishTabRename(tabId) {
+    const tab = tabs.find((item) => item.id === tabId);
+    const title = tabNameDraft.trim();
+    if (!tab) {
+      setEditingTabId(null);
+      return;
+    }
+    if (!title) {
+      setTabNameDraft(tab.ledger.title);
+      setEditingTabId(null);
+      setNotice('Tab name cannot be empty.');
+      return;
+    }
+    const uniqueTitle = uniqueLedgerTitle(tabs, title, tabId);
+    setTabs((current) => current.map((item) => (
+      item.id === tabId && item.ledger.title !== uniqueTitle
+        ? { ...item, ledger: { ...item.ledger, title: uniqueTitle } }
+        : item
+    )));
+    setEditingTabId(null);
+  }
+
+  function requestRemoveTab(tabId) {
+    if (tabs.length <= 1) {
+      setNotice('Keep at least one ledger tab.');
+      return;
+    }
+    setTabRemovalId(tabId);
+  }
+
+  function removeTab(tabId) {
+    const index = tabs.findIndex((tab) => tab.id === tabId);
+    if (index < 0 || tabs.length <= 1) return;
+    const fallbackTab = tabs[index + 1] || tabs[index - 1];
+    setTabs((current) => current.filter((tab) => tab.id !== tabId));
+    if (activeTabId === tabId) setActiveTabId(fallbackTab.id);
+    setTabRemovalId(null);
+    setEditingTabId(null);
+  }
+
+  function reorderTabs(sourceTabId, targetTabId, position) {
+    if (sourceTabId === targetTabId) return;
+    setTabs((current) => {
+      return moveItemToPosition(current, sourceTabId, targetTabId, position);
+    });
   }
 
   function renamePerson(personId, name) {
@@ -800,16 +995,6 @@ function App() {
     clearPersonDrag();
   }
 
-  function resetExample() {
-    setLedger({
-      ...defaultLedger,
-      people: defaultLedger.people.map((person) => ({ ...person })),
-      groups: defaultLedger.groups.map((group) => ({ ...group })),
-      expenses: defaultLedger.expenses.map((expense) => ({ ...expense, ratios: { ...expense.ratios } })),
-    });
-    setNotice('Example ledger restored.');
-  }
-
   const expenseTableMinWidth = Math.max(
     900,
     444 + ledger.people.length * 100
@@ -873,6 +1058,9 @@ function App() {
   const groupRemovalItemCount = groupRemoval
     ? ledger.expenses.filter((expense) => expense.groupId === groupRemoval.groupId).length
     : 0;
+  const tabRemoval = tabRemovalId
+    ? tabs.find((tab) => tab.id === tabRemovalId)
+    : null;
   let dragFeedback = '';
   if (draggedPerson && dropTarget?.type === 'person') {
     const source = ledger.people.find((person) => person.id === draggedPerson);
@@ -967,12 +1155,111 @@ function App() {
               <span className="history-icon" aria-hidden="true">↷</span><span className="history-label">Redo</span>
             </button>
           </div>
-          <button className="reset-button" type="button" onClick={resetExample}>Reset example</button>
+          <button className="reset-button" type="button" onClick={addExampleTab}>＋ Add example</button>
         </div>
       </header>
 
       <div className="content">
         <div className="ledger-card">
+          <nav className="ledger-tab-bar" aria-label="Ledger tabs">
+            <div className="ledger-tab-list">
+              {tabs.map((tab) => {
+                const title = tab.ledger.title || 'Untitled ledger';
+                const isActive = tab.id === activeTabId;
+                const isDropTarget = tab.id === tabDropTargetId && tab.id !== draggedTabId;
+                return (
+                  <div
+                    className={`ledger-tab ${isActive ? 'is-active' : ''} ${isDropTarget ? 'is-tab-drop-target' : ''} ${draggedTabId === tab.id ? 'is-dragging' : ''}`}
+                    key={tab.id}
+                    onDragOver={(event) => {
+                      if (!draggedTabId || draggedTabId === tab.id) return;
+                      event.preventDefault();
+                      setTabDropTargetId(tab.id);
+                    }}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      const sourceTabId = draggedTabId || event.dataTransfer.getData(TAB_DRAG_TYPE);
+                      const bounds = event.currentTarget.getBoundingClientRect();
+                      const position = event.clientX < bounds.left + bounds.width / 2 ? 'before' : 'after';
+                      reorderTabs(sourceTabId, tab.id, position);
+                      setDraggedTabId(null);
+                      setTabDropTargetId(null);
+                    }}
+                  >
+                    <button
+                      className="ledger-tab-drag"
+                      type="button"
+                      draggable
+                      aria-label={`Drag ${title} tab to reorder`}
+                      title="Drag to reorder tabs"
+                      onDragStart={(event) => {
+                        event.dataTransfer.effectAllowed = 'move';
+                        event.dataTransfer.setData(TAB_DRAG_TYPE, tab.id);
+                        event.dataTransfer.setData('text/plain', tab.id);
+                        setDraggedTabId(tab.id);
+                        setTabDropTargetId(null);
+                      }}
+                      onDragEnd={() => {
+                        setDraggedTabId(null);
+                        setTabDropTargetId(null);
+                      }}
+                    >
+                      <span aria-hidden="true">⠿</span>
+                    </button>
+                    {editingTabId === tab.id ? (
+                      <input
+                        className="ledger-tab-name-input"
+                        aria-label={`Rename ${title} tab`}
+                        maxLength={64}
+                        autoFocus
+                        value={tabNameDraft}
+                        onChange={(event) => setTabNameDraft(event.target.value)}
+                        onBlur={() => finishTabRename(tab.id)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') event.currentTarget.blur();
+                        }}
+                      />
+                    ) : (
+                      <button
+                        className="ledger-tab-select"
+                        type="button"
+                        aria-current={isActive ? 'page' : undefined}
+                        aria-label={`Select ${title} tab`}
+                        onClick={() => activateTab(tab.id)}
+                      >
+                        <span>{title}</span>
+                      </button>
+                    )}
+                    <button
+                      className="ledger-tab-action"
+                      type="button"
+                      aria-label={`Rename ${title} tab`}
+                      title="Rename tab"
+                      onClick={() => beginTabRename(tab)}
+                    >✎</button>
+                    <button
+                      className="ledger-tab-action"
+                      type="button"
+                      aria-label={`Duplicate ${title} tab`}
+                      title="Duplicate tab"
+                      onClick={() => duplicateTab(tab.id)}
+                    >⧉</button>
+                    <button
+                      className="ledger-tab-action ledger-tab-remove"
+                      type="button"
+                      aria-label={`Remove ${title} tab`}
+                      title={tabs.length === 1 ? 'Keep at least one tab' : 'Remove tab'}
+                      disabled={tabs.length === 1}
+                      onClick={() => requestRemoveTab(tab.id)}
+                    >×</button>
+                  </div>
+                );
+              })}
+              <button className="ledger-tab-add" type="button" onClick={addTab}>
+                <span aria-hidden="true">＋</span> Add tab
+              </button>
+            </div>
+          </nav>
           <div className="ledger-card-heading">
             <div className="ledger-heading-main">
               <div className="ledger-title-date-row">
@@ -1116,6 +1403,13 @@ function App() {
           feature={featureDisableConfirmation}
           onCancel={() => setFeatureDisableConfirmation(null)}
           onConfirm={confirmFeatureDisable}
+        />
+      )}
+      {tabRemoval && (
+        <TabRemovalDialog
+          title={tabRemoval.ledger.title}
+          onCancel={() => setTabRemovalId(null)}
+          onRemove={() => removeTab(tabRemoval.id)}
         />
       )}
       {notice && <div className="notice" role="status">{notice}<button type="button" aria-label="Dismiss message" onClick={() => setNotice('')}>×</button></div>}

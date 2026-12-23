@@ -69,6 +69,22 @@ h2, p { margin-top: 0; }
 .ledger-card-heading .date-line { flex: 0 0 auto; margin: 0; }
 .ledger-date-compact { display: none; }
 .ledger-card { background: #fff; border: 1px solid var(--line); border-radius: 13px; box-shadow: 0 4px 18px #252a3a07; overflow: hidden; }
+.ledger-tab-bar { padding: 9px 20px 0; border-bottom: 1px solid #e9ebf2; }
+.ledger-tab-list { display: flex; align-items: flex-end; gap: 5px; overflow-x: auto; scrollbar-width: thin; }
+.ledger-tab { position: relative; min-width: 0; max-width: 280px; flex: 0 0 auto; display: flex; align-items: center; gap: 2px; padding: 3px 5px; border: 1px solid transparent; border-bottom: 0; border-radius: 7px 7px 0 0; color: #747a8b; background: #f6f7fa; }
+.ledger-tab.is-active { border-color: #e9ebf2; color: #494f60; background: #fff; }
+.ledger-tab.is-dragging { opacity: .45; }
+.ledger-tab.is-tab-drop-target { box-shadow: inset 3px 0 #7068d4; }
+.ledger-tab-drag, .ledger-tab-action { width: 21px; height: 24px; flex: 0 0 21px; border: 0; border-radius: 4px; padding: 0; color: #a0a5b2; background: transparent; font-size: 12px; line-height: 1; }
+.ledger-tab-drag { cursor: grab; }
+.ledger-tab-drag:hover, .ledger-tab-action:hover:not(:disabled) { color: var(--purple); background: #f3f2ff; }
+.ledger-tab-select { min-width: 35px; max-width: 190px; border: 0; padding: 5px 4px; overflow: hidden; color: inherit; background: transparent; font-size: 11px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.ledger-tab-name-input { width: 155px; min-width: 50px; border: 1px solid #cbc8f4; border-radius: 4px; outline: 0; padding: 4px; color: #41475a; background: #fff; font-size: 11px; }
+.ledger-tab-action:disabled { color: #d0d2da; cursor: not-allowed; }
+.ledger-tab-add { flex: 0 0 auto; margin: 0 0 5px 3px; border: 0; border-radius: 5px; padding: 6px 9px; color: #6b63c8; background: transparent; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.ledger-tab-add:hover { background: #f3f2ff; }
+.tab-removal-dialog { width: min(100%, 420px); }
+.tab-removal-dialog p { margin-bottom: 0; }
 .ledger-card-heading { padding: 14px 20px 11px; display: flex; justify-content: space-between; gap: 16px; align-items: center; }
 .ledger-heading-actions { display: flex; align-items: center; gap: 14px; }
 .ledger-settings { display: flex; align-items: center; gap: 13px; }
@@ -264,6 +280,8 @@ h2, p { margin-top: 0; }
   .reset-button { font-size: 11px; }
   .content { padding: 28px 14px 20px; }
   .ledger-title-input { font-size: 25px; }
+  .ledger-tab-bar { padding: 8px 15px 0; }
+  .ledger-tab { max-width: 240px; }
   .ledger-card-heading { align-items: flex-start; flex-direction: column; padding: 17px 15px 10px; }
   .ledger-heading-main { width: 100%; }
   .ledger-title-date-row { gap: 6px; }

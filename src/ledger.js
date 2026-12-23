@@ -131,16 +131,20 @@ export function createExpenseGroup(expenses, firstId, secondId, groupId) {
     : expense);
 }
 
-export function moveGroupToPosition(groups, groupId, targetId, position = 'before') {
-  if (groupId === targetId) return groups;
-  const sourceIndex = groups.findIndex((group) => group.id === groupId);
-  if (sourceIndex < 0 || !groups.some((group) => group.id === targetId)) return groups;
+export function moveItemToPosition(items, itemId, targetId, position = 'before') {
+  if (itemId === targetId) return items;
+  const sourceIndex = items.findIndex((item) => item.id === itemId);
+  if (sourceIndex < 0 || !items.some((item) => item.id === targetId)) return items;
 
-  const next = [...groups];
+  const next = [...items];
   const [moved] = next.splice(sourceIndex, 1);
-  const targetIndex = next.findIndex((group) => group.id === targetId);
+  const targetIndex = next.findIndex((item) => item.id === targetId);
   next.splice(targetIndex + (position === 'after' ? 1 : 0), 0, moved);
-  return next.every((group, index) => group.id === groups[index].id) ? groups : next;
+  return next.every((item, index) => item.id === items[index].id) ? items : next;
+}
+
+export function moveGroupToPosition(groups, groupId, targetId, position = 'before') {
+  return moveItemToPosition(groups, groupId, targetId, position);
 }
 
 export function insertPersonAtPosition(people, person, beforePersonId = null) {
@@ -152,15 +156,7 @@ export function insertPersonAtPosition(people, person, beforePersonId = null) {
 }
 
 export function movePersonToPosition(people, personId, targetId, position = 'before') {
-  if (personId === targetId) return people;
-  const sourceIndex = people.findIndex((person) => person.id === personId);
-  if (sourceIndex < 0 || !people.some((person) => person.id === targetId)) return people;
-
-  const next = [...people];
-  const [moved] = next.splice(sourceIndex, 1);
-  const targetIndex = next.findIndex((person) => person.id === targetId);
-  next.splice(targetIndex + (position === 'after' ? 1 : 0), 0, moved);
-  return next.every((person, index) => person.id === people[index].id) ? people : next;
+  return moveItemToPosition(people, personId, targetId, position);
 }
 
 export function removeExpenseGroup(groups, expenses, groupId, defaultGroupId, targetGroupId = null) {

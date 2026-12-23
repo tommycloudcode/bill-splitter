@@ -13,6 +13,7 @@ import {
   moveExpenseToGroup,
   moveExpenseToPosition,
   moveGroupToPosition,
+  moveItemToPosition,
   movePersonToPosition,
   removeExpenseGroup,
   toCents,
@@ -147,6 +148,22 @@ test('reorders groups before or after a target without changing group data', () 
   ]);
   assert.equal(moved[0].name, 'Weekend');
   assert.deepEqual(groups.map((group) => group.id), ['trip', 'shared', 'weekend']);
+});
+
+test('reorders ledger tabs before or after another tab', () => {
+  const tabs = [{ id: 'one' }, { id: 'two' }, { id: 'three' }];
+
+  assert.deepEqual(moveItemToPosition(tabs, 'three', 'one', 'before').map((tab) => tab.id), [
+    'three',
+    'one',
+    'two',
+  ]);
+  assert.deepEqual(moveItemToPosition(tabs, 'one', 'three', 'after').map((tab) => tab.id), [
+    'two',
+    'three',
+    'one',
+  ]);
+  assert.strictEqual(moveItemToPosition(tabs, 'one', 'missing'), tabs);
 });
 
 test('inserts a person before the selected column or at the end', () => {
