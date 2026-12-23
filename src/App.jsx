@@ -283,13 +283,16 @@ function createBlankLedger(tabs) {
 function App() {
   const [initialWorkspace] = useState(readWorkspace);
   const [history, setHistory] = useState(() => ({
-    present: initialWorkspace.tabs,
+    present: {
+      tabs: initialWorkspace.tabs,
+      activeTabId: initialWorkspace.activeTabId,
+      action: { tabId: initialWorkspace.activeTabId, description: 'Open ledger' },
+    },
     past: [],
     future: [],
   }));
-  const [activeTabId, setActiveTabId] = useState(initialWorkspace.activeTabId);
-  const activeTabPreferenceRef = useRef(initialWorkspace.activeTabId);
-  const tabs = history.present;
+  const tabs = history.present.tabs;
+  const activeTabId = history.present.activeTabId;
   const activeTab = tabs.find((tab) => tab.id === activeTabId) || tabs[0];
   const ledger = activeTab.ledger;
   const lastEditGroup = useRef({ key: null, timestamp: 0 });
@@ -303,6 +306,7 @@ function App() {
   const [tabNameDraft, setTabNameDraft] = useState('');
   const [draggedTabId, setDraggedTabId] = useState(null);
   const [tabDropTargetId, setTabDropTargetId] = useState(null);
+  const [tabDropPosition, setTabDropPosition] = useState(null);
   const [featureDisableConfirmation, setFeatureDisableConfirmation] = useState(null);
   const [draggedPerson, setDraggedPerson] = useState(null);
   const draggedPersonRef = useRef(null);
@@ -314,26 +318,39 @@ function App() {
   const [editingRatio, setEditingRatio] = useState(null);
   const [notice, setNotice] = useState('');
 
-  function setTabs(updater, groupKey = null) {
+  function setTabs(updater, groupKey = null, action = {}) {
     const now = Date.now();
     const lastGroup = lastEditGroup.current;
     const shouldGroup = groupKey !== null
       && groupKey === lastGroup.key
       && now - lastGroup.timestamp < HISTORY_GROUP_WINDOW_MS;
     lastEditGroup.current = { key: groupKey, timestamp: now };
+    const {
+      tabId = activeTabId,
+      focusTabId = activeTabId,
+      description = `Edit ledger on “${ledger.title}”`,
+    } = action;
 
     setHistory((current) => {
-      const next = typeof updater === 'function' ? updater(current.present) : updater;
-      if (next === current.present) return current;
+      const nextTabs = typeof updater === 'function'
+        ? updater(current.present.tabs)
+        : updater;
+      if (nextTabs === current.present.tabs) return current;
       return {
-        present: next,
+        present: {
+          tabs: nextTabs,
+          activeTabId: nextTabs.some((tab) => tab.id === focusTabId)
+            ? focusTabId
+            : nextTabs[0].id,
+          action: { tabId, description },
+        },
         past: shouldGroup ? current.past : [...current.past, current.present].slice(-HISTORY_LIMIT),
         future: [],
       };
     });
   }
 
-  function setLedger(updater, groupKey = null) {
+  function setLedger(updater, groupKey = null, description = 'Edit ledger') {
     setTabs((currentTabs) => {
       const currentTab = currentTabs.find((tab) => tab.id === activeTabId);
       if (!currentTab) return currentTabs;
@@ -342,7 +359,11 @@ function App() {
       return currentTabs.map((tab) => (
         tab.id === currentTab.id ? { ...tab, ledger: nextLedger } : tab
       ));
-    }, groupKey);
+    }, groupKey, {
+      tabId: activeTabId,
+      focusTabId: activeTabId,
+      description: `${description} on “${ledger.title}”`,
+    });
   }
 
   function openDatePicker() {
@@ -357,8 +378,14 @@ function App() {
     setHistory((current) => {
       if (!current.past.length) return current;
       const previous = current.past[current.past.length - 1];
+      const operationTabId = current.present.action?.tabId;
+      const activeTabId = previous.tabs.some((tab) => tab.id === operationTabId)
+        ? operationTabId
+        : previous.tabs.some((tab) => tab.id === previous.activeTabId)
+          ? previous.activeTabId
+          : previous.tabs[0].id;
       return {
-        present: previous,
+        present: { ...previous, activeTabId },
         past: current.past.slice(0, -1),
         future: [current.present, ...current.future].slice(0, HISTORY_LIMIT),
       };
@@ -370,8 +397,14 @@ function App() {
     setHistory((current) => {
       if (!current.future.length) return current;
       const [next, ...future] = current.future;
+      const operationTabId = next.action?.tabId;
+      const activeTabId = next.tabs.some((tab) => tab.id === operationTabId)
+        ? operationTabId
+        : next.tabs.some((tab) => tab.id === next.activeTabId)
+          ? next.activeTabId
+          : next.tabs[0].id;
       return {
-        present: next,
+        present: { ...next, activeTabId },
         past: [...current.past, current.present].slice(-HISTORY_LIMIT),
         future,
       };
@@ -397,12 +430,11 @@ function App() {
   }, [redo, undo]);
 
   useEffect(() => {
-    const preferredTabExists = tabs.some((tab) => tab.id === activeTabPreferenceRef.current);
-    if (preferredTabExists && activeTabId !== activeTabPreferenceRef.current) {
-      setActiveTabId(activeTabPreferenceRef.current);
-    } else if (!tabs.some((tab) => tab.id === activeTabId)) {
-      setActiveTabId(tabs[0].id);
-    }
+    if (tabs.some((tab) => tab.id === activeTabId)) return;
+    setHistory((current) => ({
+      ...current,
+      present: { ...current.present, activeTabId: tabs[0].id },
+    }));
   }, [tabs, activeTabId]);
 
   useEffect(() => {
@@ -464,10 +496,21 @@ function App() {
   }, [rows, ledger.people]);
 
   function updateExpense(id, updater, groupKey = null) {
+    const expense = ledger.expenses.find((item) => item.id === id);
+    const expenseName = expense?.name ? `“${expense.name}”` : 'untitled row';
+    const description = groupKey?.startsWith('expense-name:')
+      ? `Rename row ${expenseName}`
+      : groupKey?.startsWith('amount:')
+        ? `Change charge for ${expenseName}`
+        : groupKey?.startsWith('ratio:')
+          ? `Change split for ${expenseName}`
+          : groupKey?.startsWith('service-charge:')
+            ? `Change service charge for ${expenseName}`
+            : `Update row ${expenseName}`;
     setLedger((current) => ({
       ...current,
       expenses: current.expenses.map((expense) => expense.id === id ? updater(expense) : expense),
-    }), groupKey);
+    }), groupKey, description);
   }
 
   function updateAmount(id, value) {
@@ -523,12 +566,13 @@ function App() {
     if (ledger.groups.find((group) => group.id === groupId)?.discountFactor === discountFactor) {
       return true;
     }
+    const groupName = ledger.groups.find((group) => group.id === groupId)?.name || 'group';
     setLedger((current) => ({
       ...current,
       groups: current.groups.map((group) => (
         group.id === groupId ? { ...group, discountFactor } : group
       )),
-    }), `group-discount-factor:${groupId}`);
+    }), `group-discount-factor:${groupId}`, `Change discount factor for “${groupName}”`);
     return true;
   }
 
@@ -541,12 +585,13 @@ function App() {
     if (ledger.groups.find((group) => group.id === groupId)?.serviceChargePercent === serviceChargePercent) {
       return true;
     }
+    const groupName = ledger.groups.find((group) => group.id === groupId)?.name || 'group';
     setLedger((current) => ({
       ...current,
       groups: current.groups.map((group) => (
         group.id === groupId ? { ...group, serviceChargePercent } : group
       )),
-    }), `group-service-charge:${groupId}`);
+    }), `group-service-charge:${groupId}`, `Change service charge for “${groupName}”`);
     return true;
   }
 
@@ -556,7 +601,11 @@ function App() {
       return;
     }
     const ledgerKey = feature === 'serviceCharge' ? 'serviceChargeEnabled' : 'discountEnabled';
-    setLedger((current) => ({ ...current, [ledgerKey]: true }));
+    setLedger(
+      (current) => ({ ...current, [ledgerKey]: true }),
+      null,
+      `Enable ${feature === 'serviceCharge' ? 'service charge' : 'discount'}`,
+    );
   }
 
   function confirmFeatureDisable() {
@@ -573,7 +622,10 @@ function App() {
         ...current,
         discountEnabled: false,
         groups: current.groups.map((group) => ({ ...group, discountFactor: 1 })),
-      });
+      },
+      null,
+      `Disable ${feature === 'serviceCharge' ? 'service charge' : 'discount'}`,
+    );
     setFeatureDisableConfirmation(null);
     setNotice(feature === 'serviceCharge'
       ? 'Service charge disabled; all group rates were reset to 0%.'
@@ -594,6 +646,7 @@ function App() {
 
   function addExpense(groupId = ledger.defaultGroupId, beforeExpenseId = null) {
     const ratios = Object.fromEntries(ledger.people.map((person) => [person.id, 1]));
+    const groupName = ledger.groups.find((group) => group.id === groupId)?.name || 'selected group';
     const expense = {
       id: makeId('expense'),
       groupId,
@@ -606,24 +659,25 @@ function App() {
     setLedger((current) => ({
       ...current,
       expenses: insertExpenseAtGroupPosition(current.expenses, expense, beforeExpenseId),
-    }));
-    const groupName = ledger.groups.find((group) => group.id === groupId)?.name || 'the selected group';
+    }), null, `Add row to “${groupName}”`);
     setNotice(`Expense added to ${groupName}. Enter the item details below.`);
   }
 
   function removeExpense(id) {
+    const expense = ledger.expenses.find((item) => item.id === id);
     setLedger((current) => ({
       ...current,
       expenses: current.expenses.filter((expense) => expense.id !== id),
-    }));
+    }), null, `Delete row “${expense?.name || 'Untitled row'}”`);
   }
 
   function duplicateExpense(id) {
+    const expense = ledger.expenses.find((item) => item.id === id);
     const duplicateId = makeId('expense');
     setLedger((current) => ({
       ...current,
       expenses: duplicateExpenseAfter(current.expenses, id, duplicateId),
-    }));
+    }), null, `Duplicate row “${expense?.name || 'Untitled row'}”`);
     setNotice('Expense duplicated. Edit the new row as needed.');
   }
 
@@ -631,35 +685,44 @@ function App() {
     setLedger((current) => ({
       ...current,
       groups: current.groups.map((group) => group.id === groupId ? { ...group, name } : group),
-    }), `group-name:${groupId}`);
+    }), `group-name:${groupId}`, `Rename group to “${name}”`);
   }
 
   function toggleGroup(groupId) {
+    const group = ledger.groups.find((item) => item.id === groupId);
     setLedger((current) => ({
       ...current,
       groups: current.groups.map((group) => (
         group.id === groupId ? { ...group, collapsed: !group.collapsed } : group
       )),
-    }));
+    }), null, `${group?.collapsed ? 'Expand' : 'Collapse'} group “${group?.name || 'group'}”`);
   }
 
   function renameLedgerTitle(title) {
-    setLedger((current) => current.title === title ? current : { ...current, title }, 'ledger-title');
+    setLedger((current) => current.title === title ? current : { ...current, title }, 'ledger-title', `Rename ledger to “${title}”`);
   }
 
   function activateTab(tabId) {
     lastEditGroup.current = { key: null, timestamp: 0 };
-    activeTabPreferenceRef.current = tabId;
-    setActiveTabId(tabId);
+    setHistory((current) => (
+      current.present.tabs.some((tab) => tab.id === tabId)
+        ? {
+          ...current,
+          present: { ...current.present, activeTabId: tabId },
+        }
+        : current
+    ));
     setEditingTabId(null);
   }
 
   function addTab() {
     const id = makeId('tab');
     const newTab = { id, ledger: createBlankLedger(tabs) };
-    setTabs((current) => [...current, newTab]);
-    activeTabPreferenceRef.current = id;
-    setActiveTabId(id);
+    setTabs((current) => [...current, newTab], null, {
+      tabId: id,
+      focusTabId: id,
+      description: `Add tab “${newTab.ledger.title}”`,
+    });
     setNotice('A new blank ledger was added.');
   }
 
@@ -667,9 +730,11 @@ function App() {
     const id = makeId('tab');
     const exampleLedger = cloneLedger(defaultLedger);
     exampleLedger.title = uniqueLedgerTitle(tabs, exampleLedger.title);
-    setTabs((current) => [...current, { id, ledger: exampleLedger }]);
-    activeTabPreferenceRef.current = id;
-    setActiveTabId(id);
+    setTabs((current) => [...current, { id, ledger: exampleLedger }], null, {
+      tabId: id,
+      focusTabId: id,
+      description: `Add example tab “${exampleLedger.title}”`,
+    });
     setNotice('The example ledger was added in a new tab.');
   }
 
@@ -683,9 +748,11 @@ function App() {
       const index = current.findIndex((tab) => tab.id === tabId);
       if (index < 0) return current;
       return [...current.slice(0, index + 1), { id, ledger: ledgerCopy }, ...current.slice(index + 1)];
+    }, null, {
+      tabId: id,
+      focusTabId: id,
+      description: `Duplicate tab “${sourceTab.ledger.title}”`,
     });
-    activeTabPreferenceRef.current = id;
-    setActiveTabId(id);
     setNotice('The ledger was duplicated in a new tab.');
   }
 
@@ -709,11 +776,17 @@ function App() {
       return;
     }
     const uniqueTitle = uniqueLedgerTitle(tabs, title, tabId);
-    setTabs((current) => current.map((item) => (
-      item.id === tabId && item.ledger.title !== uniqueTitle
-        ? { ...item, ledger: { ...item.ledger, title: uniqueTitle } }
-        : item
-    )));
+    setTabs((current) => {
+      const tabIndex = current.findIndex((item) => item.id === tabId);
+      if (tabIndex < 0 || current[tabIndex].ledger.title === uniqueTitle) return current;
+      return current.map((item, index) => (
+        index === tabIndex ? { ...item, ledger: { ...item.ledger, title: uniqueTitle } } : item
+      ));
+    }, null, {
+      tabId,
+      focusTabId: tabId,
+      description: `Rename tab to “${uniqueTitle}”`,
+    });
     setEditingTabId(null);
   }
 
@@ -728,17 +801,26 @@ function App() {
   function removeTab(tabId) {
     const index = tabs.findIndex((tab) => tab.id === tabId);
     if (index < 0 || tabs.length <= 1) return;
+    const tab = tabs[index];
     const fallbackTab = tabs[index + 1] || tabs[index - 1];
-    setTabs((current) => current.filter((tab) => tab.id !== tabId));
-    if (activeTabId === tabId) setActiveTabId(fallbackTab.id);
+    setTabs((current) => current.filter((item) => item.id !== tabId), null, {
+      tabId,
+      focusTabId: activeTabId === tabId ? fallbackTab.id : activeTabId,
+      description: `Remove tab “${tab.ledger.title}”`,
+    });
     setTabRemovalId(null);
     setEditingTabId(null);
   }
 
   function reorderTabs(sourceTabId, targetTabId, position) {
     if (sourceTabId === targetTabId) return;
+    const sourceTab = tabs.find((tab) => tab.id === sourceTabId);
     setTabs((current) => {
       return moveItemToPosition(current, sourceTabId, targetTabId, position);
+    }, null, {
+      tabId: sourceTabId,
+      focusTabId: activeTabId,
+      description: `Move tab “${sourceTab?.ledger.title || 'Untitled ledger'}”`,
     });
   }
 
@@ -746,7 +828,7 @@ function App() {
     setLedger((current) => ({
       ...current,
       people: current.people.map((person) => person.id === personId ? { ...person, name } : person),
-    }), `person-name:${personId}`);
+    }), `person-name:${personId}`, `Rename person to “${name}”`);
   }
 
   function addGroup() {
@@ -756,7 +838,7 @@ function App() {
       discountFactor: 1,
       serviceChargePercent: 0,
     };
-    setLedger((current) => ({ ...current, groups: [...current.groups, group] }));
+    setLedger((current) => ({ ...current, groups: [...current.groups, group] }), null, `Add group “${group.name}”`);
   }
 
   function finalizeGroupRemoval(groupId, targetGroupId = null) {
@@ -789,7 +871,9 @@ function App() {
       return updated.groups.length || !fallbackGroup
         ? { ...current, ...updated }
         : { ...current, ...updated, groups: [fallbackGroup], defaultGroupId: fallbackGroup.id };
-    });
+    }, null, targetGroup
+      ? `Remove group “${group.name}” and move its items to “${targetGroup.name}”`
+      : `Remove group “${group.name}”`);
     const removalNotice = targetGroup
       ? `${groupExpenses.length} item${groupExpenses.length === 1 ? '' : 's'} moved to "${targetGroup.name}".`
       : groupExpenses.length
@@ -880,6 +964,7 @@ function App() {
     const position = getExpenseDropPosition(event);
     clearExpenseDrag();
     if (!expenseId || expenseId === targetExpense.id) return;
+    const sourceExpense = ledger.expenses.find((expense) => expense.id === expenseId);
 
     setLedger((current) => {
       const source = current.expenses.find((expense) => expense.id === expenseId);
@@ -887,7 +972,7 @@ function App() {
       if (!source || !target) return current;
       const expenses = moveExpenseToPosition(current.expenses, expenseId, target.id, position);
       return expenses === current.expenses ? current : { ...current, expenses };
-    });
+    }, null, `Move row “${sourceExpense?.name || 'Untitled row'}”`);
   }
 
   function handleExpenseRowDrop(event, expense) {
@@ -904,19 +989,22 @@ function App() {
       const position = getGroupDropPosition(event);
       clearGroupDrag();
       if (sourceGroupId === groupId) return;
+      const sourceGroup = ledger.groups.find((group) => group.id === sourceGroupId);
       setLedger((current) => {
         const groups = moveGroupToPosition(current.groups, sourceGroupId, groupId, position);
         return groups === current.groups ? current : { ...current, groups };
-      });
+      }, null, `Move group “${sourceGroup?.name || 'group'}”`);
       return;
     }
     const expenseId = draggedExpense || event.dataTransfer.getData('text/plain');
     clearExpenseDrag();
     if (!expenseId) return;
+    const expense = ledger.expenses.find((item) => item.id === expenseId);
+    const targetGroup = ledger.groups.find((item) => item.id === groupId);
     setLedger((current) => {
       const expenses = moveExpenseToGroup(current.expenses, expenseId, groupId);
       return expenses === current.expenses ? current : { ...current, expenses };
-    });
+    }, null, `Move row “${expense?.name || 'Untitled row'}” to group “${targetGroup?.name || 'group'}”`);
   }
 
   function addPerson(event) {
@@ -931,7 +1019,7 @@ function App() {
         ...expense,
         ratios: { ...expense.ratios, [person.id]: 0 },
       })),
-    }));
+    }), null, `Add person “${name}”`);
     setNewPersonName('');
     setAddingPerson(false);
     setPersonInsertionBeforeId(null);
@@ -952,6 +1040,7 @@ function App() {
       setNotice('Keep at least one person in the ledger.');
       return;
     }
+    const personName = ledger.people.find((person) => person.id === personId)?.name || 'person';
     const remainingPeople = ledger.people.filter((person) => person.id !== personId);
     const fallbackPayer = remainingPeople[0].id;
     setLedger((current) => ({
@@ -969,7 +1058,7 @@ function App() {
           ratios,
         };
       }),
-    }));
+    }), null, `Remove person “${personName}”`);
     setNotice('Person removed. Their expenses were reassigned to keep the ledger balanced.');
   }
 
@@ -987,11 +1076,12 @@ function App() {
   function reorderPeople(targetId, position) {
     const personId = draggedPersonRef.current || draggedPerson;
     if (!personId) return;
+    const personName = ledger.people.find((person) => person.id === personId)?.name || 'person';
     setLedger((current) => {
       const people = movePersonToPosition(current.people, personId, targetId, position);
       if (people === current.people) return current;
       return { ...current, people };
-    });
+    }, null, `Move person “${personName}”`);
     clearPersonDrag();
   }
 
@@ -1137,22 +1227,40 @@ function App() {
             <button
               className="history-button"
               type="button"
-              aria-label="Undo"
-              title="Undo (Ctrl/⌘ Z)"
+              aria-label={history.past.length && history.present.action
+                ? `Undo: ${history.present.action.description}`
+                : 'Undo'}
+              title={history.past.length && history.present.action
+                ? `Undo: ${history.present.action.description} (Ctrl/⌘ Z)`
+                : 'Undo (Ctrl/⌘ Z)'}
               disabled={!history.past.length}
               onClick={undo}
             >
               <span className="history-icon" aria-hidden="true">↶</span><span className="history-label">Undo</span>
+              {history.past.length > 0 && (
+                <span className="history-tooltip" role="tooltip">
+                  Undo: {history.present.action?.description || 'Previous action'}
+                </span>
+              )}
             </button>
             <button
               className="history-button"
               type="button"
-              aria-label="Redo"
-              title="Redo (Ctrl Y / Ctrl/⌘ Shift Z)"
+              aria-label={history.future[0]?.action
+                ? `Redo: ${history.future[0].action.description}`
+                : 'Redo'}
+              title={history.future[0]?.action
+                ? `Redo: ${history.future[0].action.description} (Ctrl Y / Ctrl/⌘ Shift Z)`
+                : 'Redo (Ctrl Y / Ctrl/⌘ Shift Z)'}
               disabled={!history.future.length}
               onClick={redo}
             >
               <span className="history-icon" aria-hidden="true">↷</span><span className="history-label">Redo</span>
+              {history.future.length > 0 && (
+                <span className="history-tooltip" role="tooltip">
+                  Redo: {history.future[0].action?.description || 'Next action'}
+                </span>
+              )}
             </button>
           </div>
           <button className="reset-button" type="button" onClick={addExampleTab}>＋ Add example</button>
@@ -1169,12 +1277,14 @@ function App() {
                 const isDropTarget = tab.id === tabDropTargetId && tab.id !== draggedTabId;
                 return (
                   <div
-                    className={`ledger-tab ${isActive ? 'is-active' : ''} ${isDropTarget ? 'is-tab-drop-target' : ''} ${draggedTabId === tab.id ? 'is-dragging' : ''}`}
+                    className={`ledger-tab ${isActive ? 'is-active' : ''} ${isDropTarget ? `tab-drop-${tabDropPosition}` : ''} ${draggedTabId === tab.id ? 'is-dragging' : ''}`}
                     key={tab.id}
                     onDragOver={(event) => {
                       if (!draggedTabId || draggedTabId === tab.id) return;
                       event.preventDefault();
+                      const bounds = event.currentTarget.getBoundingClientRect();
                       setTabDropTargetId(tab.id);
+                      setTabDropPosition(event.clientX < bounds.left + bounds.width / 2 ? 'before' : 'after');
                     }}
                     onDrop={(event) => {
                       event.preventDefault();
@@ -1184,6 +1294,7 @@ function App() {
                       reorderTabs(sourceTabId, tab.id, position);
                       setDraggedTabId(null);
                       setTabDropTargetId(null);
+                      setTabDropPosition(null);
                     }}
                   >
                     <button
@@ -1198,10 +1309,12 @@ function App() {
                         event.dataTransfer.setData('text/plain', tab.id);
                         setDraggedTabId(tab.id);
                         setTabDropTargetId(null);
+                        setTabDropPosition(null);
                       }}
                       onDragEnd={() => {
                         setDraggedTabId(null);
                         setTabDropTargetId(null);
+                        setTabDropPosition(null);
                       }}
                     >
                       <span aria-hidden="true">⠿</span>
@@ -1302,7 +1415,11 @@ function App() {
                       value={ledger.date}
                       onChange={(event) => {
                         if (event.target.value) {
-                          setLedger((current) => ({ ...current, date: event.target.value }));
+                          setLedger(
+                            (current) => ({ ...current, date: event.target.value }),
+                            null,
+                            'Change ledger date',
+                          );
                         }
                       }}
                     />
@@ -1317,7 +1434,11 @@ function App() {
                   <select
                     aria-label="Currency"
                     value={ledger.currency}
-                    onChange={(event) => setLedger((current) => ({ ...current, currency: event.target.value }))}
+                    onChange={(event) => setLedger(
+                      (current) => ({ ...current, currency: event.target.value }),
+                      null,
+                      `Change currency to ${event.target.value}`,
+                    )}
                   >
                     {currencyOptions.map((option) => (
                       <option key={option.code} value={option.code}>{option.label}</option>
