@@ -86,6 +86,11 @@ h2, p { margin-top: 0; }
 .group-name-text-wrap { width: min(230px, 42vw); flex: 0 1 auto; }
 .group-name-text-wrap .group-name-input { width: 100%; border: 0; border-bottom: 1px solid transparent; padding: 0 20px 0 0; outline: 0; color: #343a4b; background: transparent; font: 700 13px Manrope, sans-serif; }
 .group-name-input:focus { border-bottom-color: #8a84db; }
+.group-service-charge-setting { display: flex; align-items: center; gap: 5px; color: #9298a8; font-size: 10px; white-space: nowrap; }
+.group-service-charge-wrap { width: 64px; flex: 0 0 64px; }
+.group-service-charge-wrap input { width: 100%; height: 22px; border: 1px solid transparent; border-radius: 5px; padding: 2px 17px 2px 3px; outline: 0; color: #5c55be; background: transparent; text-align: right; font-size: 10px; font-weight: 700; }
+.group-service-charge-wrap .editable-pencil { right: 3px; font-size: 9px; }
+.group-service-charge-wrap input:focus { border-color: #cbc8f4; background: #fff; box-shadow: 0 0 0 2px #f4f3ff; }
 .group-discount-setting { display: flex; align-items: center; gap: 5px; color: #9298a8; font-size: 10px; white-space: nowrap; }
 .group-discount-factor-wrap { width: 68px; flex: 0 0 68px; }
 .group-discount-factor-wrap input { width: 100%; height: 22px; border: 1px solid transparent; border-radius: 5px; padding: 2px 17px 2px 3px; outline: 0; color: #5c55be; background: transparent; text-align: right; font-size: 10px; font-weight: 700; }
@@ -101,18 +106,20 @@ h2, p { margin-top: 0; }
 .expense-table { width: 100%; min-width: 900px; border-collapse: collapse; table-layout: fixed; }
 .expense-table .item-column { width: 180px; }
 .expense-table .charge-column { width: 110px; }
-.expense-table .discount-column { width: 95px; }
+.expense-table .service-charge-column { width: 90px; }
 .expense-table .total-column { width: 75px; }
+.expense-table .discount-column { width: 95px; }
+.expense-table .discounted-column { width: 75px; }
 .expense-table .payer-column { width: 90px; }
 .expense-table .person-column { width: 100px; }
 .expense-table .action-column { width: 64px; }
 .expense-table th { height: 29px; padding: 0 8px; border-top: 1px solid #edf0f5; border-bottom: 1px solid #edf0f5; color: #868c9b; background: #fbfbfd; text-align: right; font-size: 10px; font-weight: 600; white-space: nowrap; }
 .expense-table th:not(:last-child), .expense-table td:not(:last-child) { border-right: 1px solid #e6e8ef; }
 .expense-table th:first-child { padding-left: 24px; text-align: left; }
-.expense-table th:nth-child(5) { text-align: left; }
+.expense-table th:nth-child(7) { text-align: left; }
 .expense-table td { min-width: 75px; padding: 2px 7px; border-bottom: 1px solid #f0f1f5; color: #454b5c; text-align: right; font-size: 11px; white-space: nowrap; }
 .expense-table td:first-child { padding-left: 24px; text-align: left; }
-.expense-table td:nth-child(5) { text-align: left; }
+.expense-table td:nth-child(7) { text-align: left; }
 .expense-table tbody tr:last-child td { border-bottom-color: #e8eaf0; }
 .expense-table .item-cell { min-width: 180px; display: flex; align-items: center; gap: 4px; }
 .expense-table .person-heading { position: relative; min-width: 100px; text-align: center; }
@@ -171,6 +178,10 @@ h2, p { margin-top: 0; }
 .charge-input[readonly] { cursor: text; }
 .money-input::-webkit-inner-spin-button { appearance: none; }
 .discount-value { display: block; color: #b46c62; text-align: right; font-variant-numeric: tabular-nums; }
+.service-charge-control { display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
+.service-charge-toggle { width: 13px; height: 13px; flex: 0 0 13px; margin: 0; accent-color: #6d64d0; cursor: pointer; }
+.service-charge-value { min-width: 48px; color: #777d8c; text-align: right; font-variant-numeric: tabular-nums; }
+.pre-discount-total-cell { color: #606678 !important; font-variant-numeric: tabular-nums; }
 .total-cell { font-weight: 700; color: #343a4a !important; }
 .payer-select { text-transform: lowercase; cursor: pointer; }
 .split-cell { min-width: 100px !important; text-align: right !important; }

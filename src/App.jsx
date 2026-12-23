@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   allocateShares,
   calculateDiscountCents,
+  calculateServiceChargeCents,
   duplicateExpenseAfter,
   inferDiscountFactor,
   insertExpenseAtGroupPosition,
@@ -11,6 +12,7 @@ import {
   moveGroupToPosition,
   movePersonToPosition,
   removeExpenseGroup,
+  isValidServiceChargePercent,
   toCents,
 } from './ledger.js';
 import AddPersonDialog from './components/AddPersonDialog.jsx';
@@ -48,8 +50,8 @@ const defaultLedger = {
   people: initialPeople,
   expenses: initialExpenses,
   groups: [
-    { id: 'trip', name: 'Trip expenses', discountFactor: 0.85 },
-    { id: 'shared', name: 'Shared expenses', discountFactor: 1 },
+    { id: 'trip', name: 'Trip expenses', discountFactor: 0.85, serviceChargePercent: 0 },
+    { id: 'shared', name: 'Shared expenses', discountFactor: 1, serviceChargePercent: 0 },
   ],
   defaultGroupId: 'trip',
   currency: 'CNY',
@@ -95,6 +97,7 @@ function readLedger() {
       return {
         ...rest,
         groupId: groupIds.has(savedGroupId) ? savedGroupId : defaultGroupId,
+        serviceChargeEnabled: expense.serviceChargeEnabled !== false,
       };
     });
     groups = groups.map((group) => {
@@ -109,6 +112,9 @@ function readLedger() {
             legacyExpenses.filter((expense) => expense.groupId === group.id),
             legacyDefaultFactor,
           ),
+        serviceChargePercent: isValidServiceChargePercent(group.serviceChargePercent)
+          ? Number(group.serviceChargePercent)
+          : 0,
       };
     });
     const expenses = legacyExpenses.map((expense) => {
@@ -286,13 +292,20 @@ function App() {
 
   const formatMoney = useMemo(() => moneyFormatter(ledger.currency), [ledger.currency]);
   const rows = useMemo(() => ledger.expenses.map((expense) => {
+    const group = ledger.groups.find((item) => item.id === expense.groupId);
+    const serviceChargeCents = calculateServiceChargeCents(
+      expense.amount,
+      group?.serviceChargePercent ?? 0,
+      expense.serviceChargeEnabled !== false,
+    );
     const discountCents = calculateDiscountCents(
       expense.amount,
-      ledger.groups.find((group) => group.id === expense.groupId)?.discountFactor ?? 1,
+      group?.discountFactor ?? 1,
     );
-    const totalCents = toCents(expense.amount) + discountCents;
-    const shares = allocateShares(totalCents, ledger.people, expense.ratios || {});
-    return { ...expense, discountCents, totalCents, shares };
+    const totalCents = toCents(expense.amount) + serviceChargeCents;
+    const discountedCents = totalCents + discountCents;
+    const shares = allocateShares(discountedCents, ledger.people, expense.ratios || {});
+    return { ...expense, serviceChargeCents, discountCents, totalCents, discountedCents, shares };
   }), [ledger.expenses, ledger.groups, ledger.people]);
 
   const totals = useMemo(() => {
@@ -301,7 +314,7 @@ function App() {
       { paid: 0, share: 0, balance: 0 },
     ]));
     for (const row of rows) {
-      if (summary[row.payer]) summary[row.payer].paid += row.totalCents;
+      if (summary[row.payer]) summary[row.payer].paid += row.discountedCents;
       for (const person of ledger.people) {
         summary[person.id].share += row.shares[person.id] || 0;
       }
@@ -313,7 +326,9 @@ function App() {
       people: summary,
       total: rows.reduce((sum, row) => sum + row.totalCents, 0),
       charge: rows.reduce((sum, row) => sum + toCents(row.amount), 0),
+      serviceCharge: rows.reduce((sum, row) => sum + row.serviceChargeCents, 0),
       discount: rows.reduce((sum, row) => sum + row.discountCents, 0),
+      discounted: rows.reduce((sum, row) => sum + row.discountedCents, 0),
     };
   }, [rows, ledger.people]);
 
@@ -386,6 +401,24 @@ function App() {
     return true;
   }
 
+  function updateGroupServiceChargePercent(groupId, value) {
+    if (!isValidServiceChargePercent(value)) {
+      setNotice('Enter a non-negative service charge percentage with no more than 2 decimal places.');
+      return false;
+    }
+    const serviceChargePercent = Number(value);
+    if (ledger.groups.find((group) => group.id === groupId)?.serviceChargePercent === serviceChargePercent) {
+      return true;
+    }
+    setLedger((current) => ({
+      ...current,
+      groups: current.groups.map((group) => (
+        group.id === groupId ? { ...group, serviceChargePercent } : group
+      )),
+    }), `group-service-charge:${groupId}`);
+    return true;
+  }
+
   function togglePersonOnExpense(expense, personId, checked) {
     const ratios = { ...expense.ratios };
     if (checked) {
@@ -405,6 +438,7 @@ function App() {
       groupId,
       name: '',
       amount: 0,
+      serviceChargeEnabled: true,
       payer: ledger.people[0]?.id || '',
       ratios,
     };
@@ -460,7 +494,12 @@ function App() {
   }
 
   function addGroup() {
-    const group = { id: makeId('group'), name: 'New group', discountFactor: 1 };
+    const group = {
+      id: makeId('group'),
+      name: 'New group',
+      discountFactor: 1,
+      serviceChargePercent: 0,
+    };
     setLedger((current) => ({ ...current, groups: [...current.groups, group] }));
   }
 
@@ -710,7 +749,7 @@ function App() {
     setNotice('Example ledger restored.');
   }
 
-  const expenseTableMinWidth = Math.max(900, 614 + ledger.people.length * 100);
+  const expenseTableMinWidth = Math.max(900, 779 + ledger.people.length * 100);
   const expenseRowProps = {
     people: ledger.people,
     formatMoney,
@@ -753,6 +792,7 @@ function App() {
     clearGroupDrag,
     addExpense,
     renameGroup,
+    updateGroupServiceChargePercent,
     updateGroupDiscountFactor,
     toggleGroup,
     removeGroup,

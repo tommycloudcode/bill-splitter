@@ -24,6 +24,8 @@ export default function ExpenseTableHeader({
           <tr>
             <th className="item-heading">Item</th>
             <th>Charge</th>
+            <th>Serv Charge</th>
+            <th>Total</th>
             <th>Discount</th>
             <th>Discounted</th>
             <th>Paid by</th>

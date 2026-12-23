@@ -81,6 +81,27 @@ export default function ExpenseRow({
         </span>
       </td>
       <td>
+        <div className="service-charge-control">
+          <input
+            className="service-charge-toggle"
+            type="checkbox"
+            checked={expense.serviceChargeEnabled !== false}
+            aria-label={`Apply service charge to ${expense.name || 'expense'}`}
+            onChange={(event) => updateExpense(
+              expense.id,
+              (current) => ({ ...current, serviceChargeEnabled: event.target.checked }),
+              `service-charge:${expense.id}`,
+            )}
+          />
+          <span className="service-charge-value">
+            {row.serviceChargeCents === 0 ? '—' : formatCharge(row.serviceChargeCents / 100)}
+          </span>
+        </div>
+      </td>
+      <td className="pre-discount-total-cell">
+        {row.totalCents === 0 ? '—' : formatMoney(row.totalCents)}
+      </td>
+      <td>
         <span className="discount-value">
           {row.discountCents === 0
             ? '—'
@@ -89,7 +110,9 @@ export default function ExpenseRow({
               : (row.discountCents / 100).toFixed(2)}
         </span>
       </td>
-      <td className="total-cell">{row.totalCents === 0 ? '—' : formatMoney(row.totalCents)}</td>
+      <td className="total-cell">
+        {row.discountedCents === 0 ? '—' : formatMoney(row.discountedCents)}
+      </td>
       <td>
         <label className="sr-only" htmlFor={`payer-${expense.id}`}>Paid by</label>
         <select

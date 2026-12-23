@@ -3,9 +3,11 @@ import test from 'node:test';
 import {
   allocateShares,
   calculateDiscountCents,
+  calculateServiceChargeCents,
   createExpenseGroup,
   duplicateExpenseAfter,
   inferDiscountFactor,
+  isValidServiceChargePercent,
   insertExpenseAtGroupPosition,
   insertPersonAtPosition,
   moveExpenseToGroup,
@@ -229,6 +231,24 @@ test('calculates signed group discounts from the charge and discount factor', ()
   assert.equal(calculateDiscountCents(86.5, 0.89), -952);
   assert.equal(calculateDiscountCents(86.5, 0.85), -1298);
   assert.equal(calculateDiscountCents(100, 1), 0);
+});
+
+test('calculates service charges at cent precision and supports per-item opt-out', () => {
+  assert.equal(calculateServiceChargeCents(100, 15), 1500);
+  assert.equal(calculateServiceChargeCents(100, 12.5), 1250);
+  assert.equal(calculateServiceChargeCents(100, 6.75), 675);
+  assert.equal(calculateServiceChargeCents(100, 15, false), 0);
+  assert.equal(calculateServiceChargeCents(-100, 15), -1500);
+});
+
+test('validates non-negative service charge percentages with at most 2 decimals', () => {
+  assert.equal(isValidServiceChargePercent('15'), true);
+  assert.equal(isValidServiceChargePercent('12.5'), true);
+  assert.equal(isValidServiceChargePercent('6.75'), true);
+  assert.equal(isValidServiceChargePercent('1000.12'), true);
+  assert.equal(isValidServiceChargePercent('6.755'), false);
+  assert.equal(isValidServiceChargePercent('-1'), false);
+  assert.equal(isValidServiceChargePercent(''), false);
 });
 
 test('infers legacy group discount factors while preserving old group totals', () => {

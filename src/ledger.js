@@ -8,6 +8,19 @@ export function calculateDiscountCents(amount, discountFactor) {
   return Math.sign(discount) * Math.round(absoluteCents + Number.EPSILON * absoluteCents);
 }
 
+export function calculateServiceChargeCents(amount, percentage, enabled = true) {
+  if (!enabled || percentage === 0) return 0;
+  const serviceChargeCents = toCents(amount) * percentage / 100;
+  const absoluteCents = Math.abs(serviceChargeCents);
+  return Math.sign(serviceChargeCents)
+    * Math.round(absoluteCents + Number.EPSILON * absoluteCents);
+}
+
+export function isValidServiceChargePercent(value) {
+  return /^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(String(value))
+    && Number.isFinite(Number(value));
+}
+
 export function inferDiscountFactor(expenses, fallbackFactor = 1) {
   const chargeCents = expenses.reduce(
     (sum, expense) => sum + Math.max(0, toCents(expense.amount)),
