@@ -59,15 +59,35 @@ export default function ProfileDialog({
     () => pickNextFriendColor(friends, profile.avatarColor),
   );
   const [friendError, setFriendError] = useState('');
+  const [originStorageBytes, setOriginStorageBytes] = useState(null);
   const initials = profileInitials(profile.displayName);
   const dateExample = formatLedgerDateValue('2026-06-20', profile.dateFormat, profile.numberLocale);
   const numberExample = formatLocaleNumber(1234.56, profile.numberLocale);
-  const storageBytes = getLocalStorageBytes();
+  const storageBytes = Number.isFinite(originStorageBytes)
+    ? originStorageBytes
+    : getLocalStorageBytes();
   const storageLabel = storageBytes == null ? 'Unavailable' : `~${formatStorageBytes(storageBytes)}`;
 
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (navigator.storage?.estimate) {
+      navigator.storage.estimate()
+        .then((estimate) => {
+          if (cancelled) return;
+          if (Number.isFinite(estimate?.usage)) setOriginStorageBytes(estimate.usage);
+        })
+        .catch(() => {
+          // Fall back to counting the app's localStorage keys directly.
+        });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [profile]);
 
   useEffect(() => {
     setFriendDrafts((current) => {

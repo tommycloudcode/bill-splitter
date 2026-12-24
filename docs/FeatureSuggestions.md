@@ -29,7 +29,7 @@ Last reviewed: 2026-12-24. Completed suggestions have been moved to **Implemente
 - **Undo/redo history panel**
   - The top-bar **History** menu lists undo operations newest-first and redo operations in redo order, with a step count and one-click jump to any history point.
   - Jumping to an earlier entry moves skipped steps into redo (and jumping forward clears skipped future steps), focusing the affected tab.
-  - The panel updates while open when using undo shortcuts, closes on Escape or outside click with focus restored, and keeps the existing 50-step in-memory limit. Profile and friend edits remain outside ledger history.
+  - The panel updates while open when using undo shortcuts, closes on Escape or outside click with focus restored, and persists the last 50 steps in IndexedDB so undo/redo survives reloads. Profile and friend edits remain outside ledger history.
 - **Also added since the original list:** privacy/terms/third-party notices, the **Delete all data** control, production CSP injection, CI dependency audit, and Dependabot updates.
 
 ## Remaining suggestions

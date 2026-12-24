@@ -29,7 +29,8 @@ import LedgerExportView from './components/LedgerExportView.jsx';
 import ProfileDialog from './components/ProfileDialog.jsx';
 import TabRemovalDialog from './components/TabRemovalDialog.jsx';
 import { buildLedgerTextSummary } from './exportLedger.js';
-import { HISTORY_LIMIT, getHistoryEntries, jumpToHistory } from './history.js';
+import { HISTORY_LIMIT, getHistoryEntries, jumpToHistory, restorePersistedHistory } from './history.js';
+import { clearHistoryRecord, loadHistoryRecord, queueHistorySave } from './historyStorage.js';
 import {
   LAST_SAVED_STORAGE_KEY,
   PROFILE_STORAGE_KEY,
@@ -374,6 +375,12 @@ function App() {
   }));
   const [historyPanelOpen, setHistoryPanelOpen] = useState(false);
   const historyToggleRef = useRef(null);
+  const [historyHydrated, setHistoryHydrated] = useState(false);
+  const initialHistoryRef = useRef(history);
+  const historyRef = useRef(history);
+  historyRef.current = history;
+  const historyPersistenceBlockedRef = useRef(false);
+  const historyStorageErrorRef = useRef(false);
   const tabs = history.present.tabs;
   const activeTabId = history.present.activeTabId;
   const historyEntries = useMemo(() => getHistoryEntries(history), [history]);
@@ -428,8 +435,9 @@ function App() {
     requestAnimationFrame(() => deleteAllDataButtonRef.current?.focus());
   }
 
-  function confirmDeleteAllData() {
+  async function confirmDeleteAllData() {
     setProfileOpen(false);
+    historyPersistenceBlockedRef.current = true;
     try {
       [
         WORKSPACE_STORAGE_KEY,
@@ -437,10 +445,16 @@ function App() {
         LAST_SAVED_STORAGE_KEY,
       ].forEach((key) => localStorage.removeItem(key));
     } catch (error) {
+      historyPersistenceBlockedRef.current = false;
       console.error('Could not delete local data.', error);
       setDeleteAllDataOpen(false);
       setNotice('Could not delete local data from this browser.');
       return;
+    }
+    try {
+      await clearHistoryRecord();
+    } catch (error) {
+      console.error('Could not clear saved undo history.', error);
     }
     try {
       sessionStorage.setItem('split-ledger-data-deleted', '1');
@@ -672,6 +686,50 @@ function App() {
       setNotice('Profile preferences could not be saved in this browser.');
     }
   }, [profile]);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadHistoryRecord()
+      .then((record) => {
+        if (cancelled) return;
+        if (record && historyRef.current === initialHistoryRef.current) {
+          const restored = restorePersistedHistory(record, historyRef.current.present);
+          if (restored) {
+            setHistory(restored);
+          } else {
+            console.warn('Saved undo history did not match the current ledger; starting with fresh history.');
+          }
+        }
+        setHistoryHydrated(true);
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        console.warn('Could not load saved undo history.', error);
+        setHistoryHydrated(true);
+        if (!historyStorageErrorRef.current) {
+          historyStorageErrorRef.current = true;
+          setNotice('Undo history storage is unavailable; history will last only until this page closes.');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!historyHydrated || historyPersistenceBlockedRef.current) return;
+    queueHistorySave(history)
+      .then(() => {
+        historyStorageErrorRef.current = false;
+      })
+      .catch((error) => {
+        console.warn('Could not save undo history in this browser.', error);
+        if (!historyStorageErrorRef.current) {
+          historyStorageErrorRef.current = true;
+          setNotice('Undo history could not be saved; it will last only until this page closes.');
+        }
+      });
+  }, [history, historyHydrated]);
 
   const formatMoney = useMemo(
     () => moneyFormatter(ledger.currency, ledger.numberLocale),

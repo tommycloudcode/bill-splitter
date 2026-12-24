@@ -127,7 +127,7 @@ Provide controls to insert an expense before a row, at the end of a group, or as
 
 - Provide a shared undo/redo history for edits in every ledger and all tab operations: creating, duplicating, renaming, removing, and reordering tabs.
 - Do not add history entries for simply selecting a tab.
-- Store history in memory, not localStorage. Limit it to 50 history steps; history is cleared on reload.
+- Keep history in memory during the session and persist the latest 50 steps in IndexedDB so undo/redo survives reloads; clear it with **Delete all data**.
 - Group rapid edits to the same field into one history step (approximately 750 ms).
 - Undo/redo should focus the ledger affected by the operation when that tab exists. Undoing removal should restore and focus the removed tab; redoing it should select a remaining tab.
 - Show the upcoming operation and ledger name in the Undo/Redo button tooltip on hover or keyboard focus.

@@ -20,6 +20,8 @@ When you use the app, it saves your data in your browser's `localStorage` under 
 - `split-ledger-profile-v1` may include the local profile display name, avatar color, saved friend names/colors, and new-ledger preference defaults. This local profile is not an account; the app does not request or store an email address, password, or phone number.
 - `split-ledger-last-saved-v1` stores the timestamp of the last local save so the profile can show it.
 
+It also saves recent undo/redo history in the browser's IndexedDB database `split-ledger-history` (object store `history`). This may include up to 50 earlier snapshots of ledgers, tabs, people, expenses, amounts, payers, split settings, and action descriptions so undo/redo can be restored after reload. Deleting all data or clearing site data removes this history.
+
 This information is stored only on your device in the browser profile you use. The app does not send it to us or to any third party. There is no server-side database or account system, and we have no way to access your stored data.
 
 The app does not use cookies, analytics, advertising identifiers, tracking pixels, remote fonts, or third-party scripts. The application code and its bundled dependencies are served as static files from the hosting provider.
@@ -40,7 +42,7 @@ If you run the app locally or self-host it, your local or hosting environment's 
 
 You can delete all local app data at any time by:
 
-- using the **Delete all data** control in the app, which clears the app's local storage and resets it to the example ledger; or
+- using the **Delete all data** control in the app, which clears the app's local storage, IndexedDB history, and resets it to the example ledger; or
 - clearing site data or local storage for this site in your browser settings; or
 - using a private/incognito window, which discards storage when you close it.
 

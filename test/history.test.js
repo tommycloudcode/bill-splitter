@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getHistoryEntries, jumpToHistory } from '../src/history.js';
+import { getHistoryEntries, jumpToHistory, restorePersistedHistory } from '../src/history.js';
 
 function snapshot(label, description, tabId = 'a', tabIds = ['a'], activeTabId = tabId) {
   return {
@@ -98,4 +98,79 @@ test('ignores no-op and invalid history targets', () => {
   assert.equal(jumpToHistory(history, -1), history);
   assert.equal(jumpToHistory(history, 99), history);
   assert.deepEqual(getHistoryEntries(history), { undo: [], redo: [] });
+});
+
+function ledgerSnapshot(label, description, extra = {}) {
+  return {
+    tabs: [{
+      id: 'a',
+      ledger: {
+        title: label,
+        date: '2026-06-20',
+        people: [],
+        expenses: [],
+        groups: [],
+      },
+    }],
+    activeTabId: 'a',
+    action: { tabId: 'a', description },
+    ...extra,
+  };
+}
+
+test('restores persisted history only when it matches the saved workspace', () => {
+  const present = ledgerSnapshot('USD', 'Change currency to USD');
+  const record = {
+    version: 1,
+    history: {
+      present,
+      past: [ledgerSnapshot('Start', 'Open ledger'), ledgerSnapshot('Trip', 'Rename ledger')],
+      future: [],
+    },
+  };
+  const restored = restorePersistedHistory(record, present);
+  assert.equal(restored.present.action.description, 'Change currency to USD');
+  assert.equal(restored.past.length, 2);
+  assert.equal(restored.future.length, 0);
+  const mismatchedWorkspace = ledgerSnapshot('EUR', 'Change currency to EUR');
+  assert.equal(restorePersistedHistory(record, mismatchedWorkspace), null);
+  assert.equal(restorePersistedHistory({ ...record, version: 2 }, present), null);
+  assert.equal(restorePersistedHistory({ version: 1, history: { present, past: null, future: [] } }, present), null);
+  assert.equal(restorePersistedHistory({
+    version: 1,
+    history: {
+      present,
+      past: Array.from({ length: 51 }, () => present),
+      future: [],
+    },
+  }, present), null);
+});
+
+test('persisted history matching ignores object key order and fills a missing present action', () => {
+  const present = ledgerSnapshot('USD', 'Change currency to USD');
+  const reordered = {
+    action: { description: 'Change currency to USD', tabId: 'a' },
+    activeTabId: 'a',
+    tabs: [{
+      ledger: {
+        groups: [],
+        expenses: [],
+        people: [],
+        date: '2026-06-20',
+        title: 'USD',
+      },
+      id: 'a',
+    }],
+  };
+  const record = {
+    version: 1,
+    history: {
+      present: { ...reordered, action: null },
+      past: [],
+      future: [],
+    },
+  };
+  const restored = restorePersistedHistory(record, present);
+  assert.ok(restored);
+  assert.equal(restored.present.action.description, 'Change currency to USD');
 });

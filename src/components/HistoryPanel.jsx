@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { HISTORY_LIMIT } from '../history.js';
 
 export default function HistoryPanel({
   anchorElement,
@@ -160,7 +161,7 @@ export default function HistoryPanel({
       </div>
 
       <p className="history-panel-note">
-        Click an entry to jump there. History stays in memory and clears on reload.
+        Click an entry to jump there. Saved in this browser (last {HISTORY_LIMIT} steps); cleared by Delete all data.
       </p>
     </section>
   );
