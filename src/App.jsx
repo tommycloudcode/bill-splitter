@@ -20,6 +20,7 @@ import {
 import AddPersonDialog from './components/AddPersonDialog.jsx';
 import DeleteAllDataDialog from './components/DeleteAllDataDialog.jsx';
 import ExpenseGroup from './components/ExpenseGroup.jsx';
+import ExpenseSplitPopover from './components/ExpenseSplitPopover.jsx';
 import ExpenseTableHeader from './components/ExpenseTableHeader.jsx';
 import FeatureDisableDialog from './components/FeatureDisableDialog.jsx';
 import GroupRemovalDialog from './components/GroupRemovalDialog.jsx';
@@ -365,7 +366,8 @@ function App() {
   const [dropTarget, setDropTarget] = useState(null);
   const draggedGroupRef = useRef(null);
   const [editingAmount, setEditingAmount] = useState(null);
-  const [editingRatio, setEditingRatio] = useState(null);
+  const [splitExpenseId, setSplitExpenseId] = useState(null);
+  const splitTriggerRef = useRef(null);
   const [exportingAction, setExportingAction] = useState(null);
   const exportViewRef = useRef(null);
   const [notice, setNotice] = useState('');
@@ -403,6 +405,23 @@ function App() {
       // Show the reset without the success notice if session storage is unavailable.
     }
     window.location.reload();
+  }
+
+  const closeSplitEditor = useCallback((restoreFocus = false) => {
+    setSplitExpenseId(null);
+    if (!restoreFocus) return;
+    requestAnimationFrame(() => {
+      if (splitTriggerRef.current?.isConnected) splitTriggerRef.current.focus();
+    });
+  }, []);
+
+  function toggleSplitEditor(expenseId, triggerElement) {
+    if (splitExpenseId === expenseId) {
+      setSplitExpenseId(null);
+      return;
+    }
+    splitTriggerRef.current = triggerElement;
+    setSplitExpenseId(expenseId);
   }
 
   function setTabs(updater, groupKey = null, action = {}) {
@@ -546,6 +565,17 @@ function App() {
   }, [tabs, activeTabId]);
 
   useEffect(() => {
+    setSplitExpenseId(null);
+  }, [activeTabId]);
+
+  useEffect(() => {
+    if (!splitExpenseId) return;
+    if (!ledger.expenses.some((expense) => expense.id === splitExpenseId)) {
+      setSplitExpenseId(null);
+    }
+  }, [ledger.expenses, splitExpenseId]);
+
+  useEffect(() => {
     try {
       localStorage.setItem('split-ledger-v1', JSON.stringify({ tabs, activeTabId }));
     } catch (error) {
@@ -647,29 +677,29 @@ function App() {
     updateAmount(id, Number(draft));
   }
 
-  function finishRatioEdit(expense, personId) {
-    if (editingRatio?.expenseId !== expense.id || editingRatio.personId !== personId) return;
-    const draft = editingRatio.value.trim();
-    const ratio = draft === '' ? 0 : Number(draft);
-    setEditingRatio(null);
+  function updateExpenseRatio(expense, personId, draft) {
+    const trimmed = draft.trim();
+    const ratio = trimmed === '' ? 0 : Number(trimmed);
     if (
       !Number.isFinite(ratio)
       || ratio < 0
-      || (draft !== '' && !/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(draft))
+      || (trimmed !== '' && !/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(trimmed))
     ) {
       setNotice('Enter a non-negative split ratio with no more than 2 decimal places.');
-      return;
+      return false;
     }
     if (ratio === 0 && !ledger.people.some((person) => (
       person.id !== personId && Number(expense.ratios?.[person.id]) > 0
     ))) {
       setNotice('At least one person must remain included in the split.');
-      return;
+      return false;
     }
+    if ((Number(expense.ratios?.[personId]) || 0) === ratio) return true;
     updateExpense(expense.id, (current) => ({
       ...current,
       ratios: { ...current.ratios, [personId]: ratio },
     }), `ratio:${expense.id}:${personId}`);
+    return true;
   }
 
   function updateGroupDiscountFactor(groupId, value) {
@@ -857,7 +887,62 @@ function App() {
       if (selectedCount <= 1) return;
       ratios[personId] = 0;
     }
-    updateExpense(expense.id, (current) => ({ ...current, ratios }));
+    updateExpense(expense.id, (current) => ({ ...current, ratios }), `ratio:${expense.id}:${personId}`);
+  }
+
+  function splitExpenseEqually(expense) {
+    const ratios = { ...expense.ratios };
+    let changed = false;
+    for (const person of ledger.people) {
+      const currentRatio = Number(ratios[person.id]) || 0;
+      const nextRatio = currentRatio > 0 ? 1 : 0;
+      if (nextRatio !== currentRatio) {
+        ratios[person.id] = nextRatio;
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    updateExpense(expense.id, (current) => ({ ...current, ratios }), `ratio:${expense.id}:equal`);
+  }
+
+  function selectAllPeopleInSplit(expense) {
+    const ratios = { ...expense.ratios };
+    let changed = false;
+    for (const person of ledger.people) {
+      if ((Number(ratios[person.id]) || 0) <= 0) {
+        ratios[person.id] = 1;
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    updateExpense(expense.id, (current) => ({ ...current, ratios }), `ratio:${expense.id}:all`);
+  }
+
+  function splitExpenseEveryoneEqually(expense) {
+    const ratios = { ...expense.ratios };
+    let changed = false;
+    for (const person of ledger.people) {
+      if ((Number(ratios[person.id]) || 0) !== 1) {
+        ratios[person.id] = 1;
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    updateExpense(expense.id, (current) => ({ ...current, ratios }), `ratio:${expense.id}:equal-all`);
+  }
+
+  function selectOnlyPersonInSplit(expense, personId) {
+    const ratios = { ...expense.ratios };
+    let changed = false;
+    for (const person of ledger.people) {
+      const nextRatio = person.id === personId ? 1 : 0;
+      if ((Number(ratios[person.id]) || 0) !== nextRatio) {
+        ratios[person.id] = nextRatio;
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    updateExpense(expense.id, (current) => ({ ...current, ratios }), `ratio:${expense.id}:only:${personId}`);
   }
 
   function addExpense(groupId = ledger.defaultGroupId, beforeExpenseId = null) {
@@ -1365,7 +1450,7 @@ function App() {
 
   const expenseTableMinWidth = Math.max(
     900,
-    444 + ledger.people.length * 100
+    512 + ledger.people.length * 100
       + (ledger.serviceChargeEnabled !== false ? 165 : 0)
       + (ledger.discountEnabled !== false ? 170 : 0),
   );
@@ -1374,9 +1459,10 @@ function App() {
     formatMoney,
     formatCharge,
     editingAmount,
-    editingRatio,
     setEditingAmount,
-    setEditingRatio,
+    splitExpenseId,
+    onToggleSplitEditor: toggleSplitEditor,
+    onSplitEveryoneEqually: splitExpenseEveryoneEqually,
     draggedExpense,
     dropTarget,
     onDragOver: handleExpenseDragOver,
@@ -1385,8 +1471,6 @@ function App() {
     onDragEnd: clearExpenseDrag,
     updateExpense,
     finishAmountEdit,
-    togglePersonOnExpense,
-    finishRatioEdit,
     duplicateExpense,
     removeExpense,
   };
@@ -1425,6 +1509,13 @@ function App() {
     toggleGroup,
     removeGroup,
   };
+
+  const splitExpense = splitExpenseId
+    ? ledger.expenses.find((expense) => expense.id === splitExpenseId)
+    : null;
+  const splitRow = splitExpense
+    ? rows.find((row) => row.id === splitExpense.id)
+    : null;
 
   const groupRemovalGroup = groupRemoval
     ? ledger.groups.find((group) => group.id === groupRemoval.groupId)
@@ -1859,6 +1950,22 @@ function App() {
         <DeleteAllDataDialog
           onCancel={closeDeleteAllDataDialog}
           onConfirm={confirmDeleteAllData}
+        />
+      )}
+      {splitExpense && splitRow && (
+        <ExpenseSplitPopover
+          key={splitExpense.id}
+          expense={splitExpense}
+          row={splitRow}
+          people={ledger.people}
+          formatMoney={formatMoney}
+          anchorElement={splitTriggerRef.current}
+          onTogglePerson={(personId, checked) => togglePersonOnExpense(splitExpense, personId, checked)}
+          onCommitRatio={(personId, draft) => updateExpenseRatio(splitExpense, personId, draft)}
+          onApplyEqualSplit={() => splitExpenseEqually(splitExpense)}
+          onSelectAll={() => selectAllPeopleInSplit(splitExpense)}
+          onOnlyPerson={(personId) => selectOnlyPersonInSplit(splitExpense, personId)}
+          onClose={closeSplitEditor}
         />
       )}
       {notice && <div className="notice" role="status">{notice}<button type="button" aria-label="Dismiss message" onClick={() => setNotice('')}>×</button></div>}

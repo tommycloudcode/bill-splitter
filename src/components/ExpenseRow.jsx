@@ -9,9 +9,10 @@ export default function ExpenseRow({
   formatMoney,
   formatCharge,
   editingAmount,
-  editingRatio,
   setEditingAmount,
-  setEditingRatio,
+  splitExpenseId,
+  onToggleSplitEditor,
+  onSplitEveryoneEqually,
   draggedExpense,
   dropTarget,
   onDragOver,
@@ -20,13 +21,20 @@ export default function ExpenseRow({
   onDragEnd,
   updateExpense,
   finishAmountEdit,
-  togglePersonOnExpense,
-  finishRatioEdit,
   duplicateExpense,
   removeExpense,
 }) {
   const isEditingAmount = editingAmount?.id === expense.id;
   const isDropTarget = dropTarget?.type === 'expense' && dropTarget.expenseId === expense.id;
+  const isSplitOpen = splitExpenseId === expense.id;
+  const includedRatios = people
+    .map((person) => Number(expense.ratios?.[person.id]) || 0)
+    .filter((ratio) => ratio > 0);
+  const includedCount = includedRatios.length;
+  const isCustomSplit = includedCount > 0
+    && includedRatios.some((ratio) => ratio !== includedRatios[0]);
+  const expenseName = expense.name?.trim() || 'expense';
+  const splitPopoverId = `split-popover-${String(expense.id).replace(/[^a-zA-Z0-9_-]/g, '-')}`;
   return (
     <tr
       className={`expense-row ${isDropTarget ? `drop-${dropTarget.position}` : ''} ${draggedExpense === expense.id ? 'is-dragging' : ''}`}
@@ -136,67 +144,69 @@ export default function ExpenseRow({
       </td>
       {people.map((person) => {
         const ratio = Number(expense.ratios?.[person.id]) || 0;
-        const selectedCount = people.filter((item) => (Number(expense.ratios?.[item.id]) || 0) > 0).length;
-        const isEditingRatio = editingRatio?.expenseId === expense.id
-          && editingRatio.personId === person.id;
         return (
           <td className="split-cell" key={person.id}>
-            <div className={`ratio-control ${ratio > 0 ? 'is-selected' : ''}`}>
-              <input
-                type="checkbox"
-                checked={ratio > 0}
-                disabled={ratio > 0 && selectedCount <= 1}
-                aria-label={`Include ${person.name} in ${expense.name || 'expense'} split`}
-                onChange={(event) => togglePersonOnExpense(expense, person.id, event.target.checked)}
-              />
-              <span className="editable-text-wrap ratio-number-wrap">
-                <input
-                  className="ratio-input"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={isEditingRatio ? editingRatio.value : ratio > 0 ? ratio : ''}
-                  disabled={ratio <= 0 && !isEditingRatio}
-                  aria-label={`${person.name} split ratio`}
-                  title="Share ratio (1 means one equal share)"
-                  onFocus={() => setEditingRatio({
-                    expenseId: expense.id,
-                    personId: person.id,
-                    value: String(ratio),
-                  })}
-                  onChange={(event) => setEditingRatio((current) => (
-                    current?.expenseId === expense.id && current.personId === person.id
-                      ? { ...current, value: event.target.value }
-                      : current
-                  ))}
-                  onBlur={() => finishRatioEdit(expense, person.id)}
-                />
-                {ratio > 0 && <span className="editable-pencil" aria-hidden="true">✎</span>}
-              </span>
-              <span className="share-amount">{ratio > 0 ? formatMoney(row.shares[person.id] || 0) : '—'}</span>
-            </div>
+            <span className={`split-share ${ratio > 0 ? '' : 'is-excluded'}`}>
+              {ratio > 0 && isCustomSplit && (
+                <span
+                  className="split-custom-badge"
+                  role="img"
+                  aria-label="Custom split ratio"
+                  title="Custom split ratio"
+                >
+                  ≠
+                </span>
+              )}
+              {ratio > 0 ? formatMoney(row.shares?.[person.id] || 0) : '—'}
+            </span>
           </td>
         );
       })}
       <td className="action-cell">
-        <button
-          className="icon-button duplicate-expense"
-          type="button"
-          aria-label={`Duplicate ${expense.name || 'expense'}`}
-          title="Duplicate expense"
-          onClick={() => duplicateExpense(expense.id)}
-        >
-          ⧉
-        </button>
-        <button
-          className="icon-button remove-expense"
-          type="button"
-          aria-label={`Remove ${expense.name || 'expense'}`}
-          title="Remove expense"
-          onClick={() => removeExpense(expense.id)}
-        >
-          ×
-        </button>
+        <div className="row-actions">
+          <span className="split-button">
+            <button
+              className="split-button-default"
+              type="button"
+              aria-label={`Split ${expenseName} equally among everyone`}
+              title="Include everyone and split equally"
+              onClick={() => onSplitEveryoneEqually(expense)}
+            >
+              Split
+            </button>
+            <button
+              className={`split-button-menu ${isSplitOpen ? 'is-open' : ''}`}
+              type="button"
+              data-split-trigger={expense.id}
+              aria-haspopup="dialog"
+              aria-expanded={isSplitOpen}
+              aria-controls={isSplitOpen ? splitPopoverId : undefined}
+              aria-label={`Custom split options for ${expenseName}, ${includedCount} of ${people.length} ${people.length === 1 ? 'person' : 'people'} included`}
+              title="Custom split ratios"
+              onClick={(event) => onToggleSplitEditor(expense.id, event.currentTarget)}
+            >
+              ▾
+            </button>
+          </span>
+          <button
+            className="icon-button duplicate-expense"
+            type="button"
+            aria-label={`Duplicate ${expenseName}`}
+            title="Duplicate expense"
+            onClick={() => duplicateExpense(expense.id)}
+          >
+            ⧉
+          </button>
+          <button
+            className="icon-button remove-expense"
+            type="button"
+            aria-label={`Remove ${expenseName}`}
+            title="Remove expense"
+            onClick={() => removeExpense(expense.id)}
+          >
+            ×
+          </button>
+        </div>
       </td>
     </tr>
   );
