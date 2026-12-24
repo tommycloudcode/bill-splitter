@@ -1,13 +1,17 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  MAX_FRIEND_NAME_LENGTH,
   avatarColors,
   currencyOptions,
   dateFormatOptions,
   formatLedgerDateValue,
   formatLocaleNumber,
   formatStorageBytes,
+  friendNameError,
   getLocalStorageBytes,
+  makeFriendId,
   numberLocaleOptions,
+  pickNextFriendColor,
   profileInitials,
 } from '../profile.js';
 
@@ -46,6 +50,15 @@ export default function ProfileDialog({
   const dialogRef = useRef(null);
   const nameInputRef = useRef(null);
   const onCloseRef = useRef(onClose);
+  const friends = profile.friends || [];
+  const [friendDrafts, setFriendDrafts] = useState(() => Object.fromEntries(
+    friends.map((friend) => [friend.id, friend.name]),
+  ));
+  const [newFriendName, setNewFriendName] = useState('');
+  const [newFriendColor, setNewFriendColor] = useState(
+    () => pickNextFriendColor(friends, profile.avatarColor),
+  );
+  const [friendError, setFriendError] = useState('');
   const initials = profileInitials(profile.displayName);
   const dateExample = formatLedgerDateValue('2026-06-20', profile.dateFormat, profile.numberLocale);
   const numberExample = formatLocaleNumber(1234.56, profile.numberLocale);
@@ -55,6 +68,87 @@ export default function ProfileDialog({
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
+
+  useEffect(() => {
+    setFriendDrafts((current) => {
+      const next = {};
+      for (const friend of friends) next[friend.id] = current[friend.id] ?? friend.name;
+      return next;
+    });
+    setNewFriendColor((current) => {
+      if (!friends.some((friend) => friend.color === current) && current !== profile.avatarColor) {
+        return current;
+      }
+      return pickNextFriendColor(friends, profile.avatarColor);
+    });
+  }, [friends, profile.avatarColor]);
+
+  function updateFriend(friendId, patch) {
+    onUpdate((current) => ({
+      friends: (current.friends || []).map((friend) => (
+        friend.id === friendId ? { ...friend, ...patch } : friend
+      )),
+    }));
+    setFriendError('');
+  }
+
+  function handleAddFriend(event) {
+    event.preventDefault();
+    const name = newFriendName.trim();
+    const error = friendNameError(name, {
+      friends,
+      displayName: profile.displayName,
+    });
+    if (error) {
+      setFriendError(error);
+      return;
+    }
+    const friend = { id: makeFriendId(), name, color: newFriendColor };
+    const nextFriends = [...friends, friend];
+    onUpdate((current) => ({ friends: [...(current.friends || []), friend] }));
+    setNewFriendName('');
+    setNewFriendColor(pickNextFriendColor(nextFriends, profile.avatarColor));
+    setFriendError('');
+  }
+
+  function commitFriendName(friend, rawDraft) {
+    const draft = typeof rawDraft === 'string'
+      ? rawDraft
+      : (friendDrafts[friend.id] ?? friend.name);
+    const name = draft.trim();
+    if (name === friend.name) {
+      if (draft !== friend.name) {
+        setFriendDrafts((current) => ({ ...current, [friend.id]: friend.name }));
+      }
+      setFriendError('');
+      return;
+    }
+    const error = friendNameError(name, {
+      friends,
+      displayName: profile.displayName,
+      ignoreFriendId: friend.id,
+    });
+    if (error) {
+      setFriendDrafts((current) => ({ ...current, [friend.id]: friend.name }));
+      setFriendError(error);
+      return;
+    }
+    updateFriend(friend.id, { name });
+    setFriendDrafts((current) => ({ ...current, [friend.id]: name }));
+    setFriendError('');
+  }
+
+  function removeFriend(friendId) {
+    onUpdate((current) => ({
+      friends: (current.friends || []).filter((friend) => friend.id !== friendId),
+    }));
+    setFriendDrafts((current) => {
+      const next = { ...current };
+      delete next[friendId];
+      return next;
+    });
+    setFriendError('');
+  }
 
   useEffect(() => {
     nameInputRef.current?.focus();
@@ -158,6 +252,105 @@ export default function ProfileDialog({
               })}
             </div>
           </fieldset>
+        </section>
+
+        <section className="profile-dialog-section" aria-labelledby="profile-friends-title">
+          <h3 id="profile-friends-title">Friends</h3>
+          <p className="profile-dialog-section-note">
+            Friends appear after you in new ledgers, in list order. Existing ledgers are unchanged.
+          </p>
+          {friends.length > 0 ? (
+            <div className="profile-friend-list">
+              {friends.map((friend) => (
+                <div className="profile-friend-row" key={friend.id}>
+                  <span
+                    className="profile-friend-dot"
+                    style={{ background: friend.color }}
+                    aria-hidden="true"
+                  />
+                  <input
+                    className="profile-friend-name"
+                    aria-label={`Friend name for ${friend.name}`}
+                    maxLength={MAX_FRIEND_NAME_LENGTH}
+                    value={friendDrafts[friend.id] ?? friend.name}
+                    onChange={(event) => setFriendDrafts((current) => ({
+                      ...current,
+                      [friend.id]: event.target.value,
+                    }))}
+                    onBlur={(event) => commitFriendName(friend, event.currentTarget.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') event.currentTarget.blur();
+                    }}
+                  />
+                  <div
+                    className="profile-friend-colors"
+                    role="group"
+                    aria-label={`${friend.name} color`}
+                  >
+                    {avatarColors.map((color, index) => (
+                      <button
+                        className={`profile-friend-color ${friend.color === color ? 'is-selected' : ''}`}
+                        key={color}
+                        type="button"
+                        style={{ background: color }}
+                        aria-label={`Set ${friend.name} color to ${avatarColorNames[index] || color}`}
+                        aria-pressed={friend.color === color}
+                        title={avatarColorNames[index] || color}
+                        onClick={() => updateFriend(friend.id, { color })}
+                      />
+                    ))}
+                  </div>
+                  <button
+                    className="profile-friend-remove"
+                    type="button"
+                    aria-label={`Remove friend ${friend.name}`}
+                    title="Remove friend (existing ledgers unchanged)"
+                    onClick={() => removeFriend(friend.id)}
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="profile-friends-empty">
+              No friends yet. New ledgers will start with just you.
+            </p>
+          )}
+          <form className="profile-add-friend" onSubmit={handleAddFriend}>
+            <input
+              aria-label="New friend name"
+              placeholder="Add a friend"
+              maxLength={MAX_FRIEND_NAME_LENGTH}
+              value={newFriendName}
+              onChange={(event) => {
+                setNewFriendName(event.target.value);
+                if (friendError) setFriendError('');
+              }}
+            />
+            <div className="profile-friend-colors" role="group" aria-label="New friend color">
+              {avatarColors.map((color, index) => (
+                <button
+                  className={`profile-friend-color ${newFriendColor === color ? 'is-selected' : ''}`}
+                  key={color}
+                  type="button"
+                  style={{ background: color }}
+                  aria-label={`New friend color ${avatarColorNames[index] || color}`}
+                  aria-pressed={newFriendColor === color}
+                  title={avatarColorNames[index] || color}
+                  onClick={() => setNewFriendColor(color)}
+                />
+              ))}
+            </div>
+            <button
+              className="button button-light profile-add-friend-button"
+              type="submit"
+              disabled={!newFriendName.trim()}
+            >
+              Add
+            </button>
+          </form>
+          {friendError && <p className="profile-friend-error" role="alert">{friendError}</p>}
         </section>
 
         <section className="profile-dialog-section" aria-labelledby="profile-defaults-title">
@@ -269,7 +462,7 @@ export default function ProfileDialog({
               Delete all data…
             </button>
           </div>
-          <p className="profile-reset-note">Resetting preferences keeps your ledgers intact.</p>
+          <p className="profile-reset-note">Resetting preferences keeps your ledgers and friends intact.</p>
           <div className="profile-data-links">
             <a
               href="https://github.com/tommycloudcode/bill-splitter/blob/main/PRIVACY.md"

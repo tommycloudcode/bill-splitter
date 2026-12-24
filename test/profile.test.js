@@ -6,7 +6,9 @@ import {
   formatLedgerDateValue,
   formatLocaleNumber,
   formatStorageBytes,
+  friendNameError,
   normalizeProfile,
+  pickNextFriendColor,
   profileInitials,
 } from '../src/profile.js';
 
@@ -41,7 +43,47 @@ test('keeps valid profile preferences and trims the display name', () => {
     defaultDiscountEnabled: false,
     dateFormat: 'iso',
     numberLocale: 'de-DE',
+    friends: [],
   });
+});
+
+test('normalizes friends by trimming names, dropping duplicates, and fixing colors', () => {
+  const profile = normalizeProfile({
+    friends: [
+      { id: 'f1', name: '  Alex  ', color: '#259f8a' },
+      { id: 'f2', name: 'alex', color: '#5576d8' },
+      { id: 'f3', name: '   ', color: '#5576d8' },
+      { id: 'f4', name: 'Jordan', color: 'not-a-color' },
+      null,
+    ],
+  });
+  assert.deepEqual(profile.friends, [
+    { id: 'f1', name: 'Alex', color: '#259f8a' },
+    { id: 'f4', name: 'Jordan', color: '#d79a2f' },
+  ]);
+});
+
+test('suggests unused friend colors and validates friend names', () => {
+  assert.equal(pickNextFriendColor([], '#635bca'), '#5576d8');
+  assert.equal(
+    pickNextFriendColor([{ color: '#5576d8' }, { color: '#259f8a' }], '#635bca'),
+    '#d79a2f',
+  );
+  const friends = [{ id: 'f1', name: 'Alex' }];
+  assert.equal(friendNameError('', { friends }), 'Enter a friend name.');
+  assert.equal(
+    friendNameError('Local User', { friends, displayName: 'Local User' }),
+    'Use a name different from your profile display name.',
+  );
+  assert.equal(
+    friendNameError('alex', { friends, displayName: 'Local User' }),
+    'That friend is already in your list.',
+  );
+  assert.equal(
+    friendNameError('alex', { friends, displayName: 'Local User', ignoreFriendId: 'f1' }),
+    '',
+  );
+  assert.equal(friendNameError('Jordan', { friends, displayName: 'Local User' }), '');
 });
 
 test('builds profile initials for single and multi-word names', () => {

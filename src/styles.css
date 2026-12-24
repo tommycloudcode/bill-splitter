@@ -426,6 +426,26 @@ h2, p { margin-top: 0; }
 .profile-color-swatch:hover { box-shadow: 0 0 0 2px #cbc8f4; }
 .profile-color-swatch.is-selected { box-shadow: 0 0 0 2px #635bca; }
 .profile-color-swatch:focus-visible { outline: 2px solid #cbc8f4; outline-offset: 2px; }
+.profile-friend-list { display: grid; gap: 7px; margin-bottom: 10px; }
+.profile-friend-row { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border: 1px solid #eceef4; border-radius: 8px; background: #fafbfd; }
+.profile-friend-dot { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; }
+.profile-friend-name { flex: 1 1 auto; min-width: 0; height: 28px; padding: 0 7px; border: 1px solid transparent; border-radius: 6px; outline: 0; color: #343a4b; background: transparent; font-size: 11px; font-weight: 700; }
+.profile-friend-name:hover { border-color: #e1e3eb; background: #fff; }
+.profile-friend-name:focus { border-color: #a9a4e7; background: #fff; box-shadow: 0 0 0 2px #f1f0ff; }
+.profile-friend-colors { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+.profile-friend-color { width: 15px; height: 15px; border: 2px solid #fff; border-radius: 50%; padding: 0; box-shadow: 0 0 0 1px #dfe1ea; }
+.profile-friend-color:hover { box-shadow: 0 0 0 2px #cbc8f4; }
+.profile-friend-color.is-selected { box-shadow: 0 0 0 2px #635bca; }
+.profile-friend-color:focus-visible { outline: 2px solid #cbc8f4; outline-offset: 2px; }
+.profile-friend-remove { width: 22px; height: 22px; flex: 0 0 22px; border: 0; border-radius: 5px; color: #a4a9b5; background: transparent; font-size: 16px; line-height: 1; }
+.profile-friend-remove:hover { color: #d6505e; background: #fff0f1; }
+.profile-friends-empty { margin: 0 0 10px; padding: 10px; border: 1px dashed #dfe1eb; border-radius: 8px; color: #8a90a0; font-size: 10px; text-align: center; }
+.profile-add-friend { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.profile-add-friend input { flex: 1 1 auto; min-width: 0; height: 32px; padding: 0 9px; border: 1px solid #e1e3eb; border-radius: 7px; outline: 0; color: #41475a; background: #fff; font-size: 11px; }
+.profile-add-friend input:focus { border-color: #a9a4e7; box-shadow: 0 0 0 3px #f1f0ff; }
+.profile-add-friend-button { flex: 0 0 auto; padding: 7px 12px; font-size: 10.5px; }
+.profile-add-friend-button:disabled { cursor: not-allowed; opacity: .5; }
+.profile-friend-error { margin: 6px 0 0; color: #b94d58; font-size: 10px; line-height: 1.35; }
 .profile-defaults-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
 .profile-field { min-width: 0; }
 .profile-field select { cursor: pointer; }

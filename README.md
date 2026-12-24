@@ -36,6 +36,7 @@ For the first deployment, set the repository's Pages source to **GitHub Actions*
 ### Profile and local preferences
 
 - Open the local profile from the top bar to set a display name and avatar initials/color. The profile is stored only in this browser; it is not an account and has no email, password, phone, or sync fields.
+- Maintain a local **Friends** list with names and colored dots. New blank ledgers start with you as the first person (using the profile display name and avatar color), followed by all friends in list order. Existing and duplicated ledgers keep their own people; removing or editing a friend only affects future new ledgers.
 - Set defaults for new ledgers: currency, settlement strategy, service-charge and discount toggles, date format, and number/locale formatting. Existing ledgers keep their own settings.
 - The profile dialog shows approximate local storage used, ledger/tab counts, the last saved time, a control to reset profile preferences while keeping ledgers, links to the privacy notice and terms, and the confirmed **Delete all data** action.
 

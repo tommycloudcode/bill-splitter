@@ -34,6 +34,8 @@ export const avatarColors = [
   '#64748b',
 ];
 
+export const MAX_FRIEND_NAME_LENGTH = 24;
+
 export const defaultProfile = {
   displayName: 'Local User',
   avatarColor: '#635bca',
@@ -43,6 +45,7 @@ export const defaultProfile = {
   defaultDiscountEnabled: true,
   dateFormat: 'long',
   numberLocale: 'en-US',
+  friends: [],
 };
 
 export function normalizeProfile(raw) {
@@ -53,6 +56,32 @@ export function normalizeProfile(raw) {
   const validCurrencies = new Set(currencyOptions.map((option) => option.code));
   const validDateFormats = new Set(dateFormatOptions.map((option) => option.value));
   const validLocales = new Set(numberLocaleOptions.map((option) => option.value));
+  const seenFriendNames = new Set();
+  const seenFriendIds = new Set();
+  const friends = Array.isArray(parsed.friends)
+    ? parsed.friends.map((friend, index) => {
+      if (!friend || typeof friend !== 'object') return null;
+      const name = typeof friend.name === 'string'
+        ? friend.name.trim().slice(0, MAX_FRIEND_NAME_LENGTH)
+        : '';
+      if (!name) return null;
+      const nameKey = name.toLocaleLowerCase();
+      if (seenFriendNames.has(nameKey)) return null;
+      seenFriendNames.add(nameKey);
+      let id = typeof friend.id === 'string' && friend.id.trim()
+        ? friend.id.trim()
+        : `friend-${index + 1}`;
+      while (seenFriendIds.has(id)) id = `${id}-${index + 1}`;
+      seenFriendIds.add(id);
+      return {
+        id,
+        name,
+        color: avatarColors.includes(friend.color)
+          ? friend.color
+          : avatarColors[index % avatarColors.length],
+      };
+    }).filter(Boolean)
+    : [];
   return {
     displayName,
     avatarColor: avatarColors.includes(parsed.avatarColor)
@@ -70,7 +99,38 @@ export function normalizeProfile(raw) {
     numberLocale: validLocales.has(parsed.numberLocale)
       ? parsed.numberLocale
       : defaultProfile.numberLocale,
+    friends,
   };
+}
+
+export function makeFriendId() {
+  return `friend-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`}`;
+}
+
+export function pickNextFriendColor(friends = [], ownerColor = '') {
+  const usedColors = new Set([
+    ownerColor,
+    ...friends.map((friend) => friend.color),
+  ].filter(Boolean));
+  return avatarColors.find((color) => !usedColors.has(color))
+    || avatarColors[friends.length % avatarColors.length];
+}
+
+export function friendNameError(name, { friends = [], displayName = '', ignoreFriendId = null } = {}) {
+  const trimmed = String(name || '').trim();
+  if (!trimmed) return 'Enter a friend name.';
+  if (trimmed.length > MAX_FRIEND_NAME_LENGTH) {
+    return `Keep friend names to ${MAX_FRIEND_NAME_LENGTH} characters.`;
+  }
+  const lower = trimmed.toLocaleLowerCase();
+  if (String(displayName || '').trim().toLocaleLowerCase() === lower) {
+    return 'Use a name different from your profile display name.';
+  }
+  const duplicate = friends.some((friend) => (
+    friend.id !== ignoreFriendId && friend.name.toLocaleLowerCase() === lower
+  ));
+  if (duplicate) return 'That friend is already in your list.';
+  return '';
 }
 
 export function profileInitials(displayName) {

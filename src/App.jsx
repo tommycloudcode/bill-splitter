@@ -327,11 +327,22 @@ function uniqueLedgerTitle(tabs, baseTitle, ignoreTabId = null) {
 function createBlankLedger(tabs, profile) {
   const groupId = makeId('group');
   const draft = cloneLedger(defaultLedger);
-  const people = draft.people;
+  const me = {
+    id: makeId('person'),
+    name: profile.displayName?.trim() || defaultProfile.displayName,
+    color: profile.avatarColor,
+  };
+  const friends = (profile.friends || []).map((friend) => ({
+    id: makeId('person'),
+    name: friend.name,
+    color: friend.color,
+  }));
+  const people = [me, ...friends];
   return {
     ...draft,
     title: uniqueLedgerTitle(tabs, 'New ledger'),
     date: new Date().toISOString().slice(0, 10),
+    people,
     currency: profile.defaultCurrency,
     serviceChargeEnabled: profile.defaultServiceChargeEnabled,
     discountEnabled: profile.defaultDiscountEnabled,
@@ -436,12 +447,18 @@ function App() {
   }
 
   function updateProfile(patch) {
-    setProfile((current) => ({ ...current, ...patch }));
+    setProfile((current) => {
+      const nextPatch = typeof patch === 'function' ? patch(current) : patch;
+      return { ...current, ...nextPatch };
+    });
   }
 
   function resetProfile() {
-    setProfile({ ...defaultProfile });
-    setNotice('Profile preferences were reset. Ledgers were kept.');
+    setProfile((current) => ({
+      ...defaultProfile,
+      friends: current.friends || [],
+    }));
+    setNotice('Profile preferences were reset. Ledgers and friends were kept.');
   }
 
   function closeProfileDialog() {
