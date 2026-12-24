@@ -633,6 +633,11 @@ export default function ExpenseGroup({
           </svg>
         )}
       </div>
+      {isLastGroup && (
+        <p className="settle-up-disclaimer">
+          Settlement suggestions are estimates. Verify totals and amounts before sending money.
+        </p>
+      )}
     </section>
   );
 }

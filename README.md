@@ -19,9 +19,13 @@ npm test
 
 Live app: [https://tommycloudcode.github.io/bill-splitter/](https://tommycloudcode.github.io/bill-splitter/)
 
-Pushing to `main` runs the GitHub Actions workflow, which runs the unit tests, builds the site, and deploys it to Pages. You can also trigger the workflow manually from the Actions tab.
+Pushing to `main` runs the GitHub Actions workflow, which audits dependencies, runs the unit tests, builds the site, and deploys it to Pages. You can also trigger the workflow manually from the Actions tab.
 
 For the first deployment, set the repository's Pages source to **GitHub Actions** in **Settings → Pages**. The project base path is derived from `GITHUB_REPOSITORY`, so local development and the Pages deployment use the right asset paths.
+
+## Privacy and data
+
+Ledger data stays in the browser and is stored in `localStorage` (`split-ledger-v1`); nothing is sent to a server. See [PRIVACY.md](PRIVACY.md) and [TERMS.md](TERMS.md) for the notices linked in the app footer. The footer also has a **Delete all data** control to clear all local ledgers and settings, and third-party license notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Features
 

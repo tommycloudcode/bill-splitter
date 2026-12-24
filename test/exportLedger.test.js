@@ -144,6 +144,8 @@ test('builds a readable plain-text summary of the active ledger', () => {
     'Net balance — Avery gets back ¥49.50; Ben owes ¥49.50',
     'Settle up (Greedy) — Ben → Avery ¥49.50',
     '',
+    'Note — settlement suggestions are estimates; verify amounts before sending money.',
+    '',
   ].join('\n'));
 });
 
@@ -184,5 +186,6 @@ test('text summary handles settled ledgers and optional columns', () => {
   assert.match(summary, /Grand Total — charge ¥0\.00/);
   assert.match(summary, /Net balance — Avery settled/);
   assert.match(summary, /Settle up \(Hub: Avery\) — all settled/);
+  assert.match(summary, /Note — settlement suggestions are estimates; verify amounts before sending money\./);
   assert.doesNotMatch(summary, /service charge|discount/i);
 });

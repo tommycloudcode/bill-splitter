@@ -18,6 +18,7 @@ import {
   toCents,
 } from './ledger.js';
 import AddPersonDialog from './components/AddPersonDialog.jsx';
+import DeleteAllDataDialog from './components/DeleteAllDataDialog.jsx';
 import ExpenseGroup from './components/ExpenseGroup.jsx';
 import ExpenseTableHeader from './components/ExpenseTableHeader.jsx';
 import FeatureDisableDialog from './components/FeatureDisableDialog.jsx';
@@ -368,6 +369,41 @@ function App() {
   const [exportingAction, setExportingAction] = useState(null);
   const exportViewRef = useRef(null);
   const [notice, setNotice] = useState('');
+  const [deleteAllDataOpen, setDeleteAllDataOpen] = useState(false);
+  const deleteAllDataButtonRef = useRef(null);
+
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem('split-ledger-data-deleted') === '1') {
+        sessionStorage.removeItem('split-ledger-data-deleted');
+        setNotice('All local data was deleted from this browser.');
+      }
+    } catch (error) {
+      // Session storage may be unavailable; the reset still succeeded.
+    }
+  }, []);
+
+  function closeDeleteAllDataDialog() {
+    setDeleteAllDataOpen(false);
+    requestAnimationFrame(() => deleteAllDataButtonRef.current?.focus());
+  }
+
+  function confirmDeleteAllData() {
+    try {
+      localStorage.removeItem('split-ledger-v1');
+    } catch (error) {
+      console.error('Could not delete local data.', error);
+      setDeleteAllDataOpen(false);
+      setNotice('Could not delete local data from this browser.');
+      return;
+    }
+    try {
+      sessionStorage.setItem('split-ledger-data-deleted', '1');
+    } catch (error) {
+      // Show the reset without the success notice if session storage is unavailable.
+    }
+    window.location.reload();
+  }
 
   function setTabs(updater, groupKey = null, action = {}) {
     const now = Date.now();
@@ -1749,7 +1785,21 @@ function App() {
         </div>
 
         <footer className="page-footer">
-          <span>Changes save automatically on this device.</span>
+          <span className="page-footer-note">
+            Your data stays in this browser and saves automatically on this device.
+            <span className="page-footer-links">
+              <a href="https://github.com/tommycloudcode/bill-splitter/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">Privacy</a>
+              <a href="https://github.com/tommycloudcode/bill-splitter/blob/main/TERMS.md" target="_blank" rel="noopener noreferrer">Terms</a>
+              <button
+                className="page-footer-button"
+                type="button"
+                ref={deleteAllDataButtonRef}
+                onClick={() => setDeleteAllDataOpen(true)}
+              >
+                Delete all data
+              </button>
+            </span>
+          </span>
           <span>Made for sharing the math, not the stress.</span>
         </footer>
       </div>
@@ -1803,6 +1853,12 @@ function App() {
           title={tabRemoval.ledger.title}
           onCancel={() => setTabRemovalId(null)}
           onRemove={() => removeTab(tabRemoval.id)}
+        />
+      )}
+      {deleteAllDataOpen && (
+        <DeleteAllDataDialog
+          onCancel={closeDeleteAllDataDialog}
+          onConfirm={confirmDeleteAllData}
         />
       )}
       {notice && <div className="notice" role="status">{notice}<button type="button" aria-label="Dismiss message" onClick={() => setNotice('')}>×</button></div>}

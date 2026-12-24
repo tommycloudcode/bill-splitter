@@ -313,6 +313,9 @@ export default function LedgerExportView({
         ) : (
           <p className="export-all-settled">All settled — no transfers needed.</p>
         )}
+        <p className="export-accuracy-note">
+          Settlement suggestions are estimates. Verify totals and amounts before sending money.
+        </p>
       </footer>
     </article>
   );

@@ -254,13 +254,22 @@ h2, p { margin-top: 0; }
 .settlement-row .net-balance-negative { color: #c56862; font-weight: 700; }
 .net-balance-description { display: block; color: #858b9a; font-size: 9px; font-weight: 500; line-height: 1.1; }
 .net-balance-settle-hint { display: block; margin-top: 2px; color: #858b9a; font-size: 9px; font-weight: 500; line-height: 1.1; }
+.settle-up-disclaimer { margin: 0; padding: 8px 20px 0; color: #737887; font-size: 11px; line-height: 1.4; }
 .settle-up-arrows { position: absolute; z-index: 3; overflow: visible; pointer-events: none; }
 .settle-up-arrow-path { fill: none; stroke: #635bca; stroke-width: 1.6; stroke-linecap: round; }
 .settle-up-arrow-label-bg { fill: #fff; stroke: #d8d5f3; stroke-width: 1; }
 .settle-up-arrow-label { fill: #4d45b2; font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 9px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .settle-up-person-badge rect { fill: #fff; stroke: #d5d2f6; stroke-width: 1; }
 .settle-up-person-badge text { fill: #343a4b; font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 10px; font-weight: 700; }
-.page-footer { padding: 18px 2px 0; display: flex; justify-content: space-between; color: #a1a5b1; font-size: 10px; }
+.page-footer { padding: 18px 2px 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; color: #737887; font-size: 12px; line-height: 1.5; }
+.page-footer-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.page-footer-links { display: inline-flex; flex-wrap: wrap; gap: 12px; }
+.page-footer a { color: #5a55a8; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; border-radius: 3px; }
+.page-footer a:hover { color: #3f3a86; }
+.page-footer a:focus-visible { outline: 2px solid #7c74dd; outline-offset: 2px; }
+.page-footer-button { padding: 0; border: 0; color: #a23946; background: none; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; border-radius: 3px; cursor: pointer; }
+.page-footer-button:hover { color: #822d38; }
+.page-footer-button:focus-visible { outline: 2px solid #7c74dd; outline-offset: 2px; }
 
 .ledger-export-offscreen { position: fixed; top: 0; left: -100000px; z-index: -1; pointer-events: none; user-select: none; }
 .ledger-export-view { padding: 28px; background: #fff; color: #242a3a; font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
@@ -326,6 +335,7 @@ h2, p { margin-top: 0; }
 .export-transfer-route { flex: 1 1 auto; min-width: 0; font-weight: 700; white-space: nowrap; }
 .export-transfer-list strong { flex: 0 0 auto; color: #4d45b2; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .export-all-settled { margin: 0; color: #6f7585; font-size: 10.5px; }
+.export-accuracy-note { margin: 10px 0 0; color: #6f7585; font-size: 10px; line-height: 1.4; }
 
 .dialog-backdrop { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; overflow-y: auto; padding: 20px; background: #20253766; backdrop-filter: blur(3px); }
 .add-person-dialog { position: relative; width: min(100%, 380px); max-height: calc(100vh - 40px); overflow-y: auto; padding: 27px; border-radius: 14px; background: #fff; box-shadow: 0 20px 70px #171a2c40; }
@@ -346,6 +356,8 @@ h2, p { margin-top: 0; }
 .feature-disable-dialog { width: min(100%, 420px); }
 .feature-disable-dialog p { margin-bottom: 0; }
 .feature-disable-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.delete-all-data-dialog { width: min(100%, 440px); }
+.delete-all-data-dialog p { margin-bottom: 0; }
 .button-danger { color: #b94d58; background: #fff0f1; }
 .button-danger:hover { background: #ffe5e7; }
 .button-primary { background: var(--purple); color: #fff; }
@@ -387,6 +399,7 @@ h2, p { margin-top: 0; }
   .group-name-input { width: min(210px, 38vw); }
   .expense-table th:first-child, .expense-table td:first-child { padding-left: 15px; }
   .page-footer { flex-direction: column; gap: 7px; line-height: 1.4; }
+  .settle-up-disclaimer { padding: 8px 15px 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

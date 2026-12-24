@@ -140,5 +140,7 @@ export function buildLedgerTextSummary({
     }
   });
 
+  lines.push('');
+  lines.push('Note — settlement suggestions are estimates; verify amounts before sending money.');
   return `${lines.join('\n')}\n`;
 }
