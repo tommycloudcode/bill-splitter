@@ -24,10 +24,12 @@ import ExpenseSplitPopover from './components/ExpenseSplitPopover.jsx';
 import ExpenseTableHeader from './components/ExpenseTableHeader.jsx';
 import FeatureDisableDialog from './components/FeatureDisableDialog.jsx';
 import GroupRemovalDialog from './components/GroupRemovalDialog.jsx';
+import HistoryPanel from './components/HistoryPanel.jsx';
 import LedgerExportView from './components/LedgerExportView.jsx';
 import ProfileDialog from './components/ProfileDialog.jsx';
 import TabRemovalDialog from './components/TabRemovalDialog.jsx';
 import { buildLedgerTextSummary } from './exportLedger.js';
+import { HISTORY_LIMIT, getHistoryEntries, jumpToHistory } from './history.js';
 import {
   LAST_SAVED_STORAGE_KEY,
   PROFILE_STORAGE_KEY,
@@ -43,7 +45,6 @@ import {
   profileInitials,
 } from './profile.js';
 
-const HISTORY_LIMIT = 50;
 const HISTORY_GROUP_WINDOW_MS = 750;
 const GROUP_DRAG_TYPE = 'application/x-split-ledger-group';
 const TAB_DRAG_TYPE = 'application/x-split-ledger-tab';
@@ -371,8 +372,11 @@ function App() {
     past: [],
     future: [],
   }));
+  const [historyPanelOpen, setHistoryPanelOpen] = useState(false);
+  const historyToggleRef = useRef(null);
   const tabs = history.present.tabs;
   const activeTabId = history.present.activeTabId;
+  const historyEntries = useMemo(() => getHistoryEntries(history), [history]);
   const activeTab = tabs.find((tab) => tab.id === activeTabId) || tabs[0];
   const ledger = activeTab.ledger;
   const lastEditGroup = useRef({ key: null, timestamp: 0 });
@@ -547,42 +551,36 @@ function App() {
     else input.click();
   }
 
+  const closeHistoryPanel = useCallback((restoreFocus = false) => {
+    setHistoryPanelOpen(false);
+    if (!restoreFocus) return;
+    requestAnimationFrame(() => {
+      if (historyToggleRef.current?.isConnected) historyToggleRef.current.focus();
+    });
+  }, []);
+
+  function toggleHistoryPanel() {
+    if (historyPanelOpen) {
+      closeHistoryPanel(false);
+      return;
+    }
+    setHistoryPanelOpen(true);
+  }
+
+  function jumpToHistoryPoint(targetIndex) {
+    lastEditGroup.current = { key: null, timestamp: 0 };
+    setHistory((current) => jumpToHistory(current, targetIndex));
+    closeHistoryPanel(true);
+  }
+
   const undo = useCallback(() => {
     lastEditGroup.current = { key: null, timestamp: 0 };
-    setHistory((current) => {
-      if (!current.past.length) return current;
-      const previous = current.past[current.past.length - 1];
-      const operationTabId = current.present.action?.tabId;
-      const activeTabId = previous.tabs.some((tab) => tab.id === operationTabId)
-        ? operationTabId
-        : previous.tabs.some((tab) => tab.id === previous.activeTabId)
-          ? previous.activeTabId
-          : previous.tabs[0].id;
-      return {
-        present: { ...previous, activeTabId },
-        past: current.past.slice(0, -1),
-        future: [current.present, ...current.future].slice(0, HISTORY_LIMIT),
-      };
-    });
+    setHistory((current) => jumpToHistory(current, current.past.length - 1));
   }, []);
 
   const redo = useCallback(() => {
     lastEditGroup.current = { key: null, timestamp: 0 };
-    setHistory((current) => {
-      if (!current.future.length) return current;
-      const [next, ...future] = current.future;
-      const operationTabId = next.action?.tabId;
-      const activeTabId = next.tabs.some((tab) => tab.id === operationTabId)
-        ? operationTabId
-        : next.tabs.some((tab) => tab.id === next.activeTabId)
-          ? next.activeTabId
-          : next.tabs[0].id;
-      return {
-        present: { ...next, activeTabId },
-        past: [...current.past, current.present].slice(-HISTORY_LIMIT),
-        future,
-      };
-    });
+    setHistory((current) => jumpToHistory(current, current.past.length + 1));
   }, []);
 
   useEffect(() => {
@@ -1707,7 +1705,7 @@ function App() {
           <span>split<span className="brand-light">ledger</span></span>
         </a>
         <div className="topbar-actions">
-          <div className="history-controls" aria-label="Undo and redo">
+          <div className="history-controls" aria-label="Undo, redo, and history">
             <button
               className="history-button"
               type="button"
@@ -1745,6 +1743,21 @@ function App() {
                   Redo: {history.future[0].action?.description || 'Next action'}
                 </span>
               )}
+            </button>
+            <button
+              className={`history-button history-panel-toggle ${historyPanelOpen ? 'is-open' : ''}`}
+              type="button"
+              ref={historyToggleRef}
+              data-history-trigger
+              aria-haspopup="dialog"
+              aria-expanded={historyPanelOpen}
+              aria-controls={historyPanelOpen ? 'history-panel' : undefined}
+              aria-label="Show undo and redo history"
+              title="Undo/redo history"
+              onClick={toggleHistoryPanel}
+            >
+              <span className="history-icon" aria-hidden="true">☰</span>
+              <span className="history-label">History</span>
             </button>
           </div>
           <button
@@ -2101,6 +2114,15 @@ function App() {
           onSelectAll={() => selectAllPeopleInSplit(splitExpense)}
           onOnlyPerson={(personId) => selectOnlyPersonInSplit(splitExpense, personId)}
           onClose={closeSplitEditor}
+        />
+      )}
+      {historyPanelOpen && (
+        <HistoryPanel
+          anchorElement={historyToggleRef.current}
+          undoEntries={historyEntries.undo}
+          redoEntries={historyEntries.redo}
+          onJump={jumpToHistoryPoint}
+          onClose={closeHistoryPanel}
         />
       )}
       {notice && <div className="notice" role="status">{notice}<button type="button" aria-label="Dismiss message" onClick={() => setNotice('')}>×</button></div>}

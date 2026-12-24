@@ -13,7 +13,23 @@ Last reviewed: 2026-12-24. Completed suggestions have been moved to **Implemente
 - **Shareable summary**
   - **Copy as text** exports a plain-text summary with items, totals, paid/share/net balances, and settle-up transfers.
   - **Copy as image** exports a rendered read-only PNG of the ledger (or downloads it when clipboard image access is unavailable), covering the screenshot-sharing use case.
-  - A dedicated print-friendly stylesheet/view is still optional and is listed below.
+  - The image mirrors the read-only table layout, including color-coded people and custom split ratio badges only when a split is non-equal.
+- **Row-level split controls**
+  - Person columns show each included person's share amount, with excluded people shown as `—`; the old inline checkbox/ratio controls were removed.
+  - A row **Split** button includes everyone and splits equally. Its dropdown opens the custom split popover to include/exclude people, edit ratios, **Split equally**, **Select all**, or make one person the sole participant with **Only**.
+  - A custom ratio badge showing the actual ratio appears beside shares only when included ratios are unequal; equal splits show shares without ratio badges.
+  - Split edits are undoable, with Escape/outside-click dismissal and focus return to the trigger.
+- **Color-coded people**
+  - People carry a color used consistently for dots in column headers, **Paid by** cells, split popover rows, settle-up hub controls and badges, and exported images.
+- **Local profile, friends, and new-ledger defaults**
+  - A top-bar profile dialog manages a local-only display name (default `Local User`) and avatar initials/color. It has no email, password, phone, or cloud sync fields.
+  - Profile **Friends** stores reusable names and colors. New blank ledgers start with the profile user first, followed by all friends in list order; existing, duplicated, and example ledgers keep their own people.
+  - Profile defaults seed new ledgers only: currency, settlement strategy, service-charge and discount toggles, date format, and number/locale formatting.
+  - The profile dialog shows approximate local storage used, ledger/tab counts, last saved time, reset preferences (keeping ledgers and friends), privacy/terms links, and the confirmed **Delete all data** action.
+- **Undo/redo history panel**
+  - The top-bar **History** menu lists undo operations newest-first and redo operations in redo order, with a step count and one-click jump to any history point.
+  - Jumping to an earlier entry moves skipped steps into redo (and jumping forward clears skipped future steps), focusing the affected tab.
+  - The panel updates while open when using undo shortcuts, closes on Escape or outside click with focus restored, and keeps the existing 50-step in-memory limit. Profile and friend edits remain outside ledger history.
 - **Also added since the original list:** privacy/terms/third-party notices, the **Delete all data** control, production CSP injection, CI dependency audit, and Dependabot updates.
 
 ## Remaining suggestions
@@ -21,19 +37,19 @@ Last reviewed: 2026-12-24. Completed suggestions have been moved to **Implemente
 ### Split math and expenses
 
 1. **Alternative split modes**
-   - Splits currently work only by checkbox and positive ratio. Add an explicit mode per expense: **Equally**, **By ratio** (current behavior), **By percentage**, and **By exact amount**.
-   - Percentages must sum to 100%; exact amounts must sum to the discounted total (or normalize them). This is the most common real-world bill-splitting need after ratios and would fit the existing split cell layout.
+   - Splits now support an equal default plus custom weighted positive ratios. Add explicit mode choices per expense: **Equally**, **By ratio** (current custom behavior), **By percentage**, and **By exact amount**.
+   - Percentages must sum to 100%; exact amounts must sum to the discounted total (or normalize them). This is the most common real-world bill-splitting need beyond weights and would fit the existing split popover.
 
 2. **CSV / JSON export + import**
-   - Copy as image/text is implemented, but file-based export/import is not. Export the active ledger or whole workspace as JSON for backup, and export expense rows as CSV for spreadsheets.
-   - Import a previously exported JSON ledger as a new tab. Everything is already plain serializable data in `localStorage` under `split-ledger-v1`, so this is low-risk and complements the undoable tab operations.
+   - Copy as image/text is implemented, but file-based export/import is not. Export the active ledger as CSV for spreadsheets and the whole workspace as JSON for backup.
+   - Import a previously exported JSON workspace/ledger as new tab(s). Local data is already plain serializable JSON under `split-ledger-v1` plus profile/friends under `split-ledger-profile-v1`, so this also gives users a way to back up and restore their profile and friend list before clearing browser data.
 
 3. **Print-friendly view**
-   - **Copy as text** already provides the quick text summary, but there is no print layout. Add a print stylesheet or view with ledger title, date, per-person paid/share/balance, and suggested settlements.
+   - **Copy as text** and **Copy as image** already provide sharing options, but there is no print layout. Add a print stylesheet or view with ledger title, date, per-person paid/share/balance, and suggested settlements.
    - Useful for printing or saving as PDF without screenshots, and requires no backend.
 
 4. **Per-expense currency with exchange rate**
-   - Currency is currently per ledger. Allow an expense to be entered in another currency with a conversion rate into the ledger currency (e.g. a HKD hotel billed into a CNY trip ledger).
+   - Currency is currently per ledger (with a profile default for new ledgers). Allow an expense to be entered in another currency with a conversion rate into the ledger currency (e.g. a HKD hotel billed into a CNY trip ledger).
    - Keep calculations in integer cents and store the original amount/currency for reference.
 
 5. **Per-expense date, category, and notes**
@@ -47,9 +63,9 @@ Last reviewed: 2026-12-24. Completed suggestions have been moved to **Implemente
 7. **Recorded repayments**
    - Net balances currently treat the ledger as unsettled forever. Adding “record payment” entries (payer → recipient, amount, date) would let people mark partial settlements and reduce displayed balances without editing the original expenses.
 
-8. **Ledger-level default discount / service charge for new groups**
-   - The app currently sets discount and service charge per group; new groups always start at factor `1` and `0%`.
-   - Add a ledger setting that seeds new groups (for example, a default 15% discount) instead of relying on each group being edited individually.
+8. **Ledger-level default group rates**
+   - The profile now controls whether service charge and discount are enabled for new ledgers, but each new group still starts at service charge `0%` and discount factor `1`.
+   - Add a ledger-level default percentage/factor that seeds new groups (for example, a default 15% discount) instead of relying on each group being edited individually.
 
 9. **Implement or remove the unused “drop onto an item to create a group” flow**
    - `createExpenseGroup()` exists in `src/ledger.js` (with tests), but it is not called anywhere in `src/App.jsx`; dragging a row onto another row only reorders it.
@@ -61,20 +77,22 @@ Last reviewed: 2026-12-24. Completed suggestions have been moved to **Implemente
     - Search by item name, filter by payer/group/person, and sort by charge or discounted total.
     - Useful once ledgers grow beyond the example’s 11 items; can remain purely view-state so it does not pollute undo history.
 
-11. **Undo/redo history panel**
-    - The history already stores an `action.description` for each step. A small dropdown listing recent undo/redo operations with the ability to jump to a history point would make the existing 50-step in-memory history much easier to use.
+11. **Keyboard shortcuts and accessibility polish**
+    - Undo/redo shortcuts already work. `DeleteAllDataDialog` and `ProfileDialog` trap focus and handle Escape; the history panel handles Escape and outside-click with focus return, and the split popover also supports Escape/outside-click with focus return.
+    - Remaining: shortcuts for adding an expense/person/group and switching tabs, focus trap/restore and Escape handling for the Add person, Feature disable, Group removal, and Tab removal dialogs, and `aria-live` announcements for total/balance changes.
 
-12. **Keyboard shortcuts and accessibility polish**
-    - Undo/redo shortcuts already work, and `DeleteAllDataDialog` traps focus and handles Escape. Remaining: shortcuts for adding an expense/person/group and switching tabs, Escape and focus trap/restore for the other dialogs, and `aria-live` announcements for total/balance changes.
+12. **Net balance breakdown drilldown**
+    - Color-coded person dots are now implemented consistently across the ledger and exports.
+    - Let a user click a net balance to see exactly which expenses and splits contribute to it. This makes the “who owes what” result easier to trust and explain.
 
-13. **Color-coded people and balance breakdown**
-    - People already carry a `color` field in the data model and use it in settlement badges, but not consistently across the ledger.
-    - Use it for column accents and let a user click a net balance to see exactly which expenses contribute to it. This makes the “who owes what” result easier to trust and explain.
-
-14. **Ledger templates and duplicate group**
+13. **Ledger templates and duplicate group**
     - Add “duplicate group” and a small library of reusable templates (e.g. “Trip”, “Household”, “Dinner”) for quick setup of new tabs.
     - Since `duplicateTab` and `cloneLedger` already exist, duplicating a group is a natural extension.
 
+14. **Friend-aware add-person flow**
+    - Profile friends currently seed new blank ledgers only. When adding a person inside an existing ledger, offer a picker of saved friends, plus a **Save to my friends** option for newly entered names.
+    - Optional follow-ups: reorder friends from the profile, and archive friends you no longer split with without deleting them from old ledgers.
+
 ## Suggested first slice
 
-With settle-up and sharing already in place, the highest-value next items are **percentage/exact split modes**, **JSON export/import**, and **recorded repayments** while staying within the app’s current browser-only architecture.
+With settle-up, sharing, row-level split controls, color-coded people, and local profiles/friends now in place, the highest-value next items are **JSON workspace export/import** (especially to back up ledgers and the friend list), **percentage/exact split modes**, and **recorded repayments** while staying within the app’s current browser-only architecture.

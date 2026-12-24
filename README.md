@@ -69,7 +69,7 @@ For the first deployment, set the repository's Pages source to **GitHub Actions*
 
 - **Copy as image** creates a rendered, read-only PNG of the active ledger table without input controls, including the settlement disclaimer. If clipboard image writing is unavailable, the PNG is downloaded instead.
 - **Copy as text** copies a plain-text summary with the ledger title/date/currency, groups, items, splits, subtotals, grand totals, paid totals, net balances, settle-up transfers, and the settlement disclaimer.
-- Undo and redo ledger and tab changes from the toolbar or with `Ctrl/⌘ Z`, `Ctrl/⌘ Shift Z` (`Ctrl Y` also redoes on Windows/Linux). Toolbar tooltips preview the upcoming operation. History keeps the last 50 steps in memory and is cleared on reload; rapid edits to the same field are grouped into one step.
+- Undo and redo ledger and tab changes from the toolbar or with `Ctrl/⌘ Z`, `Ctrl/⌘ Shift Z` (`Ctrl Y` also redoes on Windows/Linux). Toolbar tooltips preview the upcoming operation. The **History** menu lists undo operations newest-first and redo operations in redo order; click an entry to jump to that history point. History keeps the last 50 steps in memory and is cleared on reload; rapid edits to the same field are grouped into one step. Profile and friend edits are not part of ledger history.
 - Edits save automatically in the current browser on this device, with visible notices if saving or reading local data fails.
 
 ## Privacy and data
