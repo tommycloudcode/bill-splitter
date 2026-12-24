@@ -144,6 +144,7 @@ export default function ExpenseRow({
       </td>
       {people.map((person) => {
         const ratio = Number(expense.ratios?.[person.id]) || 0;
+        const ratioLabel = ratio > 0 ? String(ratio) : '';
         return (
           <td className="split-cell" key={person.id}>
             <span className={`split-share ${ratio > 0 ? '' : 'is-excluded'}`}>
@@ -151,10 +152,10 @@ export default function ExpenseRow({
                 <span
                   className="split-custom-badge"
                   role="img"
-                  aria-label="Custom split ratio"
-                  title="Custom split ratio"
+                  aria-label={`Custom split ratio ${ratioLabel}`}
+                  title={`Custom split ratio: ${ratioLabel}`}
                 >
-                  ≠
+                  {ratioLabel}
                 </span>
               )}
               {ratio > 0 ? formatMoney(row.shares?.[person.id] || 0) : '—'}

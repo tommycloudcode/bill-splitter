@@ -212,7 +212,7 @@ h2, p { margin-top: 0; }
 .split-cell { min-width: 100px !important; text-align: right !important; }
 .split-share { display: flex; align-items: center; justify-content: flex-end; gap: 4px; color: #4d5466; font-size: 10px; font-weight: 600; line-height: 1.2; text-align: right; font-variant-numeric: tabular-nums; }
 .split-share.is-excluded { color: #b8bcc7; font-weight: 500; }
-.split-custom-badge { display: inline-grid; place-items: center; width: 12px; height: 12px; flex: 0 0 12px; border: 1px solid #d8d4fa; border-radius: 4px; color: #5b54bd; background: #f1f0ff; font-size: 8px; font-weight: 800; line-height: 1; }
+.split-custom-badge { display: inline-grid; place-items: center; min-width: 12px; height: 13px; flex: 0 0 auto; padding: 0 3px; border: 1px solid #d8d4fa; border-radius: 4px; color: #5b54bd; background: #f1f0ff; font-size: 8px; font-weight: 800; line-height: 1; }
 .action-cell { min-width: 118px !important; text-align: center !important; }
 .row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 1px; }
 .split-button { display: inline-flex; align-items: stretch; height: 22px; flex: 0 0 auto; margin-right: 2px; overflow: hidden; border: 1px solid #e0ddf7; border-radius: 6px; color: #5b54bd; background: #f8f7ff; }
@@ -303,14 +303,16 @@ h2, p { margin-top: 0; }
 .export-table th:first-child, .export-table td:first-child { padding-left: 18px; text-align: left; }
 .export-table td { height: 28px; padding: 3px 8px; border-bottom: 1px solid #f0f1f5; color: #454b5c; text-align: right; font-size: 10.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .export-table .export-payer-heading, .export-table .export-payer-cell { text-align: left; }
-.export-table .export-person-heading, .export-table .export-split-cell { text-align: center; }
+.export-table .export-person-heading { text-align: center; }
+.export-table .export-split-cell { text-align: right; }
+.export-split-value { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.export-ratio-badge { display: inline-grid; place-items: center; min-width: 12px; height: 13px; flex: 0 0 auto; padding: 0 3px; border: 1px solid #d8d4fa; border-radius: 4px; color: #5b54bd; background: #f1f0ff; font-size: 8px; font-weight: 800; line-height: 1; }
+.export-share { color: #4d5466; font-size: 10px; font-weight: 600; line-height: 1.2; text-align: right; font-variant-numeric: tabular-nums; }
+.export-share.is-excluded { color: #b8bcc7; font-weight: 500; }
 .export-table .export-item-name { overflow: hidden; color: #343a4b !important; font-weight: 600; text-overflow: ellipsis; }
 .export-table .export-discount-value { color: #b46c62 !important; }
 .export-table .export-discounted-value { color: #343a4a !important; font-weight: 700; }
 .export-table .export-payer-cell { color: #5f6575 !important; }
-.export-split-cell .export-ratio { display: block; color: #6f67c9; font-size: 9px; font-weight: 700; line-height: 1.2; }
-.export-split-cell .export-share { display: block; color: #858b9a; font-size: 8.5px; line-height: 1.2; }
-.export-split-cell:not(.is-included) { color: #b8bcc7; }
 .export-empty-row td { height: 36px; color: #9ca1ae; text-align: center !important; }
 .export-subtotal-row td { border-top: 1px solid #e9eaf0; border-bottom: 0; background: #fafafd; color: #414658; font-weight: 700; }
 .export-grand-row td { height: 34px; border-top: 2px solid #dfe1ea; border-bottom: 0; background: #f5f5fb; color: #30364a; font-weight: 800; }

@@ -145,6 +145,11 @@ export default function LedgerExportView({
               <tbody>
                 {groupExpenses.map((expense) => {
                   const row = rowsById.get(expense.id);
+                  const includedRatios = ledger.people
+                    .map((person) => Number(expense.ratios?.[person.id]) || 0)
+                    .filter((ratio) => ratio > 0);
+                  const isCustomSplit = includedRatios.length > 0
+                    && includedRatios.some((ratio) => ratio !== includedRatios[0]);
                   return (
                     <tr className="export-item-row" key={expense.id}>
                       <td className="export-item-name">{expense.name || 'Untitled item'}</td>
@@ -173,14 +178,19 @@ export default function LedgerExportView({
                             className={`export-split-cell ${ratio > 0 ? 'is-included' : ''}`}
                             key={person.id}
                           >
-                            {ratio > 0 ? (
-                              <>
-                                <span className="export-ratio">✓ {formatSplitRatio(ratio)}</span>
-                                <span className="export-share">
-                                  {formatMoney(row.shares[person.id] || 0)}
+                            <span className="export-split-value">
+                              {ratio > 0 && isCustomSplit && (
+                                <span
+                                  className="export-ratio-badge"
+                                  title={`Custom split ratio: ${formatSplitRatio(ratio)}`}
+                                >
+                                  {formatSplitRatio(ratio)}
                                 </span>
-                              </>
-                            ) : '—'}
+                              )}
+                              <span className={`export-share ${ratio > 0 ? '' : 'is-excluded'}`}>
+                                {ratio > 0 ? formatMoney(row.shares[person.id] || 0) : '—'}
+                              </span>
+                            </span>
                           </td>
                         );
                       })}
