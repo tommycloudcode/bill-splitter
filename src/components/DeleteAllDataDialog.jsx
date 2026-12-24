@@ -47,9 +47,9 @@ export default function DeleteAllDataDialog({ onCancel, onConfirm }) {
         <span className="dialog-kicker">LOCAL DATA</span>
         <h2 id="delete-all-data-title">Delete all data?</h2>
         <p id="delete-all-data-description">
-          This removes all Split Ledger ledgers and settings stored in this browser and resets the
-          app to the example ledger. It cannot be undone. Copy or download anything you want to keep
-          first.
+          This removes all Split Ledger ledgers, profile preferences, and settings stored in this
+          browser and resets the app to the example ledger. It cannot be undone. Copy or download
+          anything you want to keep first.
         </p>
         <div className="feature-disable-actions">
           <button className="button button-light" type="button" ref={cancelRef} onClick={onCancel}>Cancel</button>

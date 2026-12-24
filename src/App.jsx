@@ -25,8 +25,23 @@ import ExpenseTableHeader from './components/ExpenseTableHeader.jsx';
 import FeatureDisableDialog from './components/FeatureDisableDialog.jsx';
 import GroupRemovalDialog from './components/GroupRemovalDialog.jsx';
 import LedgerExportView from './components/LedgerExportView.jsx';
+import ProfileDialog from './components/ProfileDialog.jsx';
 import TabRemovalDialog from './components/TabRemovalDialog.jsx';
 import { buildLedgerTextSummary } from './exportLedger.js';
+import {
+  LAST_SAVED_STORAGE_KEY,
+  PROFILE_STORAGE_KEY,
+  WORKSPACE_STORAGE_KEY,
+  currencyOptions,
+  dateFormatOptions,
+  defaultProfile,
+  formatCompactLedgerDateValue,
+  formatLedgerDateValue,
+  formatLocaleNumber,
+  normalizeProfile,
+  numberLocaleOptions,
+  profileInitials,
+} from './profile.js';
 
 const HISTORY_LIMIT = 50;
 const HISTORY_GROUP_WINDOW_MS = 750;
@@ -68,15 +83,9 @@ const defaultLedger = {
   discountEnabled: true,
   settlementStrategy: 'greedy',
   hubCollectorId: null,
+  dateFormat: 'long',
+  numberLocale: 'en-US',
 };
-
-const currencyOptions = [
-  { code: 'CNY', label: 'CNY' },
-  { code: 'USD', label: 'USD' },
-  { code: 'HKD', label: 'HKD' },
-  { code: 'EUR', label: 'EUR' },
-  { code: 'CREDITS', label: 'Credits' },
-];
 
 function cloneLedger(ledger) {
   return {
@@ -171,6 +180,12 @@ function normalizeLedger(parsed) {
       : null;
   const normalizedLedger = { ...parsed };
   delete normalizedLedger.defaultDiscount;
+  const dateFormat = dateFormatOptions.some((option) => option.value === parsed.dateFormat)
+    ? parsed.dateFormat
+    : defaultProfile.dateFormat;
+  const numberLocale = numberLocaleOptions.some((option) => option.value === parsed.numberLocale)
+    ? parsed.numberLocale
+    : defaultProfile.numberLocale;
   return {
     ...defaultLedger,
     ...normalizedLedger,
@@ -183,13 +198,15 @@ function normalizeLedger(parsed) {
     discountEnabled,
     settlementStrategy,
     hubCollectorId,
+    dateFormat,
+    numberLocale,
   };
 }
 
 function readWorkspace() {
   let saved;
   try {
-    saved = localStorage.getItem('split-ledger-v1');
+    saved = localStorage.getItem(WORKSPACE_STORAGE_KEY);
   } catch (error) {
     console.error('Could not read saved ledgers; showing the example ledger instead.', error);
     return createInitialWorkspace();
@@ -220,50 +237,43 @@ function readWorkspace() {
   }
 }
 
+function readProfile() {
+  try {
+    const saved = localStorage.getItem(PROFILE_STORAGE_KEY);
+    if (!saved) return { ...defaultProfile };
+    return normalizeProfile(JSON.parse(saved));
+  } catch (error) {
+    console.error('Could not load profile preferences; using defaults.', error);
+    return { ...defaultProfile };
+  }
+}
+
+function readLastSavedAt() {
+  try {
+    const saved = Number(localStorage.getItem(LAST_SAVED_STORAGE_KEY));
+    return Number.isFinite(saved) && saved > 0 ? saved : null;
+  } catch (error) {
+    return null;
+  }
+}
+
 function roundMoney(amount) {
   return toCents(amount) / 100;
 }
 
-function moneyFormatter(currency) {
+function moneyFormatter(currency, locale) {
   const symbols = { CNY: '¥', USD: '$', HKD: 'HK$', EUR: '€', CREDITS: '' };
   return (amount) => {
-    const formatted = `${symbols[currency] ?? currency}${(Math.abs(amount) / 100).toLocaleString('en-US', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })}`;
+    const formatted = `${symbols[currency] ?? currency}${formatLocaleNumber(Math.abs(amount) / 100, locale)}`;
     return amount < 0 ? `(${formatted})` : formatted;
   };
 }
 
-function formatLedgerDate(value) {
-  const date = new Date(`${value}T00:00:00Z`);
-  if (Number.isNaN(date.valueOf())) return value;
-  return date.toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
-}
-
-function formatCompactLedgerDate(value) {
-  const date = new Date(`${value}T00:00:00Z`);
-  if (Number.isNaN(date.valueOf())) return value;
-  return date.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
-}
-
-function formatCharge(amount) {
-  const formatted = Math.abs(amount).toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  return amount < 0 ? `(${formatted})` : formatted;
+function chargeFormatter(locale) {
+  return (amount) => {
+    const formatted = formatLocaleNumber(Math.abs(amount), locale);
+    return amount < 0 ? `(${formatted})` : formatted;
+  };
 }
 
 function makeId(prefix) {
@@ -314,12 +324,21 @@ function uniqueLedgerTitle(tabs, baseTitle, ignoreTabId = null) {
   return title;
 }
 
-function createBlankLedger(tabs) {
+function createBlankLedger(tabs, profile) {
   const groupId = makeId('group');
+  const draft = cloneLedger(defaultLedger);
+  const people = draft.people;
   return {
-    ...cloneLedger(defaultLedger),
+    ...draft,
     title: uniqueLedgerTitle(tabs, 'New ledger'),
     date: new Date().toISOString().slice(0, 10),
+    currency: profile.defaultCurrency,
+    serviceChargeEnabled: profile.defaultServiceChargeEnabled,
+    discountEnabled: profile.defaultDiscountEnabled,
+    settlementStrategy: profile.defaultSettlementStrategy,
+    hubCollectorId: profile.defaultSettlementStrategy === 'hub' ? people[0]?.id || null : null,
+    dateFormat: profile.dateFormat,
+    numberLocale: profile.numberLocale,
     groups: [{ id: groupId, name: 'Expenses', discountFactor: 1, serviceChargePercent: 0 }],
     expenses: [],
     defaultGroupId: groupId,
@@ -328,6 +347,10 @@ function createBlankLedger(tabs) {
 
 function App() {
   const [initialWorkspace] = useState(readWorkspace);
+  const [profile, setProfile] = useState(readProfile);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileButtonRef = useRef(null);
+  const [lastSavedAt, setLastSavedAt] = useState(readLastSavedAt);
   const [history, setHistory] = useState(() => ({
     present: {
       tabs: initialWorkspace.tabs,
@@ -391,8 +414,13 @@ function App() {
   }
 
   function confirmDeleteAllData() {
+    setProfileOpen(false);
     try {
-      localStorage.removeItem('split-ledger-v1');
+      [
+        WORKSPACE_STORAGE_KEY,
+        PROFILE_STORAGE_KEY,
+        LAST_SAVED_STORAGE_KEY,
+      ].forEach((key) => localStorage.removeItem(key));
     } catch (error) {
       console.error('Could not delete local data.', error);
       setDeleteAllDataOpen(false);
@@ -405,6 +433,29 @@ function App() {
       // Show the reset without the success notice if session storage is unavailable.
     }
     window.location.reload();
+  }
+
+  function updateProfile(patch) {
+    setProfile((current) => ({ ...current, ...patch }));
+  }
+
+  function resetProfile() {
+    setProfile({ ...defaultProfile });
+    setNotice('Profile preferences were reset. Ledgers were kept.');
+  }
+
+  function closeProfileDialog() {
+    setProfile((current) => {
+      const normalized = normalizeProfile(current);
+      return JSON.stringify(normalized) === JSON.stringify(current) ? current : normalized;
+    });
+    setProfileOpen(false);
+    requestAnimationFrame(() => profileButtonRef.current?.focus());
+  }
+
+  function requestDeleteAllFromProfile() {
+    setProfileOpen(false);
+    setDeleteAllDataOpen(true);
   }
 
   const closeSplitEditor = useCallback((restoreFocus = false) => {
@@ -577,14 +628,52 @@ function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem('split-ledger-v1', JSON.stringify({ tabs, activeTabId }));
+      localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify({ tabs, activeTabId }));
+      const savedAt = Date.now();
+      try {
+        localStorage.setItem(LAST_SAVED_STORAGE_KEY, String(savedAt));
+      } catch (error) {
+        // The ledgers were saved; only the summary timestamp is unavailable.
+      }
+      setLastSavedAt(savedAt);
     } catch (error) {
       console.error('Could not save the ledgers in this browser.', error);
       setNotice('Changes could not be saved in this browser.');
     }
   }, [tabs, activeTabId]);
 
-  const formatMoney = useMemo(() => moneyFormatter(ledger.currency), [ledger.currency]);
+  useEffect(() => {
+    try {
+      localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(normalizeProfile(profile)));
+      const savedAt = Date.now();
+      try {
+        localStorage.setItem(LAST_SAVED_STORAGE_KEY, String(savedAt));
+      } catch (error) {
+        // The profile was saved; only the summary timestamp is unavailable.
+      }
+      setLastSavedAt(savedAt);
+    } catch (error) {
+      console.error('Could not save profile preferences in this browser.', error);
+      setNotice('Profile preferences could not be saved in this browser.');
+    }
+  }, [profile]);
+
+  const formatMoney = useMemo(
+    () => moneyFormatter(ledger.currency, ledger.numberLocale),
+    [ledger.currency, ledger.numberLocale],
+  );
+  const formatCharge = useMemo(
+    () => chargeFormatter(ledger.numberLocale),
+    [ledger.numberLocale],
+  );
+  const formatLedgerDate = useMemo(
+    () => (value) => formatLedgerDateValue(value, ledger.dateFormat, ledger.numberLocale),
+    [ledger.dateFormat, ledger.numberLocale],
+  );
+  const formatCompactLedgerDate = useMemo(
+    () => (value) => formatCompactLedgerDateValue(value, ledger.dateFormat, ledger.numberLocale),
+    [ledger.dateFormat, ledger.numberLocale],
+  );
   const rows = useMemo(() => ledger.expenses.map((expense) => {
     const group = ledger.groups.find((item) => item.id === expense.groupId);
     const serviceChargeCents = ledger.serviceChargeEnabled === false
@@ -1018,7 +1107,7 @@ function App() {
 
   function addTab() {
     const id = makeId('tab');
-    const newTab = { id, ledger: createBlankLedger(tabs) };
+    const newTab = { id, ledger: createBlankLedger(tabs, profile) };
     setTabs((current) => [...current, newTab], null, {
       tabId: id,
       focusTabId: id,
@@ -1641,6 +1730,24 @@ function App() {
               )}
             </button>
           </div>
+          <button
+            className="profile-button"
+            type="button"
+            ref={profileButtonRef}
+            aria-haspopup="dialog"
+            aria-label={`Profile: ${profile.displayName || 'Local User'}`}
+            title="Profile & preferences"
+            onClick={() => setProfileOpen(true)}
+          >
+            <span
+              className="profile-avatar"
+              style={{ background: profile.avatarColor }}
+              aria-hidden="true"
+            >
+              {profileInitials(profile.displayName)}
+            </span>
+            <span className="profile-button-name">{profile.displayName || 'Local User'}</span>
+          </button>
           <button className="reset-button" type="button" onClick={addExampleTab}>＋ Add example</button>
         </div>
       </header>
@@ -1950,6 +2057,17 @@ function App() {
         <DeleteAllDataDialog
           onCancel={closeDeleteAllDataDialog}
           onConfirm={confirmDeleteAllData}
+        />
+      )}
+      {profileOpen && (
+        <ProfileDialog
+          profile={profile}
+          tabsCount={tabs.length}
+          lastSavedAt={lastSavedAt}
+          onUpdate={updateProfile}
+          onReset={resetProfile}
+          onRequestDeleteAll={requestDeleteAllFromProfile}
+          onClose={closeProfileDialog}
         />
       )}
       {splitExpense && splitRow && (

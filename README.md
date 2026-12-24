@@ -33,6 +33,12 @@ For the first deployment, set the repository's Pages source to **GitHub Actions*
 - Rename tabs inline (titles stay unique, ignoring case), drag tabs to reorder them, and remove a tab after confirmation. At least one tab is always kept.
 - Per-ledger **Serv Charge** and **Discount** toggles. Disabling either asks for confirmation because it hides the related columns and resets all group rates/factors (service charge to 0%, discount factor to 1) and clears per-row service-charge opt-outs; those settings are not restored by re-enabling.
 
+### Profile and local preferences
+
+- Open the local profile from the top bar to set a display name and avatar initials/color. The profile is stored only in this browser; it is not an account and has no email, password, phone, or sync fields.
+- Set defaults for new ledgers: currency, settlement strategy, service-charge and discount toggles, date format, and number/locale formatting. Existing ledgers keep their own settings.
+- The profile dialog shows approximate local storage used, ledger/tab counts, the last saved time, a control to reset profile preferences while keeping ledgers, links to the privacy notice and terms, and the confirmed **Delete all data** action.
+
 ### Groups and expenses
 
 - Add, rename, collapse/expand, drag-reorder, and remove groups. Each group shows its item count and discounted total.
@@ -67,6 +73,6 @@ For the first deployment, set the repository's Pages source to **GitHub Actions*
 
 ## Privacy and data
 
-Ledger data and settings stay in the browser and are stored in `localStorage` (`split-ledger-v1`); nothing is sent to a server. See [PRIVACY.md](PRIVACY.md) and [TERMS.md](TERMS.md) for the notices linked in the app footer.
+Ledger data and settings stay in the browser and are stored in `localStorage` (`split-ledger-v1`); profile preferences use `split-ledger-profile-v1`, and the last local save timestamp uses `split-ledger-last-saved-v1`. Nothing is sent to a server. See [PRIVACY.md](PRIVACY.md) and [TERMS.md](TERMS.md) for the notices linked in the app footer.
 
-The footer also has a **Delete all data** control that clears all local ledgers and settings and resets the app to the example ledger after confirmation; it cannot be undone. Third-party license notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The footer and profile dialog have a **Delete all data** control that clears all local ledgers, profile preferences, and settings and resets the app to the example ledger after confirmation; it cannot be undone. Third-party license notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

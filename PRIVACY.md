@@ -14,15 +14,13 @@ Split Ledger is a browser-based shared expense ledger and bill splitter. This no
 
 ## Information stored in your browser
 
-When you use the app, it saves your ledgers in your browser's `localStorage` under the key `split-ledger-v1`. This may include:
+When you use the app, it saves your data in your browser's `localStorage` under these keys:
 
-- ledger tab names, titles, dates, and active tab;
-- people's names and group names;
-- expense names, amounts, payers, discount and service-charge settings;
-- split selections and ratios;
-- currency, settlement strategy, and other app settings.
+- `split-ledger-v1` may include ledger tab names, titles, dates, active tab, people's names, group names, expense names, amounts, payers, discount and service-charge settings, split selections and ratios, currency, settlement strategy, date/number formatting, and other ledger settings.
+- `split-ledger-profile-v1` may include the local profile display name, avatar color, and new-ledger preference defaults. This local profile is not an account; the app does not request or store an email address, password, or phone number.
+- `split-ledger-last-saved-v1` stores the timestamp of the last local save so the profile can show it.
 
-This information is stored only on your device in the browser profile you use. The app does not send it to us or to any third party. There is no server-side database or account system, and we have no way to access your stored ledgers.
+This information is stored only on your device in the browser profile you use. The app does not send it to us or to any third party. There is no server-side database or account system, and we have no way to access your stored data.
 
 The app does not use cookies, analytics, advertising identifiers, tracking pixels, remote fonts, or third-party scripts. The application code and its bundled dependencies are served as static files from the hosting provider.
 
