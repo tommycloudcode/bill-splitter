@@ -3,6 +3,7 @@ import {
   allocateShares,
   calculateDiscountCents,
   calculateServiceChargeCents,
+  calculateSettlementTransfers,
   duplicateExpenseAfter,
   inferDiscountFactor,
   insertExpenseAtGroupPosition,
@@ -61,6 +62,8 @@ const defaultLedger = {
   currency: 'CNY',
   serviceChargeEnabled: true,
   discountEnabled: true,
+  settlementStrategy: 'greedy',
+  hubCollectorId: null,
 };
 
 const currencyOptions = [
@@ -155,6 +158,13 @@ function normalizeLedger(parsed) {
   const date = typeof parsed.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.date)
     ? parsed.date
     : defaultLedger.date;
+  const settlementStrategy = parsed.settlementStrategy === 'hub' ? 'hub' : 'greedy';
+  const savedCollectorId = parsed.hubCollectorId;
+  const hubCollectorId = parsed.people.some((person) => person.id === savedCollectorId)
+    ? savedCollectorId
+    : settlementStrategy === 'hub'
+      ? parsed.people[0]?.id ?? null
+      : null;
   const normalizedLedger = { ...parsed };
   delete normalizedLedger.defaultDiscount;
   return {
@@ -167,6 +177,8 @@ function normalizeLedger(parsed) {
     expenses,
     serviceChargeEnabled,
     discountEnabled,
+    settlementStrategy,
+    hubCollectorId,
   };
 }
 
@@ -511,15 +523,26 @@ function App() {
     for (const person of ledger.people) {
       summary[person.id].balance = summary[person.id].paid - summary[person.id].share;
     }
+    const settlementStrategy = ledger.settlementStrategy === 'hub' ? 'hub' : 'greedy';
+    const collectorId = ledger.people.some((person) => person.id === ledger.hubCollectorId)
+      ? ledger.hubCollectorId
+      : ledger.people[0]?.id || null;
     return {
       people: summary,
+      settlements: calculateSettlementTransfers(ledger.people.map((person) => ({
+        id: person.id,
+        balance: summary[person.id].balance,
+      })), {
+        strategy: settlementStrategy,
+        collectorId,
+      }),
       total: rows.reduce((sum, row) => sum + row.totalCents, 0),
       charge: rows.reduce((sum, row) => sum + toCents(row.amount), 0),
       serviceCharge: rows.reduce((sum, row) => sum + row.serviceChargeCents, 0),
       discount: rows.reduce((sum, row) => sum + row.discountCents, 0),
       discounted: rows.reduce((sum, row) => sum + row.discountedCents, 0),
     };
-  }, [rows, ledger.people]);
+  }, [rows, ledger.people, ledger.settlementStrategy, ledger.hubCollectorId]);
 
   function updateExpense(id, updater, groupKey = null) {
     const expense = ledger.expenses.find((item) => item.id === id);
@@ -656,6 +679,39 @@ function App() {
     setNotice(feature === 'serviceCharge'
       ? 'Service charge disabled; all group rates were reset to 0%.'
       : 'Discount disabled; all group factors were reset to 1.');
+  }
+
+  function changeSettlementChoice(value) {
+    const isHub = typeof value === 'string' && value.startsWith('hub:');
+    const requestedCollectorId = isHub ? value.slice('hub:'.length) : null;
+    const collectorId = ledger.people.some((person) => person.id === requestedCollectorId)
+      ? requestedCollectorId
+      : ledger.people.some((person) => person.id === ledger.hubCollectorId)
+        ? ledger.hubCollectorId
+        : ledger.people[0]?.id || null;
+    const nextStrategy = isHub ? 'hub' : 'greedy';
+    const currentStrategy = ledger.settlementStrategy === 'hub' ? 'hub' : 'greedy';
+    const currentCollectorId = ledger.people.some((person) => person.id === ledger.hubCollectorId)
+      ? ledger.hubCollectorId
+      : ledger.people[0]?.id || null;
+    if (
+      currentStrategy === nextStrategy
+      && (!isHub || currentCollectorId === collectorId)
+    ) {
+      return;
+    }
+    const collectorName = ledger.people.find((person) => person.id === collectorId)?.name;
+    setLedger(
+      (current) => ({
+        ...current,
+        settlementStrategy: nextStrategy,
+        hubCollectorId: isHub ? collectorId : current.hubCollectorId,
+      }),
+      null,
+      isHub
+        ? `Use hub-and-spoke settlement with ${collectorName || 'the collector'}`
+        : 'Use greedy settlement',
+    );
   }
 
   function togglePersonOnExpense(expense, personId, checked) {
@@ -1131,6 +1187,9 @@ function App() {
     setLedger((current) => ({
       ...current,
       people: remainingPeople,
+      hubCollectorId: current.hubCollectorId === personId
+        ? remainingPeople[0].id
+        : current.hubCollectorId,
       expenses: current.expenses.map((expense) => {
         const ratios = { ...expense.ratios };
         delete ratios[personId];
@@ -1201,6 +1260,15 @@ function App() {
     ledger,
     rows,
     totals,
+    settlements: totals.settlements,
+    settlementChoice: ledger.settlementStrategy === 'hub'
+      ? `hub:${
+        ledger.people.some((person) => person.id === ledger.hubCollectorId)
+          ? ledger.hubCollectorId
+          : ledger.people[0]?.id || ''
+      }`
+      : 'greedy',
+    onChangeSettlementChoice: changeSettlementChoice,
     formatMoney,
     minWidth: expenseTableMinWidth,
     expenseRowProps,

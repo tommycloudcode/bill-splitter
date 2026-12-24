@@ -34,5 +34,7 @@ For the first deployment, set the repository's Pages source to **GitHub Actions*
 - New items split equally among all current people and use the configurable default discount (15% initially); set a discount to zero for no discount.
 - Add, remove, rename, and drag to reorder people. Adding a person does not alter existing splits.
 - Review paid totals, cost shares, and net balances. Positive means a person is owed money; negative means they owe money.
+- Review a suggested **Settle up** plan drawn as layered flat arrows between people in the **Net balance** row, showing the transfers needed to clear everyone’s balance.
+- Choose the settlement strategy from the **Settle up** dropdown in the **Paid by** column of the **Net balance** row: **Greedy** or **Hub: [person]** to route transfers through that collector.
 - Change the display currency. Edits are saved in the current browser on this device.
 - Undo and redo ledger changes with the toolbar or `Ctrl/⌘ Z`, `Ctrl/⌘ Shift Z` (`Ctrl Y` also redoes on Windows/Linux).

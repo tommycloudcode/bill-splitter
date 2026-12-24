@@ -4,6 +4,7 @@ import {
   allocateShares,
   calculateDiscountCents,
   calculateServiceChargeCents,
+  calculateSettlementTransfers,
   createExpenseGroup,
   duplicateExpenseAfter,
   inferDiscountFactor,
@@ -320,4 +321,116 @@ test('allocates negative expense shares evenly', () => {
 
   assert.ok(Object.values(shares).every((share) => Math.abs(share - (-100 / 3)) < 1e-10));
   assert.ok(Math.abs(Object.values(shares).reduce((sum, share) => sum + share, 0) + 100) < 1e-10);
+});
+
+test('suggests transfers from debtors to creditors to clear balances', () => {
+  const transfers = calculateSettlementTransfers([
+    { id: 'avery', balance: -500 },
+    { id: 'jordan', balance: -300 },
+    { id: 'quinn', balance: 800 },
+  ]);
+
+  assert.deepEqual(transfers, [
+    { fromId: 'avery', toId: 'quinn', amountCents: 500 },
+    { fromId: 'jordan', toId: 'quinn', amountCents: 300 },
+  ]);
+});
+
+test('matches largest debts against largest credits and ignores settled people', () => {
+  const transfers = calculateSettlementTransfers([
+    { id: 'avery', balance: -500 },
+    { id: 'jordan', balance: -300 },
+    { id: 'quinn', balance: 450 },
+    { id: 'riley', balance: 350 },
+    { id: 'sam', balance: 0 },
+  ]);
+
+  assert.deepEqual(transfers, [
+    { fromId: 'avery', toId: 'quinn', amountCents: 450 },
+    { fromId: 'avery', toId: 'riley', amountCents: 50 },
+    { fromId: 'jordan', toId: 'riley', amountCents: 300 },
+  ]);
+});
+
+test('returns no transfers when everyone is settled', () => {
+  assert.deepEqual(calculateSettlementTransfers([
+    { id: 'avery', balance: 0 },
+    { id: 'jordan', balance: 0 },
+  ]), []);
+  assert.deepEqual(calculateSettlementTransfers([]), []);
+});
+
+test('reconciles fractional-cent rounding so creditors receive their rounded balance', () => {
+  const transfers = calculateSettlementTransfers([
+    { id: 'avery', balance: -140921.6667 },
+    { id: 'jordan', balance: -29166.6667 },
+    { id: 'quinn', balance: 170088.3333 },
+  ]);
+
+  assert.deepEqual(transfers, [
+    { fromId: 'avery', toId: 'quinn', amountCents: 140921 },
+    { fromId: 'jordan', toId: 'quinn', amountCents: 29167 },
+  ]);
+  assert.equal(
+    transfers.reduce((sum, transfer) => sum + transfer.amountCents, 0),
+    170088,
+  );
+});
+
+test('hub-and-spoke routes debtor payments through a creditor collector', () => {
+  const transfers = calculateSettlementTransfers([
+    { id: 'avery', balance: -500 },
+    { id: 'jordan', balance: -300 },
+    { id: 'quinn', balance: 800 },
+  ], { strategy: 'hub', collectorId: 'quinn' });
+
+  assert.deepEqual(transfers, [
+    { fromId: 'avery', toId: 'quinn', amountCents: 500 },
+    { fromId: 'jordan', toId: 'quinn', amountCents: 300 },
+  ]);
+});
+
+test('hub-and-spoke supports a debtor collector who forwards payments', () => {
+  const transfers = calculateSettlementTransfers([
+    { id: 'avery', balance: -500 },
+    { id: 'jordan', balance: -300 },
+    { id: 'quinn', balance: 800 },
+  ], { strategy: 'hub', collectorId: 'avery' });
+
+  assert.deepEqual(transfers, [
+    { fromId: 'jordan', toId: 'avery', amountCents: 300 },
+    { fromId: 'avery', toId: 'quinn', amountCents: 800 },
+  ]);
+});
+
+test('hub-and-spoke supports a settled collector and multiple creditors', () => {
+  const transfers = calculateSettlementTransfers([
+    { id: 'avery', balance: -500 },
+    { id: 'jordan', balance: -300 },
+    { id: 'quinn', balance: 450 },
+    { id: 'riley', balance: 350 },
+    { id: 'sam', balance: 0 },
+  ], { strategy: 'hub', collectorId: 'sam' });
+
+  assert.deepEqual(transfers, [
+    { fromId: 'avery', toId: 'sam', amountCents: 500 },
+    { fromId: 'jordan', toId: 'sam', amountCents: 300 },
+    { fromId: 'sam', toId: 'quinn', amountCents: 450 },
+    { fromId: 'sam', toId: 'riley', amountCents: 350 },
+  ]);
+});
+
+test('hub-and-spoke falls back to greedy when the collector is missing', () => {
+  const transfers = calculateSettlementTransfers([
+    { id: 'avery', balance: -500 },
+    { id: 'jordan', balance: -300 },
+    { id: 'quinn', balance: 450 },
+    { id: 'riley', balance: 350 },
+  ], { strategy: 'hub', collectorId: 'missing' });
+
+  assert.deepEqual(transfers, [
+    { fromId: 'avery', toId: 'quinn', amountCents: 450 },
+    { fromId: 'avery', toId: 'riley', amountCents: 50 },
+    { fromId: 'jordan', toId: 'riley', amountCents: 300 },
+  ]);
 });

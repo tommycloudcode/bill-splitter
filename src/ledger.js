@@ -49,6 +49,106 @@ export function allocateShares(totalCents, people, ratios) {
   ]));
 }
 
+function normalizeSettlementBalances(balances) {
+  const entries = balances
+    .map(({ id, balance }) => ({ id, cents: Math.round(Number(balance) || 0) }))
+    .filter((entry) => entry.cents !== 0);
+  if (!entries.length) return [];
+
+  // Individual balance rounding can leave a small discrepancy because split
+  // shares are proportional. Absorb it in the largest debtor (or creditor when
+  // nobody owes) so every creditor receives the amount shown as owed to them.
+  const residual = entries.reduce((sum, entry) => sum + entry.cents, 0);
+  if (residual !== 0) {
+    const debtors = entries.filter((entry) => entry.cents < 0);
+    const target = debtors.length
+      ? debtors.reduce((most, entry) => (entry.cents < most.cents ? entry : most))
+      : entries.reduce((largest, entry) => (
+        Math.abs(entry.cents) > Math.abs(largest.cents) ? entry : largest
+      ));
+    target.cents -= residual;
+  }
+  return entries.filter((entry) => entry.cents !== 0);
+}
+
+function compareSettlementEntries(left, right) {
+  return Math.abs(right.cents) - Math.abs(left.cents)
+    || String(left.id).localeCompare(String(right.id));
+}
+
+function calculateGreedyTransfers(entries) {
+  const creditors = entries
+    .filter((entry) => entry.cents > 0)
+    .map((entry) => ({ id: entry.id, cents: entry.cents }))
+    .sort(compareSettlementEntries);
+  const debtors = entries
+    .filter((entry) => entry.cents < 0)
+    .map((entry) => ({ id: entry.id, cents: -entry.cents }))
+    .sort(compareSettlementEntries);
+
+  const transfers = [];
+  let creditorIndex = 0;
+  let debtorIndex = 0;
+  while (creditorIndex < creditors.length && debtorIndex < debtors.length) {
+    const creditor = creditors[creditorIndex];
+    const debtor = debtors[debtorIndex];
+    const amountCents = Math.min(creditor.cents, debtor.cents);
+    if (amountCents > 0) {
+      transfers.push({
+        fromId: debtor.id,
+        toId: creditor.id,
+        amountCents,
+      });
+    }
+    creditor.cents -= amountCents;
+    debtor.cents -= amountCents;
+    if (creditor.cents === 0) creditorIndex += 1;
+    if (debtor.cents === 0) debtorIndex += 1;
+  }
+  return transfers;
+}
+
+function calculateHubTransfers(entries, collectorId) {
+  const transfers = [];
+  const debtors = entries
+    .filter((entry) => entry.cents < 0)
+    .sort(compareSettlementEntries);
+  for (const debtor of debtors) {
+    if (debtor.id === collectorId) continue;
+    transfers.push({
+      fromId: debtor.id,
+      toId: collectorId,
+      amountCents: -debtor.cents,
+    });
+  }
+  const creditors = entries
+    .filter((entry) => entry.cents > 0)
+    .sort(compareSettlementEntries);
+  for (const creditor of creditors) {
+    if (creditor.id === collectorId) continue;
+    transfers.push({
+      fromId: collectorId,
+      toId: creditor.id,
+      amountCents: creditor.cents,
+    });
+  }
+  return transfers;
+}
+
+export function calculateSettlementTransfers(balances, options = {}) {
+  const { strategy = 'greedy', collectorId = null } = options || {};
+  const entries = normalizeSettlementBalances(balances);
+  if (!entries.length) return [];
+  if (
+    strategy === 'hub'
+    && collectorId
+    && balances.some(({ id }) => id === collectorId)
+  ) {
+    return calculateHubTransfers(entries, collectorId);
+  }
+  return calculateGreedyTransfers(entries);
+}
+
 export function duplicateExpenseAfter(expenses, expenseId, duplicateId) {
   const sourceIndex = expenses.findIndex((expense) => expense.id === expenseId);
   if (sourceIndex < 0) return expenses;

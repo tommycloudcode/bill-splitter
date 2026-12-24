@@ -125,7 +125,7 @@ h2, p { margin-top: 0; }
 .button:active { transform: translateY(1px); }
 .button-light { color: #6159c5; background: #f1f0ff; }
 .button-light:hover { background: #e8e6ff; }
-.table-scroll { overflow-x: auto; }
+.table-scroll { position: relative; overflow-x: auto; }
 .expense-table { width: 100%; min-width: 900px; border-collapse: collapse; table-layout: fixed; }
 .expense-table .item-column { width: 180px; }
 .expense-table .charge-column { width: 110px; }
@@ -240,9 +240,23 @@ h2, p { margin-top: 0; }
 .settlement-row td { height: 29px; background: #fafafd; color: #555b6b; font-weight: 600; }
 .settlement-row td:first-child { color: #73798a; font-weight: 700; }
 .net-balance-row td { border-top: 1px solid #e9ebf2; }
+.net-balance-row.has-settle-up-arrows td { height: var(--settle-up-row-height); padding-top: 6px; vertical-align: top; }
+.net-balance-row.has-settle-up-arrows .net-balance-amount { display: block; }
+.net-balance-strategy-cell { padding-top: 5px !important; padding-bottom: 4px !important; vertical-align: top; }
+.settlement-strategy-label { display: block; margin-bottom: 2px; color: #858b9a; font-size: 9px; font-weight: 700; line-height: 1.1; }
+.settlement-select { width: 100%; min-width: 0; height: 22px; display: block; padding: 0 10px 0 4px; border: 1px solid #dcd9f4; border-radius: 5px; color: #4d45b2; background: #fff; font-size: 9.5px; font-weight: 700; line-height: 1.2; cursor: pointer; }
+.settlement-select:hover { border-color: #c5c1ee; background: #fbfaff; }
+.settlement-select:focus-visible { outline: 2px solid #cbc8f4; outline-offset: 1px; }
 .settlement-row .net-balance-positive { color: #23896f; font-weight: 700; }
 .settlement-row .net-balance-negative { color: #c56862; font-weight: 700; }
 .net-balance-description { display: block; color: #858b9a; font-size: 9px; font-weight: 500; line-height: 1.1; }
+.net-balance-settle-hint { display: block; margin-top: 2px; color: #858b9a; font-size: 9px; font-weight: 500; line-height: 1.1; }
+.settle-up-arrows { position: absolute; z-index: 3; overflow: visible; pointer-events: none; }
+.settle-up-arrow-path { fill: none; stroke: #635bca; stroke-width: 1.6; stroke-linecap: round; }
+.settle-up-arrow-label-bg { fill: #fff; stroke: #d8d5f3; stroke-width: 1; }
+.settle-up-arrow-label { fill: #4d45b2; font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 9px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.settle-up-person-badge rect { fill: #fff; stroke: #d5d2f6; stroke-width: 1; }
+.settle-up-person-badge text { fill: #343a4b; font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 10px; font-weight: 700; }
 .page-footer { padding: 18px 2px 0; display: flex; justify-content: space-between; color: #a1a5b1; font-size: 10px; }
 
 .dialog-backdrop { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; overflow-y: auto; padding: 20px; background: #20253766; backdrop-filter: blur(3px); }
