@@ -1,6 +1,6 @@
 # Split Ledger
 
-A small, interactive React + Vite bill splitter modeled on a shared-expense spreadsheet, with a fictional sample ledger.
+A small, local-first React + Vite bill splitter modeled on a shared-expense spreadsheet, with a fictional sample ledger. It runs entirely in the browser: no account, server, or cloud sync.
 
 ## Run locally
 
@@ -23,23 +23,49 @@ Pushing to `main` runs the GitHub Actions workflow, which audits dependencies, r
 
 For the first deployment, set the repository's Pages source to **GitHub Actions** in **Settings → Pages**. The project base path is derived from `GITHUB_REPOSITORY`, so local development and the Pages deployment use the right asset paths.
 
-## Privacy and data
-
-Ledger data stays in the browser and is stored in `localStorage` (`split-ledger-v1`); nothing is sent to a server. See [PRIVACY.md](PRIVACY.md) and [TERMS.md](TERMS.md) for the notices linked in the app footer. The footer also has a **Delete all data** control to clear all local ledgers and settings, and third-party license notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
 ## Features
 
-- Start with an editable example ledger using fictional people and expenses; rename the main ledger title inline.
-- Add items from each group header, or create groups from the ledger heading. New expenses start in the default group, initially **Trip expenses**.
-- Rename, remove, and drag to reorder any group. Removing a populated group asks for confirmation and deletes its items; removing the default group selects a remaining group as the new default, creating a fresh **Ungrouped** group if needed.
-- Reorder expenses with drag and drop, create groups by dropping an item onto another in the default group, and rename group headers.
-- Duplicate an expense row with its payer, discount, and split ratios.
-- Track the payer, charge, per-item discount, and split ratio for every expense.
-- New items split equally among all current people and use the configurable default discount (15% initially); set a discount to zero for no discount.
-- Add, remove, rename, and drag to reorder people. Adding a person does not alter existing splits.
-- Review paid totals, cost shares, and net balances. Positive means a person is owed money; negative means they owe money.
-- Review a suggested **Settle up** plan drawn as layered flat arrows between people in the **Net balance** row, showing the transfers needed to clear everyone’s balance.
+### Ledgers and tabs
+
+- Start with an editable example ledger (**Pine Lake Weekend**) using fictional people and expenses. Rename the ledger title and change its date inline.
+- Change the display currency: **CNY**, **USD**, **HKD**, **EUR**, or **Credits** (shown without a currency symbol).
+- Keep multiple independent ledgers as tabs. Add a blank ledger, add a fresh copy of the example ledger with **Add example**, or duplicate an existing ledger.
+- Rename tabs inline (titles stay unique, ignoring case), drag tabs to reorder them, and remove a tab after confirmation. At least one tab is always kept.
+- Per-ledger **Serv Charge** and **Discount** toggles. Disabling either asks for confirmation because it hides the related columns and resets all group rates/factors (service charge to 0%, discount factor to 1) and clears per-row service-charge opt-outs; those settings are not restored by re-enabling.
+
+### Groups and expenses
+
+- Add, rename, collapse/expand, drag-reorder, and remove groups. Each group shows its item count and discounted total.
+- Removing a group with items asks whether to move them to another group (appended in their original order) or delete them. If it was the default group, another group becomes the default, creating a fresh **Ungrouped** group if needed.
+- Configure a **service charge percentage** per group (non-negative, up to 2 decimal places) and a **discount factor** per group (0–1, up to 4 decimal places; e.g. `0.85` means 15% off).
+- Add expenses with the ＋ controls before any row or at the end of a group. New expenses start blank with charge `0`, the first person as payer, service charge applied, and split ratio `1` for every current person.
+- Each expense row tracks item name, charge, service-charge opt-out, service charge, total, discount, discounted total, payer, and per-person split inclusion and ratios.
+- Reorder expenses by dragging a row before or after another row; dropping onto a row in another group also moves it into that group. Dropping a row on a group heading appends it to that group.
+- Duplicate an expense (keeping its payer, group, service-charge setting, and split ratios) or remove it.
+
+### People and splits
+
+- Add people using the ＋ controls before a person column or after the last one. New people are not added to existing splits.
+- Rename, drag to reorder, and remove people. Removing a person reassigns any expenses they paid, repairs splits that would become empty, and keeps at least one person.
+- Each person has a checkbox and ratio per expense. Unchecking excludes them; a ratio of `1` is one equal share and other positive ratios are weights. At least one person must remain selected for every expense.
+
+### Totals and settlement
+
+- Review per-group subtotals and grand totals for charge, service charge, total, discount, discounted total, and per-person shares.
+- Review **Paid**, **Share of costs**, and **Net balance** rows. Positive means a person gets money back; negative means they owe money; zero means settled.
+- Review a suggested **Settle up** plan drawn as flat arrows between people in the **Net balance** row.
 - Choose the settlement strategy from the **Settle up** dropdown in the **Paid by** column of the **Net balance** row: **Greedy** or **Hub: [person]** to route transfers through that collector.
-- Copy the active ledger at any time: **Copy as image** makes a rendered, read-only PNG of the ledger table (without input controls), and **Copy as text** copies a plain-text summary with items, totals, balances, and settle-up transfers. If image clipboard access is unavailable, the PNG is downloaded instead.
-- Change the display currency. Edits are saved in the current browser on this device.
-- Undo and redo ledger changes with the toolbar or `Ctrl/⌘ Z`, `Ctrl/⌘ Shift Z` (`Ctrl Y` also redoes on Windows/Linux).
+- Settlement suggestions are estimates; verify totals and amounts before sending money. This disclaimer appears in the app, exported images, and exported text.
+
+### Copy, share, and history
+
+- **Copy as image** creates a rendered, read-only PNG of the active ledger table without input controls, including the settlement disclaimer. If clipboard image writing is unavailable, the PNG is downloaded instead.
+- **Copy as text** copies a plain-text summary with the ledger title/date/currency, groups, items, splits, subtotals, grand totals, paid totals, net balances, settle-up transfers, and the settlement disclaimer.
+- Undo and redo ledger and tab changes from the toolbar or with `Ctrl/⌘ Z`, `Ctrl/⌘ Shift Z` (`Ctrl Y` also redoes on Windows/Linux). Toolbar tooltips preview the upcoming operation. History keeps the last 50 steps in memory and is cleared on reload; rapid edits to the same field are grouped into one step.
+- Edits save automatically in the current browser on this device, with visible notices if saving or reading local data fails.
+
+## Privacy and data
+
+Ledger data and settings stay in the browser and are stored in `localStorage` (`split-ledger-v1`); nothing is sent to a server. See [PRIVACY.md](PRIVACY.md) and [TERMS.md](TERMS.md) for the notices linked in the app footer.
+
+The footer also has a **Delete all data** control that clears all local ledgers and settings and resets the app to the example ledger after confirmation; it cannot be undone. Third-party license notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
