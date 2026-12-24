@@ -36,5 +36,6 @@ For the first deployment, set the repository's Pages source to **GitHub Actions*
 - Review paid totals, cost shares, and net balances. Positive means a person is owed money; negative means they owe money.
 - Review a suggested **Settle up** plan drawn as layered flat arrows between people in the **Net balance** row, showing the transfers needed to clear everyone’s balance.
 - Choose the settlement strategy from the **Settle up** dropdown in the **Paid by** column of the **Net balance** row: **Greedy** or **Hub: [person]** to route transfers through that collector.
+- Copy the active ledger at any time: **Copy as image** makes a rendered, read-only PNG of the ledger table (without input controls), and **Copy as text** copies a plain-text summary with items, totals, balances, and settle-up transfers. If image clipboard access is unavailable, the PNG is downloaded instead.
 - Change the display currency. Edits are saved in the current browser on this device.
 - Undo and redo ledger changes with the toolbar or `Ctrl/⌘ Z`, `Ctrl/⌘ Shift Z` (`Ctrl Y` also redoes on Windows/Linux).

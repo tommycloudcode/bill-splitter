@@ -22,7 +22,9 @@ import ExpenseGroup from './components/ExpenseGroup.jsx';
 import ExpenseTableHeader from './components/ExpenseTableHeader.jsx';
 import FeatureDisableDialog from './components/FeatureDisableDialog.jsx';
 import GroupRemovalDialog from './components/GroupRemovalDialog.jsx';
+import LedgerExportView from './components/LedgerExportView.jsx';
 import TabRemovalDialog from './components/TabRemovalDialog.jsx';
+import { buildLedgerTextSummary } from './exportLedger.js';
 
 const HISTORY_LIMIT = 50;
 const HISTORY_GROUP_WINDOW_MS = 750;
@@ -266,6 +268,36 @@ function makeId(prefix) {
   return `${prefix}-${globalThis.crypto?.randomUUID?.() || Date.now().toString(36)}`;
 }
 
+function safeExportFileName(title) {
+  const cleaned = String(title || 'ledger')
+    .trim()
+    .replace(/[\\/:*?"<>|]+/g, '-')
+    .replace(/\s+/g, '-')
+    .slice(0, 80);
+  return cleaned || 'ledger';
+}
+
+async function copyTextToClipboard(text) {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.left = '-9999px';
+  document.body.appendChild(textarea);
+  textarea.select();
+  let copied = false;
+  try {
+    copied = document.execCommand('copy');
+  } finally {
+    textarea.remove();
+  }
+  if (!copied) throw new Error('Clipboard is not available.');
+}
+
 function uniqueLedgerTitle(tabs, baseTitle, ignoreTabId = null) {
   const existing = new Set(tabs
     .filter((tab) => tab.id !== ignoreTabId)
@@ -333,6 +365,8 @@ function App() {
   const draggedGroupRef = useRef(null);
   const [editingAmount, setEditingAmount] = useState(null);
   const [editingRatio, setEditingRatio] = useState(null);
+  const [exportingAction, setExportingAction] = useState(null);
+  const exportViewRef = useRef(null);
   const [notice, setNotice] = useState('');
 
   function setTabs(updater, groupKey = null, action = {}) {
@@ -712,6 +746,70 @@ function App() {
         ? `Use hub-and-spoke settlement with ${collectorName || 'the collector'}`
         : 'Use greedy settlement',
     );
+  }
+
+  async function handleCopyText() {
+    setExportingAction('text');
+    try {
+      const summary = buildLedgerTextSummary({
+        ledger,
+        rows,
+        totals,
+        formatMoney,
+        formatCharge,
+        formatDate: formatLedgerDate,
+      });
+      await copyTextToClipboard(summary);
+      setNotice('Ledger text summary copied to clipboard.');
+    } catch (error) {
+      console.error('Could not copy ledger text summary.', error);
+      setNotice('Could not copy text summary. Check clipboard permissions and try again.');
+    } finally {
+      setExportingAction(null);
+    }
+  }
+
+  async function handleCopyImage() {
+    const exportView = exportViewRef.current;
+    if (!exportView) return;
+    setExportingAction('image');
+    try {
+      const { toBlob } = await import('html-to-image');
+      const blob = await toBlob(exportView, {
+        backgroundColor: '#f6f7fb',
+        pixelRatio: 2,
+      });
+      if (!blob) throw new Error('Image capture returned no data.');
+      let copied = false;
+      if (navigator.clipboard?.write && typeof window.ClipboardItem === 'function') {
+        try {
+          await navigator.clipboard.write([
+            new window.ClipboardItem({ 'image/png': blob }),
+          ]);
+          copied = true;
+        } catch (error) {
+          console.warn('Clipboard image write failed; downloading the image instead.', error);
+        }
+      }
+      if (copied) {
+        setNotice('Ledger image copied to clipboard.');
+      } else {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${safeExportFileName(ledger.title)}.png`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setNotice('Clipboard image copy is unavailable here, so the image was downloaded instead.');
+      }
+    } catch (error) {
+      console.error('Could not copy ledger image.', error);
+      setNotice('Could not create the ledger image. Try again.');
+    } finally {
+      setExportingAction(null);
+    }
   }
 
   function togglePersonOnExpense(expense, personId, checked) {
@@ -1608,6 +1706,26 @@ function App() {
               <button className="button button-light add-group" type="button" onClick={addGroup}>
                 <span aria-hidden="true">＋</span> Add group
               </button>
+              <div className="ledger-copy-actions" role="group" aria-label="Copy ledger">
+                <button
+                  className="button button-light copy-ledger-button"
+                  type="button"
+                  disabled={exportingAction !== null}
+                  title="Copy a rendered read-only image of this ledger"
+                  onClick={handleCopyImage}
+                >
+                  {exportingAction === 'image' ? 'Copying image…' : 'Copy as image'}
+                </button>
+                <button
+                  className="button button-light copy-ledger-button"
+                  type="button"
+                  disabled={exportingAction !== null}
+                  title="Copy a plain-text summary of this ledger"
+                  onClick={handleCopyText}
+                >
+                  {exportingAction === 'text' ? 'Copying text…' : 'Copy as text'}
+                </button>
+              </div>
             </div>
           </div>
           <ExpenseTableHeader
@@ -1634,6 +1752,19 @@ function App() {
           <span>Changes save automatically on this device.</span>
           <span>Made for sharing the math, not the stress.</span>
         </footer>
+      </div>
+
+      <div className="ledger-export-offscreen" aria-hidden="true">
+        <div ref={exportViewRef}>
+          <LedgerExportView
+            ledger={ledger}
+            rows={rows}
+            totals={totals}
+            formatMoney={formatMoney}
+            formatCharge={formatCharge}
+            formatDate={formatLedgerDate}
+          />
+        </div>
       </div>
 
       {dragFeedback && <div className="drag-feedback" role="status">{dragFeedback}</div>}
