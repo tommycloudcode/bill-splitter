@@ -47,6 +47,7 @@ For the first deployment, set the repository's Pages source to **GitHub Actions*
 
 - Add people using the ＋ controls before a person column or after the last one. New people are not added to existing splits.
 - Rename, drag to reorder, and remove people. Removing a person reassigns any expenses they paid, repairs splits that would become empty, and keeps at least one person.
+- People are color-coded with a matching dot in column headers, payer cells, split popovers, settle-up hub controls and badges, and exported images.
 - Each person's share appears in their column per expense, with a badge showing their custom ratio beside shares from a custom (non-equal) ratio split. The row's **Split** button includes everyone and splits equally; its dropdown arrow opens the custom split menu to include or exclude people, edit ratios, **Split equally** among selected people, **Select all**, or use **Only** on a person to make them the sole participant. A ratio of `1` is one equal share and other positive ratios are weights. At least one person must remain selected for every expense.
 
 ### Totals and settlement

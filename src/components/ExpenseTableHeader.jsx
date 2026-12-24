@@ -1,5 +1,6 @@
 import React from 'react';
 import ExpenseColumns from './ExpenseColumns.jsx';
+import PersonDot from './PersonDot.jsx';
 
 export default function ExpenseTableHeader({
   ledger,
@@ -98,6 +99,7 @@ export default function ExpenseTableHeader({
                     >
                       <span className="drag-grip" aria-hidden="true">⠿</span>
                     </button>
+                    <PersonDot color={person.color} />
                     <span className="editable-text-wrap person-name-text-wrap">
                       <input
                         className="person-name-input"

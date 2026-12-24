@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { toCents } from '../ledger.js';
 import ExpenseColumns from './ExpenseColumns.jsx';
 import ExpenseRow from './ExpenseRow.jsx';
+import PersonDot from './PersonDot.jsx';
 
 const EMPTY_TRANSFERS = [];
 const SETTLE_UP_HEADER_HEIGHT = 34;
@@ -63,6 +64,9 @@ export default function ExpenseGroup({
   const transfers = settlements || EMPTY_TRANSFERS;
   const isLastGroup = groupIndex === ledger.groups.length - 1;
   const hasSettleUpArrows = isLastGroup && transfers.length > 0;
+  const selectedHubPerson = settlementChoice?.startsWith('hub:')
+    ? ledger.people.find((person) => person.id === settlementChoice.slice(4))
+    : null;
   const settleUpRowHeight = hasSettleUpArrows
     ? SETTLE_UP_HEADER_HEIGHT
       + transfers.length * SETTLE_UP_LANE_HEIGHT
@@ -515,21 +519,24 @@ export default function ExpenseGroup({
                     <label className="settlement-strategy-label" htmlFor={settlementSelectId}>
                       Settle up
                     </label>
-                    <select
-                      id={settlementSelectId}
-                      className="settlement-select"
-                      aria-label="Settlement strategy"
-                      title="Settlement strategy"
-                      value={settlementChoice}
-                      onChange={(event) => onChangeSettlementChoice?.(event.target.value)}
-                    >
-                      <option value="greedy">Greedy</option>
-                      {ledger.people.map((person) => (
-                        <option key={person.id} value={`hub:${person.id}`}>
-                          Hub: {person.name}
-                        </option>
-                      ))}
-                    </select>
+                    <span className="settlement-select-control">
+                      {selectedHubPerson && <PersonDot color={selectedHubPerson.color} />}
+                      <select
+                        id={settlementSelectId}
+                        className="settlement-select"
+                        aria-label="Settlement strategy"
+                        title={selectedHubPerson ? `Hub: ${selectedHubPerson.name}` : 'Greedy'}
+                        value={settlementChoice}
+                        onChange={(event) => onChangeSettlementChoice?.(event.target.value)}
+                      >
+                        <option value="greedy">Greedy</option>
+                        {ledger.people.map((person) => (
+                          <option key={person.id} value={`hub:${person.id}`}>
+                            Hub: {person.name}
+                          </option>
+                        ))}
+                      </select>
+                    </span>
                   </td>
                   {settlement.map(({ person, balance }) => (
                     <td

@@ -1,5 +1,6 @@
 import React from 'react';
 import { toCents } from '../ledger.js';
+import PersonDot from './PersonDot.jsx';
 import {
   formatDiscountCell,
   formatSplitRatio,
@@ -31,6 +32,12 @@ export default function LedgerExportView({
   const discountEnabled = ledger.discountEnabled !== false;
   const settlements = totals.settlements || [];
   const strategyLabel = settlementStrategyLabel(ledger);
+  const hubCollectorId = ledger.people.some((person) => person.id === ledger.hubCollectorId)
+    ? ledger.hubCollectorId
+    : ledger.people[0]?.id;
+  const hubCollector = ledger.settlementStrategy === 'hub'
+    ? ledger.people.find((person) => person.id === hubCollectorId)
+    : null;
   const settlementSpacerCount = 2
     + (serviceChargeEnabled ? 2 : 0)
     + (discountEnabled ? 2 : 0);
@@ -138,13 +145,19 @@ export default function LedgerExportView({
                   )}
                   <th className="export-payer-heading">Paid by</th>
                   {ledger.people.map((person) => (
-                    <th className="export-person-heading" key={person.id}>{person.name}</th>
+                    <th className="export-person-heading" key={person.id}>
+                      <span className="export-person-label">
+                        <PersonDot color={person.color} />
+                        {person.name}
+                      </span>
+                    </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {groupExpenses.map((expense) => {
                   const row = rowsById.get(expense.id);
+                  const payerPerson = ledger.people.find((person) => person.id === expense.payer);
                   const includedRatios = ledger.people
                     .map((person) => Number(expense.ratios?.[person.id]) || 0)
                     .filter((ratio) => ratio > 0);
@@ -169,7 +182,10 @@ export default function LedgerExportView({
                         </>
                       )}
                       <td className="export-payer-cell">
-                        {ledgerPersonName(ledger, expense.payer)}
+                        <span className="export-payer-value">
+                          {payerPerson && <PersonDot color={payerPerson.color} />}
+                          {ledgerPersonName(ledger, expense.payer)}
+                        </span>
                       </td>
                       {ledger.people.map((person) => {
                         const ratio = Number(expense.ratios?.[person.id]) || 0;
@@ -305,20 +321,33 @@ export default function LedgerExportView({
       <footer className="export-settle-footer">
         <div className="export-settle-heading">
           <h3>Settle up</h3>
-          <span>{strategyLabel}</span>
+          <span className="export-strategy-label">
+            {hubCollector && <PersonDot color={hubCollector.color} />}
+            {strategyLabel}
+          </span>
         </div>
         {settlements.length ? (
           <ul className="export-transfer-list">
-            {settlements.map((transfer, index) => (
-              <li key={`${transfer.fromId}-${transfer.toId}-${index}`}>
-                <span className="export-transfer-route">
-                  {ledgerPersonName(ledger, transfer.fromId)}
-                  <span aria-hidden="true"> → </span>
-                  {ledgerPersonName(ledger, transfer.toId)}
-                </span>
-                <strong>{formatMoney(transfer.amountCents)}</strong>
-              </li>
-            ))}
+            {settlements.map((transfer, index) => {
+              const fromPerson = ledger.people.find((person) => person.id === transfer.fromId);
+              const toPerson = ledger.people.find((person) => person.id === transfer.toId);
+              return (
+                <li key={`${transfer.fromId}-${transfer.toId}-${index}`}>
+                  <span className="export-transfer-route">
+                    <span className="export-transfer-person">
+                      {fromPerson && <PersonDot color={fromPerson.color} />}
+                      {ledgerPersonName(ledger, transfer.fromId)}
+                    </span>
+                    <span aria-hidden="true">→</span>
+                    <span className="export-transfer-person">
+                      {toPerson && <PersonDot color={toPerson.color} />}
+                      {ledgerPersonName(ledger, transfer.toId)}
+                    </span>
+                  </span>
+                  <strong>{formatMoney(transfer.amountCents)}</strong>
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <p className="export-all-settled">All settled — no transfers needed.</p>

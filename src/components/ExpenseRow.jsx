@@ -1,4 +1,5 @@
 import React from 'react';
+import PersonDot from './PersonDot.jsx';
 
 export default function ExpenseRow({
   expense,
@@ -34,6 +35,7 @@ export default function ExpenseRow({
   const isCustomSplit = includedCount > 0
     && includedRatios.some((ratio) => ratio !== includedRatios[0]);
   const expenseName = expense.name?.trim() || 'expense';
+  const payerPerson = people.find((person) => person.id === expense.payer);
   const splitPopoverId = `split-popover-${String(expense.id).replace(/[^a-zA-Z0-9_-]/g, '-')}`;
   return (
     <tr
@@ -133,14 +135,17 @@ export default function ExpenseRow({
       )}
       <td className="payer-cell">
         <label className="sr-only" htmlFor={`payer-${expense.id}`}>Paid by</label>
-        <select
-          id={`payer-${expense.id}`}
-          className="payer-select"
-          value={expense.payer}
-          onChange={(event) => updateExpense(expense.id, (current) => ({ ...current, payer: event.target.value }))}
-        >
-          {people.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
-        </select>
+        <span className="payer-control">
+          {payerPerson && <PersonDot color={payerPerson.color} />}
+          <select
+            id={`payer-${expense.id}`}
+            className="payer-select"
+            value={expense.payer}
+            onChange={(event) => updateExpense(expense.id, (current) => ({ ...current, payer: event.target.value }))}
+          >
+            {people.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+          </select>
+        </span>
       </td>
       {people.map((person) => {
         const ratio = Number(expense.ratios?.[person.id]) || 0;
