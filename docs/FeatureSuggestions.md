@@ -30,6 +30,11 @@ Last reviewed: 2026-12-24. Completed suggestions have been moved to **Implemente
   - The top-bar **History** menu lists undo operations newest-first and redo operations in redo order, with a step count and one-click jump to any history point.
   - Jumping to an earlier entry moves skipped steps into redo (and jumping forward clears skipped future steps), focusing the affected tab.
   - The panel updates while open when using undo shortcuts, closes on Escape or outside click with focus restored, and persists the last 50 steps in IndexedDB so undo/redo survives reloads. Profile and friend edits remain outside ledger history.
+- **Optional manual Google Drive backup**
+  - Configured with a public `VITE_GOOGLE_CLIENT_ID`; no client secret or app backend. Opening the profile loads Google Identity Services when configured, and the user explicitly connects with `openid email profile` plus `drive.file` scope.
+  - **Back up to Google Drive** writes a readable `split-ledger-backup.json` containing ledgers/tabs, profile preferences, and friends; undo history stays local. **Restore from Google Drive** validates the file, previews titles/counts/backup time, then replaces local ledgers/profile/friends and resets undo history only after confirmation.
+  - Supports **Disconnect** (clears memory session and attempts token revocation) and confirmed **Delete Google Drive backup**. Tokens stay only in memory. **Delete all data** clears local data only, not the Drive copy.
+  - Production CSP allows Google sign-in/Drive endpoints, and the Pages workflow optionally receives `VITE_GOOGLE_CLIENT_ID` from a repository variable.
 - **Also added since the original list:** privacy/terms/third-party notices, the **Delete all data** control, production CSP injection, CI dependency audit, and Dependabot updates.
 
 ## Remaining suggestions
@@ -40,9 +45,9 @@ Last reviewed: 2026-12-24. Completed suggestions have been moved to **Implemente
    - Splits now support an equal default plus custom weighted positive ratios. Add explicit mode choices per expense: **Equally**, **By ratio** (current custom behavior), **By percentage**, and **By exact amount**.
    - Percentages must sum to 100%; exact amounts must sum to the discounted total (or normalize them). This is the most common real-world bill-splitting need beyond weights and would fit the existing split popover.
 
-2. **CSV / JSON export + import**
-   - Copy as image/text is implemented, but file-based export/import is not. Export the active ledger as CSV for spreadsheets and the whole workspace as JSON for backup.
-   - Import a previously exported JSON workspace/ledger as new tab(s). Local data is already plain serializable JSON under `split-ledger-v1` plus profile/friends under `split-ledger-profile-v1`, so this also gives users a way to back up and restore their profile and friend list before clearing browser data.
+2. **Local CSV / JSON export + import**
+   - Optional manual **Back up to Google Drive** / **Restore from Google Drive** is implemented for ledgers, profile/friends, and defaults. Local file-based export/import is not: export the active ledger as CSV for spreadsheets and download/import the whole workspace as a local JSON file.
+   - Import a previously exported JSON workspace/ledger as new tab(s) or restore it locally without Google. Local data is already plain serializable JSON under `split-ledger-v1` plus profile/friends under `split-ledger-profile-v1` (undo history separately in IndexedDB `split-ledger-history`); a local export remains useful for offline backup or when Google Drive backup is not configured.
 
 3. **Print-friendly view**
    - **Copy as text** and **Copy as image** already provide sharing options, but there is no print layout. Add a print stylesheet or view with ledger title, date, per-person paid/share/balance, and suggested settlements.
@@ -95,4 +100,4 @@ Last reviewed: 2026-12-24. Completed suggestions have been moved to **Implemente
 
 ## Suggested first slice
 
-With settle-up, sharing, row-level split controls, color-coded people, and local profiles/friends now in place, the highest-value next items are **JSON workspace export/import** (especially to back up ledgers and the friend list), **percentage/exact split modes**, and **recorded repayments** while staying within the app’s current browser-only architecture.
+With settle-up, sharing, row-level split controls, color-coded people, local profiles/friends, and optional Google Drive backup now in place, the highest-value next items are **local CSV/JSON export/import** (offline backup and spreadsheet use), **percentage/exact split modes**, and **recorded repayments** while staying within the app’s current browser-only architecture.

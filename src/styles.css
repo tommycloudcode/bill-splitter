@@ -465,6 +465,35 @@ h2, p { margin-top: 0; }
 .profile-add-friend-button { flex: 0 0 auto; padding: 7px 12px; font-size: 10.5px; }
 .profile-add-friend-button:disabled { cursor: not-allowed; opacity: .5; }
 .profile-friend-error { margin: 6px 0 0; color: #b94d58; font-size: 10px; line-height: 1.35; }
+.google-backup-unconfigured { margin: 0; padding: 9px 11px; border: 1px dashed #dfe1eb; border-radius: 8px; color: #858b9a; background: #fafbfd; font-size: 10px; line-height: 1.4; }
+.google-connect-button { padding: 8px 12px; }
+.google-backup-scope { margin: 8px 0 0; color: #8a90a0; font-size: 9.5px; line-height: 1.45; }
+.google-backup-scope code { padding: 1px 4px; border-radius: 4px; color: #5b54bd; background: #f3f2ff; font-size: 9px; }
+.google-account-row { display: flex; align-items: center; gap: 9px; padding: 8px 9px; border: 1px solid #eceef4; border-radius: 8px; background: #fafbfd; }
+.google-account-badge { display: inline-grid; place-items: center; width: 27px; height: 27px; flex: 0 0 27px; border-radius: 50%; color: #4d45b2; background: #efedff; font-size: 12px; font-weight: 800; }
+.google-account-text { display: flex; flex: 1 1 auto; min-width: 0; flex-direction: column; gap: 1px; }
+.google-account-text strong { overflow: hidden; color: #343a4b; font-size: 11px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.google-account-text span { overflow: hidden; color: #8a90a0; font-size: 9.5px; text-overflow: ellipsis; white-space: nowrap; }
+.google-disconnect-button { flex: 0 0 auto; border: 0; border-radius: 5px; padding: 4px 6px; color: #7d8495; background: transparent; font-size: 9.5px; font-weight: 600; }
+.google-disconnect-button:hover:not(:disabled) { color: #555b6b; background: #eef0f4; }
+.google-disconnect-button:disabled { cursor: not-allowed; opacity: .55; }
+.google-backup-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.google-backup-actions .button, .google-restore-actions .button { padding: 7px 11px; font-size: 10.5px; }
+.google-backup-delete-row { margin-top: 9px; }
+.google-delete-backup-button { border: 0; border-radius: 5px; padding: 3px 1px; color: #b05b65; background: transparent; font-size: 9.5px; font-weight: 600; }
+.google-delete-backup-button:hover:not(:disabled) { color: #9c3f4a; text-decoration: underline; }
+.google-delete-backup-button:disabled { cursor: not-allowed; opacity: .55; }
+.google-delete-confirm { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 9px; border: 1px solid #f3d9dc; border-radius: 8px; color: #8c4d55; background: #fff7f8; font-size: 10px; line-height: 1.4; }
+.google-delete-confirm-actions { display: flex; gap: 6px; margin-left: auto; }
+.google-delete-confirm-actions .button { padding: 5px 9px; font-size: 10px; }
+.google-restore-preview { margin-top: 10px; padding: 11px; border: 1px solid #e2dff5; border-radius: 9px; background: #fafaff; }
+.google-restore-title { display: block; margin-bottom: 5px; color: #343a4b; font-size: 11.5px; }
+.google-restore-preview p { margin: 0 0 4px; color: #6f7587; font-size: 10px; line-height: 1.4; }
+.google-restore-titles { color: #3f4659 !important; font-weight: 700; overflow-wrap: anywhere; }
+.google-restore-summary { color: #4d45b2 !important; font-weight: 700; }
+.google-restore-warning { color: #a45b63 !important; margin-top: 7px !important; }
+.google-restore-actions { display: flex; justify-content: flex-end; gap: 7px; margin-top: 10px; }
+.google-drive-error { margin: 9px 0 0; color: #b94d58; font-size: 10px; line-height: 1.4; }
 .profile-defaults-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
 .profile-field { min-width: 0; }
 .profile-field select { cursor: pointer; }

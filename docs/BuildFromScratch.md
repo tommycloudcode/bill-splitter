@@ -139,7 +139,8 @@ Provide controls to insert an expense before a row, at the end of a group, or as
 - Use the key `split-ledger-v1`.
 - On startup, load saved ledgers and validate/normalize their data. If no saved data exists, show the example ledger.
 - Migrate the earlier single-ledger format into a one-tab workspace. Preserve legacy expense/group data where possible, including inferring group discount factors from old discount amounts.
-- Handle localStorage read/write failures with a visible notice rather than silently pretending data was saved.
+- Handle localStorage/IndexedDB read/write failures with a visible notice rather than silently pretending data was saved.
+- Optional manual Google Drive backup is available when `VITE_GOOGLE_CLIENT_ID` is configured; it is not automatic cloud sync and stores backups only in the user's own Drive.
 
 ## Example starting ledger
 

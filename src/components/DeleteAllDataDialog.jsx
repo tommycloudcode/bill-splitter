@@ -49,7 +49,7 @@ export default function DeleteAllDataDialog({ onCancel, onConfirm }) {
         <p id="delete-all-data-description">
           This removes all Split Ledger ledgers, profile preferences, and settings stored in this
           browser and resets the app to the example ledger. It cannot be undone. Copy or download
-          anything you want to keep first.
+          anything you want to keep first. A Google Drive backup, if any, is not removed.
         </p>
         <div className="feature-disable-actions">
           <button className="button button-light" type="button" ref={cancelRef} onClick={onCancel}>Cancel</button>

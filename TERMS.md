@@ -1,12 +1,12 @@
 # Terms of Use
 
-**Effective date:** December 24, 2026
+**Effective date:** December 25, 2026
 
 These terms apply to Split Ledger, the browser-based shared expense ledger and bill splitter available at [https://tommycloudcode.github.io/bill-splitter/](https://tommycloudcode.github.io/bill-splitter/) and its source repository. By using the app, you agree to these terms. If you do not agree, please do not use the app.
 
 ## 1. The service
 
-Split Ledger is a free, client-side tool for recording shared expenses, calculating shares, and suggesting settlement transfers. The app runs in your browser and stores your ledgers locally. It does not provide user accounts, cloud sync, or server-side storage.
+Split Ledger is a free, client-side tool for recording shared expenses, calculating shares, and suggesting settlement transfers. The app runs in your browser and stores your ledgers locally. It does not provide Split Ledger user accounts, automatic cloud sync, or app-operated server-side storage. It offers an optional manual backup/restore feature that uses Google Sign-In and stores a backup file in your own Google Drive when you choose it.
 
 The app is provided on an "as is" and "as available" basis. We may change, suspend, or discontinue the hosted version or any feature at any time, without notice.
 
@@ -21,7 +21,8 @@ Calculations, shares, net balances, and suggested settle-up transfers are estima
 - You are responsible for the information you enter and for how you use it.
 - You must have the right or permission to enter other people's names and expense details.
 - Do not enter highly sensitive information such as government ID numbers, payment card numbers, bank credentials, health records, or passwords.
-- Your data is stored only in your browser's local storage. There is no sync or server-side backup. Clearing browser data or switching devices may lose your ledgers, so export a copy if you want to keep one.
+- Your data is stored in your browser's local storage (and undo history in local IndexedDB). There is no automatic sync or app-operated server-side backup. Clearing browser data or switching devices may lose your ledgers, so export or back up a copy if you want to keep one.
+- If you choose Google Drive backup, a copy of your ledgers, profile, and friends is stored in your own Google Drive under Google's terms and privacy policy. You are responsible for your Google account, Drive permissions, and deleting that cloud backup separately. **Delete all data** removes local data only.
 - You must comply with all laws and regulations that apply to you.
 
 ## 4. Acceptable use
@@ -39,7 +40,7 @@ The app's source code is licensed under the Apache License 2.0 (see `LICENSE`). 
 
 ## 6. Third-party services
 
-The hosted app is delivered through GitHub Pages. Use of the hosted version may also be subject to GitHub's terms and policies. We do not control and are not responsible for GitHub's services or availability.
+The hosted app is delivered through GitHub Pages. Use of the hosted version may also be subject to GitHub's terms and policies. If you choose Google Drive backup, Google Identity Services and Google Drive APIs are provided by Google and subject to Google's terms and privacy policy; the app does not operate those services. We do not control and are not responsible for GitHub's or Google's services, availability, or data practices.
 
 ## 7. Disclaimers
 
@@ -57,7 +58,7 @@ To the maximum extent permitted by law, you agree to be responsible for claims, 
 
 ## 10. Changes and termination
 
-We may update these terms from time to time. Updated terms will be posted in this file with a new effective date. Your continued use after an update means you accept the updated terms. You may stop using the app at any time and delete your local data using the app's **Delete all data** control or your browser settings.
+We may update these terms from time to time. Updated terms will be posted in this file with a new effective date. Your continued use after an update means you accept the updated terms. You may stop using the app at any time and delete your local data using the app's **Delete all data** control or your browser settings. Any Google Drive backup must be deleted separately through the app's **Delete Google Drive backup** control or your Google Drive.
 
 ## 11. Governing law
 

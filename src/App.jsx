@@ -29,6 +29,17 @@ import LedgerExportView from './components/LedgerExportView.jsx';
 import ProfileDialog from './components/ProfileDialog.jsx';
 import TabRemovalDialog from './components/TabRemovalDialog.jsx';
 import { buildLedgerTextSummary } from './exportLedger.js';
+import { createBackupDocument, parseBackupDocument, summarizeBackup } from './backup.js';
+import {
+  deleteBackupFromDrive,
+  fetchGoogleAccount,
+  isGoogleDriveConfigured,
+  loadGoogleIdentityServices,
+  readBackupFromDrive,
+  requestGoogleAccessToken,
+  revokeGoogleAccessToken,
+  writeBackupToDrive,
+} from './googleDrive.js';
 import { HISTORY_LIMIT, getHistoryEntries, jumpToHistory, restorePersistedHistory } from './history.js';
 import { clearHistoryRecord, loadHistoryRecord, queueHistorySave } from './historyStorage.js';
 import {
@@ -363,6 +374,11 @@ function App() {
   const [profile, setProfile] = useState(readProfile);
   const [profileOpen, setProfileOpen] = useState(false);
   const profileButtonRef = useRef(null);
+  const [googleAccount, setGoogleAccount] = useState(null);
+  const googleTokenRef = useRef(null);
+  const [googleDriveBusy, setGoogleDriveBusy] = useState(null);
+  const [googleDriveError, setGoogleDriveError] = useState('');
+  const [googleRestorePreview, setGoogleRestorePreview] = useState(null);
   const [lastSavedAt, setLastSavedAt] = useState(readLastSavedAt);
   const [history, setHistory] = useState(() => ({
     present: {
@@ -485,12 +501,174 @@ function App() {
       return JSON.stringify(normalized) === JSON.stringify(current) ? current : normalized;
     });
     setProfileOpen(false);
+    setGoogleDriveError('');
+    setGoogleRestorePreview(null);
     requestAnimationFrame(() => profileButtonRef.current?.focus());
   }
 
   function requestDeleteAllFromProfile() {
     setProfileOpen(false);
     setDeleteAllDataOpen(true);
+  }
+
+  function clearGoogleSessionState() {
+    googleTokenRef.current = null;
+    setGoogleAccount(null);
+    setGoogleRestorePreview(null);
+  }
+
+  function requireGoogleAccessToken() {
+    const session = googleTokenRef.current;
+    if (!session || session.expiresAt <= Date.now() + 30000) {
+      clearGoogleSessionState();
+      const error = new Error('Your Google session expired. Connect Google Drive again.');
+      error.code = 'GOOGLE_AUTH';
+      throw error;
+    }
+    return session.accessToken;
+  }
+
+  function handleGoogleDriveActionError(error, fallbackMessage) {
+    console.warn('Google Drive action failed.', error);
+    if (error?.code === 'GOOGLE_AUTH' || error?.code === 'GOOGLE_SCOPE') {
+      clearGoogleSessionState();
+    }
+    setGoogleDriveError(error?.message || fallbackMessage || 'Google Drive request failed.');
+  }
+
+  async function handleGoogleConnect() {
+    setGoogleDriveError('');
+    setGoogleDriveBusy('connecting');
+    try {
+      const token = await requestGoogleAccessToken({ prompt: 'consent' });
+      const account = await fetchGoogleAccount(token.accessToken);
+      googleTokenRef.current = {
+        accessToken: token.accessToken,
+        expiresAt: Date.now() + token.expiresIn * 1000,
+      };
+      setGoogleAccount(account);
+      setGoogleRestorePreview(null);
+      setNotice('Connected to Google Drive for this tab.');
+    } catch (error) {
+      googleTokenRef.current = null;
+      setGoogleAccount(null);
+      handleGoogleDriveActionError(error, 'Could not connect Google Drive.');
+    } finally {
+      setGoogleDriveBusy(null);
+    }
+  }
+
+  function handleGoogleDisconnect() {
+    const token = googleTokenRef.current?.accessToken;
+    clearGoogleSessionState();
+    setGoogleDriveError('');
+    if (token) void revokeGoogleAccessToken(token);
+    setNotice('Disconnected from Google Drive. Local data was not changed.');
+  }
+
+  async function handleGoogleBackup() {
+    setGoogleDriveBusy('backingUp');
+    setGoogleDriveError('');
+    setGoogleRestorePreview(null);
+    try {
+      const accessToken = requireGoogleAccessToken();
+      const backupDocument = createBackupDocument({ tabs, activeTabId, profile });
+      const file = await writeBackupToDrive(accessToken, JSON.stringify(backupDocument, null, 2));
+      setNotice(`Backup saved to Google Drive${file.name ? ` as ${file.name}` : ''}.`);
+    } catch (error) {
+      handleGoogleDriveActionError(error, 'Could not back up to Google Drive.');
+    } finally {
+      setGoogleDriveBusy(null);
+    }
+  }
+
+  function prepareRestoredBackup(payload, file) {
+    let normalizedTabs;
+    try {
+      normalizedTabs = payload.workspace.tabs.map((tab) => ({
+        id: tab.id,
+        ledger: normalizeLedger(tab.ledger),
+      }));
+    } catch (error) {
+      const backupError = new Error('This Drive file is not a valid Split Ledger backup.');
+      backupError.code = 'BACKUP_INVALID';
+      throw backupError;
+    }
+    const activeTabId = normalizedTabs.some((tab) => tab.id === payload.workspace.activeTabId)
+      ? payload.workspace.activeTabId
+      : normalizedTabs[0].id;
+    return {
+      tabs: normalizedTabs,
+      activeTabId,
+      profile: normalizeProfile(payload.profile),
+      summary: summarizeBackup(payload, file),
+    };
+  }
+
+  async function handleGoogleRestorePreview() {
+    setGoogleDriveBusy('restoring');
+    setGoogleDriveError('');
+    setGoogleRestorePreview(null);
+    try {
+      const accessToken = requireGoogleAccessToken();
+      const downloaded = await readBackupFromDrive(accessToken);
+      if (!downloaded) {
+        const missingError = new Error('No Split Ledger backup was found in your Google Drive.');
+        missingError.code = 'BACKUP_MISSING';
+        throw missingError;
+      }
+      const payload = parseBackupDocument(downloaded.text);
+      setGoogleRestorePreview(prepareRestoredBackup(payload, downloaded.file));
+    } catch (error) {
+      handleGoogleDriveActionError(error, 'Could not read the Google Drive backup.');
+    } finally {
+      setGoogleDriveBusy(null);
+    }
+  }
+
+  function handleGoogleRestoreCancel() {
+    setGoogleRestorePreview(null);
+    setGoogleDriveError('');
+  }
+
+  function handleGoogleRestoreConfirm() {
+    const preview = googleRestorePreview;
+    if (!preview) return;
+    lastEditGroup.current = { key: null, timestamp: 0 };
+    setHistory({
+      present: {
+        tabs: preview.tabs,
+        activeTabId: preview.activeTabId,
+        action: { tabId: preview.activeTabId, description: 'Restore Google Drive backup' },
+      },
+      past: [],
+      future: [],
+    });
+    setProfile(preview.profile);
+    setGoogleRestorePreview(null);
+    setGoogleDriveError('');
+    setSplitExpenseId(null);
+    setHistoryPanelOpen(false);
+    setProfileOpen(false);
+    setNotice(`Restored ${preview.summary.ledgerTabs} ${preview.summary.ledgerTabs === 1 ? 'ledger' : 'ledgers'} from Google Drive.`);
+    requestAnimationFrame(() => profileButtonRef.current?.focus());
+  }
+
+  async function handleGoogleDeleteBackup() {
+    setGoogleDriveBusy('deletingBackup');
+    setGoogleDriveError('');
+    try {
+      const accessToken = requireGoogleAccessToken();
+      const deleted = await deleteBackupFromDrive(accessToken);
+      setGoogleRestorePreview(null);
+      setNotice(deleted
+        ? 'Google Drive backup deleted.'
+        : 'No Split Ledger backup was found in your Google Drive.');
+    } catch (error) {
+      handleGoogleDriveActionError(error, 'Could not delete the Google Drive backup.');
+    } finally {
+      setGoogleDriveBusy(null);
+    }
   }
 
   const closeSplitEditor = useCallback((restoreFocus = false) => {
@@ -715,6 +893,13 @@ function App() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (!profileOpen || !isGoogleDriveConfigured()) return;
+    loadGoogleIdentityServices().catch((error) => {
+      console.warn('Could not preload Google sign-in.', error);
+    });
+  }, [profileOpen]);
 
   useEffect(() => {
     if (!historyHydrated || historyPersistenceBlockedRef.current) return;
@@ -1825,7 +2010,10 @@ function App() {
             aria-haspopup="dialog"
             aria-label={`Profile: ${profile.displayName || 'Local User'}`}
             title="Profile & preferences"
-            onClick={() => setProfileOpen(true)}
+            onClick={() => {
+              setGoogleDriveError('');
+              setProfileOpen(true);
+            }}
           >
             <span
               className="profile-avatar"
@@ -2156,6 +2344,18 @@ function App() {
           onReset={resetProfile}
           onRequestDeleteAll={requestDeleteAllFromProfile}
           onClose={closeProfileDialog}
+          googleDriveConfigured={isGoogleDriveConfigured()}
+          googleAccount={googleAccount}
+          googleDriveBusy={googleDriveBusy}
+          googleDriveError={googleDriveError}
+          googleRestorePreview={googleRestorePreview}
+          onGoogleConnect={handleGoogleConnect}
+          onGoogleDisconnect={handleGoogleDisconnect}
+          onGoogleBackup={handleGoogleBackup}
+          onGoogleRestorePreview={handleGoogleRestorePreview}
+          onGoogleRestoreConfirm={handleGoogleRestoreConfirm}
+          onGoogleRestoreCancel={handleGoogleRestoreCancel}
+          onGoogleDeleteBackup={handleGoogleDeleteBackup}
         />
       )}
       {splitExpense && splitRow && (
