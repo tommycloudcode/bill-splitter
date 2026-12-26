@@ -38,6 +38,10 @@ function savedTimeLabel(timestamp, locale) {
   }
 }
 
+function countLabel(count, singular, plural = `${singular}s`) {
+  return `${count} ${count === 1 ? singular : plural}`;
+}
+
 export default function ProfileDialog({
   profile,
   tabsCount,
@@ -46,6 +50,18 @@ export default function ProfileDialog({
   onReset,
   onRequestDeleteAll,
   onClose,
+  googleDriveConfigured = false,
+  googleAccount = null,
+  googleDriveBusy = null,
+  googleDriveError = '',
+  googleRestorePreview = null,
+  onGoogleConnect,
+  onGoogleDisconnect,
+  onGoogleBackup,
+  onGoogleRestorePreview,
+  onGoogleRestoreConfirm,
+  onGoogleRestoreCancel,
+  onGoogleDeleteBackup,
 }) {
   const dialogRef = useRef(null);
   const nameInputRef = useRef(null);
@@ -59,6 +75,7 @@ export default function ProfileDialog({
     () => pickNextFriendColor(friends, profile.avatarColor),
   );
   const [friendError, setFriendError] = useState('');
+  const [confirmingCloudDelete, setConfirmingCloudDelete] = useState(false);
   const [originStorageBytes, setOriginStorageBytes] = useState(null);
   const initials = profileInitials(profile.displayName);
   const dateExample = formatLedgerDateValue('2026-06-20', profile.dateFormat, profile.numberLocale);
@@ -67,10 +84,20 @@ export default function ProfileDialog({
     ? originStorageBytes
     : getLocalStorageBytes();
   const storageLabel = storageBytes == null ? 'Unavailable' : `~${formatStorageBytes(storageBytes)}`;
+  const backupSummary = googleRestorePreview?.summary;
+  const backupTitleList = backupSummary?.titles || [];
+  const backupTitlesLabel = backupTitleList.length > 3
+    ? `${backupTitleList.slice(0, 3).join(' · ')} · +${backupTitleList.length - 3} more`
+    : backupTitleList.join(' · ');
+  const backupTimestamp = backupSummary?.fileModifiedTime || backupSummary?.exportedAt || '';
 
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
+
+  useEffect(() => {
+    if (!googleAccount || googleRestorePreview) setConfirmingCloudDelete(false);
+  }, [googleAccount, googleRestorePreview]);
 
   useEffect(() => {
     let cancelled = false;
@@ -216,7 +243,7 @@ export default function ProfileDialog({
         <span className="dialog-kicker">LOCAL PROFILE</span>
         <h2 id="profile-dialog-title">Profile &amp; preferences</h2>
         <p className="profile-dialog-intro">
-          Personalize this browser copy of Split Ledger. Nothing here creates an account.
+          Personalize this browser copy of Split Ledger. Local profile data stays in this browser; Google Drive backup is optional.
         </p>
 
         <section className="profile-dialog-section" aria-labelledby="profile-identity-title">
@@ -451,6 +478,153 @@ export default function ProfileDialog({
           <p className="profile-preview">
             New ledger preview: <strong>{dateExample}</strong> · <strong>{numberExample}</strong>
           </p>
+        </section>
+
+        <section className="profile-dialog-section" aria-labelledby="profile-google-title">
+          <h3 id="profile-google-title">Google Drive backup</h3>
+          <p className="profile-dialog-section-note">
+            Manually back up ledgers, profile, and friends to your Google Drive. Undo history stays on this device.
+          </p>
+          {!googleDriveConfigured ? (
+            <p className="google-backup-unconfigured">
+              Google Drive backup is not configured for this build.
+            </p>
+          ) : !googleAccount ? (
+            <>
+              <button
+                className="button button-light google-connect-button"
+                type="button"
+                disabled={googleDriveBusy !== null}
+                onClick={onGoogleConnect}
+              >
+                {googleDriveBusy === 'connecting' ? 'Connecting…' : 'Continue with Google'}
+              </button>
+              <p className="google-backup-scope">
+                Requests Google profile info and access only to this app&apos;s backup file
+                (<code>drive.file</code>). Keep the Google Drive permission checked on the consent
+                screen. Tokens are kept in memory for this tab only.
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="google-account-row">
+                <span className="google-account-badge" aria-hidden="true">G</span>
+                <div className="google-account-text">
+                  <strong>{googleAccount.name || googleAccount.email || 'Google account'}</strong>
+                  {googleAccount.name && googleAccount.email && <span>{googleAccount.email}</span>}
+                </div>
+                <button
+                  className="google-disconnect-button"
+                  type="button"
+                  disabled={googleDriveBusy !== null}
+                  onClick={onGoogleDisconnect}
+                >
+                  Disconnect
+                </button>
+              </div>
+              {googleRestorePreview ? (
+                <div className="google-restore-preview" role="region" aria-label="Google Drive backup preview">
+                  <strong className="google-restore-title">Restore this backup?</strong>
+                  {backupTitlesLabel && <p className="google-restore-titles">{backupTitlesLabel}</p>}
+                  <p className="google-restore-summary">
+                    {countLabel(googleRestorePreview.summary.ledgerTabs, 'ledger')}
+                    {' · '}
+                    {countLabel(googleRestorePreview.summary.expenses, 'expense')}
+                    {' · '}
+                    {countLabel(googleRestorePreview.summary.friends, 'friend')}
+                  </p>
+                  <p className="google-restore-meta">
+                    {backupTimestamp
+                      ? `Backed up ${savedTimeLabel(backupTimestamp, profile.numberLocale)}`
+                      : 'Backup date unavailable'}
+                    {' · '}
+                    {googleRestorePreview.summary.fileName}
+                  </p>
+                  <p className="google-restore-warning">
+                    Replacing this device&apos;s ledgers, profile, and friends cannot be undone.
+                    Local undo history will be cleared.
+                  </p>
+                  <div className="google-restore-actions">
+                    <button
+                      className="button button-light"
+                      type="button"
+                      disabled={googleDriveBusy !== null}
+                      onClick={onGoogleRestoreCancel}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      className="button button-danger"
+                      type="button"
+                      disabled={googleDriveBusy !== null}
+                      onClick={onGoogleRestoreConfirm}
+                    >
+                      Replace local data
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="google-backup-actions">
+                    <button
+                      className="button button-light"
+                      type="button"
+                      disabled={googleDriveBusy !== null}
+                      onClick={onGoogleBackup}
+                    >
+                      {googleDriveBusy === 'backingUp' ? 'Backing up…' : 'Back up to Google Drive'}
+                    </button>
+                    <button
+                      className="button button-light"
+                      type="button"
+                      disabled={googleDriveBusy !== null}
+                      onClick={onGoogleRestorePreview}
+                    >
+                      {googleDriveBusy === 'restoring' ? 'Checking…' : 'Restore from Google Drive'}
+                    </button>
+                  </div>
+                  <div className="google-backup-delete-row">
+                    {confirmingCloudDelete ? (
+                      <div className="google-delete-confirm" role="group" aria-label="Confirm deleting Google Drive backup">
+                        <span>Delete the Google Drive backup? Local data stays.</span>
+                        <div className="google-delete-confirm-actions">
+                          <button
+                            className="button button-light"
+                            type="button"
+                            disabled={googleDriveBusy !== null}
+                            onClick={() => setConfirmingCloudDelete(false)}
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            className="button button-danger"
+                            type="button"
+                            disabled={googleDriveBusy !== null}
+                            onClick={() => {
+                              setConfirmingCloudDelete(false);
+                              onGoogleDeleteBackup();
+                            }}
+                          >
+                            {googleDriveBusy === 'deletingBackup' ? 'Deleting…' : 'Delete backup'}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        className="google-delete-backup-button"
+                        type="button"
+                        disabled={googleDriveBusy !== null}
+                        onClick={() => setConfirmingCloudDelete(true)}
+                      >
+                        Delete Google Drive backup
+                      </button>
+                    )}
+                  </div>
+                </>
+              )}
+            </>
+          )}
+          {googleDriveError && <p className="google-drive-error" role="alert">{googleDriveError}</p>}
         </section>
 
         <section className="profile-dialog-section" aria-labelledby="profile-data-title">

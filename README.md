@@ -1,6 +1,6 @@
 # Split Ledger
 
-A small, local-first React + Vite bill splitter modeled on a shared-expense spreadsheet, with a fictional sample ledger. It runs entirely in the browser: no account, server, or cloud sync.
+A small, local-first React + Vite bill splitter modeled on a shared-expense spreadsheet, with a fictional sample ledger. It runs entirely in the browser with no app-operated server or software account; an optional manual Google Drive backup can copy your workspace to your own Drive.
 
 ## Run locally
 
@@ -23,6 +23,24 @@ Pushing to `main` runs the GitHub Actions workflow, which audits dependencies, r
 
 For the first deployment, set the repository's Pages source to **GitHub Actions** in **Settings → Pages**. The project base path is derived from `GITHUB_REPOSITORY`, so local development and the Pages deployment use the right asset paths.
 
+## Configure optional Google Drive backup
+
+Google Drive backup is manual and optional. It needs a public Google OAuth **Web application client ID**; no client secret or app backend is used.
+
+1. In Google Cloud, create/select a project and enable the **Google Drive API**.
+2. Configure the OAuth consent screen, including the `openid`, `email`, `profile`, and `https://www.googleapis.com/auth/drive.file` scopes. While testing, add your Google account as a test user.
+3. Create an OAuth client ID of type **Web application** and add an authorized JavaScript origin for every URL you use (scheme, host, and port must match exactly). Publishing to production requires **HTTPS-only** origins; for example:
+   - `http://localhost:5173` for `npm run dev` while the project is in Testing mode
+   - `http://localhost:4178` for local `npm run preview` while in Testing mode
+   - `https://tommys-mac-mini.tail4a23d2.ts.net:8443` for HTTPS Tailscale Serve local preview (used by `preview-local.sh`; override `HTTPS_PORT` if you use another port)
+   - `https://tommycloudcode.github.io` for the hosted app
+4. For local development, copy `.env.example` to `.env.local` and set `VITE_GOOGLE_CLIENT_ID=<your-client-id>`.
+5. For GitHub Pages, add a repository Actions **variable** named `VITE_GOOGLE_CLIENT_ID` under **Settings → Secrets and variables → Actions → Variables**. The deploy workflow passes it to the build.
+
+If the variable is not set, the app still works locally and the profile dialog shows that Google Drive backup is not configured. Never put a Google client secret or service-account key in `VITE_*` variables.
+
+When connecting, keep the **Google Drive** permission checked on Google's granular consent screen; otherwise the returned token lacks the `drive.file` scope and Drive requests fail with `insufficient authentication scopes`. If a previous grant only included profile/email, remove the app's access at https://myaccount.google.com/permissions and connect again. Ensure `https://www.googleapis.com/auth/drive.file` is listed under Google Auth Platform → **Data Access**.
+
 ## Features
 
 ### Ledgers and tabs
@@ -39,6 +57,13 @@ For the first deployment, set the repository's Pages source to **GitHub Actions*
 - Maintain a local **Friends** list with names and colored dots. New blank ledgers start with you as the first person (using the profile display name and avatar color), followed by all friends in list order. Existing and duplicated ledgers keep their own people; removing or editing a friend only affects future new ledgers.
 - Set defaults for new ledgers: currency, settlement strategy, service-charge and discount toggles, date format, and number/locale formatting. Existing ledgers keep their own settings.
 - The profile dialog shows approximate local storage used, ledger/tab counts, the last saved time, a control to reset profile preferences while keeping ledgers, links to the privacy notice and terms, and the confirmed **Delete all data** action.
+
+### Optional Google Drive backup
+
+- When configured, **Profile → Google Drive backup** offers **Continue with Google**, **Back up to Google Drive**, **Restore from Google Drive**, **Disconnect**, and a confirmed **Delete Google Drive backup** action.
+- Backups are a readable `split-ledger-backup.json` file created by the app in the user's own Google Drive using the narrow `drive.file` scope. The file contains ledgers/tabs, profile preferences, and friends; undo/redo history stays in local IndexedDB.
+- Restore validates the file and shows a preview with ledger titles, counts, and backup time before replacing local ledgers, profile, and friends. Replacing local data clears undo history.
+- Google access tokens are kept only in memory for the current tab and are never written to local storage. No client secret or app backend is used.
 
 ### Groups and expenses
 
@@ -74,6 +99,6 @@ For the first deployment, set the repository's Pages source to **GitHub Actions*
 
 ## Privacy and data
 
-Ledger data and settings stay in the browser and are stored in `localStorage` (`split-ledger-v1`); profile preferences use `split-ledger-profile-v1`, and the last local save timestamp uses `split-ledger-last-saved-v1`. Undo/redo history (up to 50 recent snapshots) is stored in this browser’s IndexedDB database `split-ledger-history`, so it survives reloads. Nothing is sent to a server. See [PRIVACY.md](PRIVACY.md) and [TERMS.md](TERMS.md) for the notices linked in the app footer.
+Ledger data and settings stay in the browser by default and are stored in `localStorage` (`split-ledger-v1`); profile preferences use `split-ledger-profile-v1`, and the last local save timestamp uses `split-ledger-last-saved-v1`. Undo/redo history (up to 50 recent snapshots) is stored in this browser’s IndexedDB database `split-ledger-history`, so it survives reloads. Nothing is sent to the developer’s server. If you choose **Back up to Google Drive**, ledgers, profile, and friends are copied to a `split-ledger-backup.json` file in your own Google Drive through Google’s API. See [PRIVACY.md](PRIVACY.md) and [TERMS.md](TERMS.md) for the notices linked in the app footer.
 
-The footer and profile dialog have a **Delete all data** control that clears all local ledgers, profile preferences, undo/redo history, and settings and resets the app to the example ledger after confirmation; it cannot be undone. Third-party license notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The footer and profile dialog have a **Delete all data** control that clears all local ledgers, profile preferences, undo/redo history, and settings and resets the app to the example ledger after confirmation; it cannot be undone. It does not delete a Google Drive backup; use **Delete Google Drive backup** in the profile dialog or delete the file in Google Drive. Third-party license notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

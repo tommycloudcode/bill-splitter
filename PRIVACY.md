@@ -1,16 +1,16 @@
 # Privacy Notice
 
-**Effective date:** December 24, 2026
+**Effective date:** December 25, 2026
 
 Split Ledger is a browser-based shared expense ledger and bill splitter. This notice explains what happens to information when you use the hosted app at [https://tommycloudcode.github.io/bill-splitter/](https://tommycloudcode.github.io/bill-splitter/) or run it locally.
 
 ## Summary
 
-- Your ledger data stays in your browser.
+- Your ledger data stays in your browser unless you choose the optional Google Drive backup.
 - We do not receive, collect, sell, or share your ledger data.
-- There are no accounts, cookies, analytics, ads, or third-party trackers.
+- There are no Split Ledger accounts, cookies, analytics, ads, or third-party trackers. Optional Google Drive backup uses Google Sign-In and stores a backup in your own Google Drive.
 - The hosting provider, GitHub, may process standard technical request logs.
-- You can export your data at any time and delete all local data from the app.
+- You can export your data at any time, delete local data in the app, and separately delete the Google Drive backup.
 
 ## Information stored in your browser
 
@@ -22,9 +22,23 @@ When you use the app, it saves your data in your browser's `localStorage` under 
 
 It also saves recent undo/redo history in the browser's IndexedDB database `split-ledger-history` (object store `history`). This may include up to 50 earlier snapshots of ledgers, tabs, people, expenses, amounts, payers, split settings, and action descriptions so undo/redo can be restored after reload. Deleting all data or clearing site data removes this history.
 
-This information is stored only on your device in the browser profile you use. The app does not send it to us or to any third party. There is no server-side database or account system, and we have no way to access your stored data.
+Apart from the optional Google Drive backup described below, this information is stored only on your device in the browser profile you use. The app does not send it to us or to any third party, there is no app-operated server-side database or account system, and we have no way to access your stored data.
 
-The app does not use cookies, analytics, advertising identifiers, tracking pixels, remote fonts, or third-party scripts. The application code and its bundled dependencies are served as static files from the hosting provider.
+Other than the optional Google Identity Services script loaded for Google Drive backup when that feature is configured, the app does not use cookies, analytics, advertising identifiers, tracking pixels, remote fonts, or third-party scripts. The application code and its bundled dependencies are served as static files from the hosting provider.
+
+## Optional Google Drive backup
+
+Google Drive backup is off unless you connect it. If the feature is configured and you open the profile dialog, the app loads Google Identity Services from `accounts.google.com`; no ledger data is sent until you choose a Google Drive action.
+
+- When you choose **Continue with Google**, Google asks you to authorize the `openid`, `email`, and `profile` scopes (for your Google account name/email shown in the profile dialog) and the `https://www.googleapis.com/auth/drive.file` scope.
+- `drive.file` lets this app create, read, update, and delete only files that it creates in your Google Drive. The app creates/updates one file named `split-ledger-backup.json` in your Drive.
+- **Back up to Google Drive** sends the contents of your ledgers/tabs, local profile preferences, and friend list to Google and stores them in that backup file in your Google Drive. Undo/redo history is not uploaded.
+- **Restore from Google Drive** downloads that backup file to your browser.
+- Your Google OAuth access token is held only in memory for the current browser tab. It is not written to local storage, and tokens are not saved in the backup file. The developer does not receive your token, Google account details, or backup contents; the app talks directly to Google APIs from your browser.
+- Google processes the sign-in and Drive data under Google's own terms and privacy policy. We do not control Google Drive availability, retention, access controls, or Google account settings.
+- The backup file is not encrypted by Split Ledger. Its contents may be available to anyone with access to your Google account or Drive, subject to Google's security controls.
+
+You can disconnect at any time with **Disconnect**, which clears the in-memory session and attempts to revoke the Google token. You can delete the cloud copy with **Delete Google Drive backup** in the profile dialog or by deleting `split-ledger-backup.json` in Google Drive. Revoking the app in your Google Account settings also removes its access. **Delete all data** clears only this browser's local data and IndexedDB history; it does not delete the Google Drive backup.
 
 ## Clipboard and downloads
 
@@ -46,9 +60,11 @@ You can delete all local app data at any time by:
 - clearing site data or local storage for this site in your browser settings; or
 - using a private/incognito window, which discards storage when you close it.
 
-Because no copy of your ledger data is sent to us, deletion is immediate on your device and there is no server-side copy for us to delete. Clearing data cannot be undone unless you exported a copy first.
+These local deletion actions do not remove an optional Google Drive backup. To delete the cloud copy, use **Delete Google Drive backup** in the profile dialog, delete `split-ledger-backup.json` in Google Drive, or revoke the app's access in your Google Account.
 
-Ledger data does not sync across browsers or devices. To move or keep a copy, use the app's export features (**Copy as image** / **Copy as text**) before clearing data or switching devices.
+Because no copy of your ledger data is sent to us, deletion is immediate on your device and there is no server-side copy held by us. Clearing local data cannot be undone unless you exported a copy or saved a Google Drive backup first.
+
+Ledger data does not sync automatically across browsers or devices. You can move a copy manually using the export features (**Copy as image** / **Copy as text**) or the optional **Back up to Google Drive** / **Restore from Google Drive** actions. Google Drive backup is manual only and does not provide real-time sync or merge conflict resolution.
 
 ## Your rights
 
