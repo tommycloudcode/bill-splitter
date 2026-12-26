@@ -60,6 +60,7 @@ import {
 const HISTORY_GROUP_WINDOW_MS = 750;
 const GROUP_DRAG_TYPE = 'application/x-split-ledger-group';
 const TAB_DRAG_TYPE = 'application/x-split-ledger-tab';
+let idFallbackCounter = 0;
 
 const initialPeople = [
   { id: 'avery', name: 'Avery', color: '#6678db' },
@@ -124,6 +125,24 @@ function normalizeLedger(parsed) {
   if (!Array.isArray(parsed.people) || !Array.isArray(parsed.expenses)) {
     throw new Error('Saved ledger is missing people or expenses.');
   }
+  const usedPersonIds = new Set();
+  const duplicatePeople = [];
+  const people = parsed.people.map((person) => {
+    const source = person && typeof person === 'object' ? person : {};
+    let id = typeof source.id === 'string' && source.id ? source.id : makeId('person');
+    if (usedPersonIds.has(id)) {
+      let suffix = 2;
+      let candidate = `${id}-${suffix}`;
+      while (usedPersonIds.has(candidate)) {
+        suffix += 1;
+        candidate = `${id}-${suffix}`;
+      }
+      duplicatePeople.push({ oldId: id, newId: candidate });
+      id = candidate;
+    }
+    usedPersonIds.add(id);
+    return { ...source, id };
+  });
   let groups = Array.isArray(parsed.groups) ? parsed.groups : defaultLedger.groups;
   let defaultGroupId = typeof parsed.defaultGroupId === 'string'
     && groups.some((group) => group.id === parsed.defaultGroupId)
@@ -142,8 +161,19 @@ function normalizeLedger(parsed) {
   const legacyExpenses = parsed.expenses.map((expense) => {
     const { section, ...rest } = expense;
     const savedGroupId = expense.groupId ?? section ?? defaultGroupId;
+    let ratios = expense.ratios;
+    if (duplicatePeople.length) {
+      const nextRatios = { ...(expense.ratios || {}) };
+      for (const { oldId, newId } of duplicatePeople) {
+        if (Object.prototype.hasOwnProperty.call(nextRatios, oldId)) {
+          nextRatios[newId] = nextRatios[oldId];
+        }
+      }
+      ratios = nextRatios;
+    }
     const normalized = {
       ...rest,
+      ...(ratios ? { ratios } : {}),
       groupId: groupIds.has(savedGroupId) ? savedGroupId : defaultGroupId,
       serviceChargeApplied: !serviceChargeEnabled
         || (expense.serviceChargeApplied !== false && expense.serviceChargeEnabled !== false),
@@ -186,10 +216,10 @@ function normalizeLedger(parsed) {
     : defaultLedger.date;
   const settlementStrategy = parsed.settlementStrategy === 'hub' ? 'hub' : 'greedy';
   const savedCollectorId = parsed.hubCollectorId;
-  const hubCollectorId = parsed.people.some((person) => person.id === savedCollectorId)
+  const hubCollectorId = people.some((person) => person.id === savedCollectorId)
     ? savedCollectorId
     : settlementStrategy === 'hub'
-      ? parsed.people[0]?.id ?? null
+      ? people[0]?.id ?? null
       : null;
   const normalizedLedger = { ...parsed };
   delete normalizedLedger.defaultDiscount;
@@ -204,6 +234,7 @@ function normalizeLedger(parsed) {
     ...normalizedLedger,
     title,
     date,
+    people,
     groups,
     defaultGroupId,
     expenses,
@@ -290,7 +321,22 @@ function chargeFormatter(locale) {
 }
 
 function makeId(prefix) {
-  return `${prefix}-${globalThis.crypto?.randomUUID?.() || Date.now().toString(36)}`;
+  const uuid = globalThis.crypto?.randomUUID?.();
+  if (uuid) return `${prefix}-${uuid}`;
+  let randomPart = '';
+  try {
+    if (globalThis.crypto?.getRandomValues) {
+      const bytes = globalThis.crypto.getRandomValues(new Uint8Array(8));
+      randomPart = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+    }
+  } catch (error) {
+    randomPart = '';
+  }
+  if (!randomPart) {
+    randomPart = `${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`;
+  }
+  idFallbackCounter += 1;
+  return `${prefix}-${Date.now().toString(36)}-${idFallbackCounter.toString(36)}-${randomPart}`;
 }
 
 function safeExportFileName(title) {
