@@ -3,3 +3,5 @@ dist/
 .DS_Store
 .env.local
 .env.*.local
+public/privacy.html
+public/terms.html

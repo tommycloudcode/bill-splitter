@@ -15,6 +15,12 @@ Run the unit tests with:
 npm test
 ```
 
+The hosted legal pages (`public/privacy.html` and `public/terms.html`) are generated from `PRIVACY.md` and `TERMS.md` automatically before `npm run dev` and `npm run build`. To regenerate them manually, run:
+
+```sh
+npm run generate:legal
+```
+
 ## Deploy to GitHub Pages
 
 Live app: [https://tommycloudcode.github.io/bill-splitter/](https://tommycloudcode.github.io/bill-splitter/)

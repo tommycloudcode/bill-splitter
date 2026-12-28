@@ -1,6 +1,6 @@
 # Terms of Use
 
-**Effective date:** December 25, 2026
+**Effective date:** December 28, 2026
 
 These terms apply to Split Ledger, the browser-based shared expense ledger and bill splitter available at [https://tommycloudcode.github.io/bill-splitter/](https://tommycloudcode.github.io/bill-splitter/) and its source repository. By using the app, you agree to these terms. If you do not agree, please do not use the app.
 
@@ -33,6 +33,8 @@ You agree not to:
 - attempt to disrupt, overload, attack, or gain unauthorized access to the app, its hosting, or other users' systems;
 - use the app to distribute malware or to infringe others' rights; or
 - misrepresent the app as providing payment, financial, or professional advice.
+
+Split Ledger is an expense ledger calculator. It does not generate, host, or distribute AI-generated content, including non-consensual intimate imagery.
 
 ## 5. Intellectual property
 

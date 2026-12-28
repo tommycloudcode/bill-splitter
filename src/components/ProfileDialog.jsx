@@ -666,7 +666,7 @@ export default function ProfileDialog({
               Privacy
             </a>
             <a
-              href="https://github.com/tommycloudcode/bill-splitter/blob/main/TERMS.md"
+              href={`${import.meta.env.BASE_URL}terms.html`}
               target="_blank"
               rel="noopener noreferrer"
             >

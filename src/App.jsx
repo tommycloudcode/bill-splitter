@@ -2309,7 +2309,7 @@ function App() {
             Your data stays in this browser and saves automatically on this device.
             <span className="page-footer-links">
               <a href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noopener noreferrer">Privacy</a>
-              <a href="https://github.com/tommycloudcode/bill-splitter/blob/main/TERMS.md" target="_blank" rel="noopener noreferrer">Terms</a>
+              <a href={`${import.meta.env.BASE_URL}terms.html`} target="_blank" rel="noopener noreferrer">Terms</a>
               <button
                 className="page-footer-button"
                 type="button"

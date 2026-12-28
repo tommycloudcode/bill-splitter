@@ -4,7 +4,10 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "generate:legal": "node scripts/generate-legal-pages.mjs",
+    "predev": "npm run generate:legal",
     "dev": "vite",
+    "prebuild": "npm run generate:legal",
     "build": "vite build",
     "test": "node --test",
     "preview": "vite preview"
