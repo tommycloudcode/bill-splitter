@@ -1,6 +1,6 @@
 # Privacy Notice
 
-**Effective date:** December 25, 2026
+**Effective date:** December 28, 2026
 
 Split Ledger is a browser-based shared expense ledger and bill splitter. This notice explains what happens to information when you use the hosted app at [https://tommycloudcode.github.io/bill-splitter/](https://tommycloudcode.github.io/bill-splitter/) or run it locally.
 
@@ -37,6 +37,7 @@ Google Drive backup is off unless you connect it. If the feature is configured a
 - Your Google OAuth access token is held only in memory for the current browser tab. It is not written to local storage, and tokens are not saved in the backup file. The developer does not receive your token, Google account details, or backup contents; the app talks directly to Google APIs from your browser.
 - Google processes the sign-in and Drive data under Google's own terms and privacy policy. We do not control Google Drive availability, retention, access controls, or Google account settings.
 - The backup file is not encrypted by Split Ledger. Its contents may be available to anyone with access to your Google account or Drive, subject to Google's security controls.
+- **Limited Use disclosure:** Split Ledger's use and transfer to any other app of information received from Google APIs will adhere to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements. We do not sell Google user data, use it for advertising, use it for unrelated purposes, or allow humans to read it except as necessary for security, legal compliance, or with your explicit consent.
 
 You can disconnect at any time with **Disconnect**, which clears the in-memory session and attempts to revoke the Google token. You can delete the cloud copy with **Delete Google Drive backup** in the profile dialog or by deleting `split-ledger-backup.json` in Google Drive. Revoking the app in your Google Account settings also removes its access. **Delete all data** clears only this browser's local data and IndexedDB history; it does not delete the Google Drive backup.
 

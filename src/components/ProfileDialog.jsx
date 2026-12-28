@@ -659,7 +659,7 @@ export default function ProfileDialog({
           <p className="profile-reset-note">Resetting preferences keeps your ledgers and friends intact.</p>
           <div className="profile-data-links">
             <a
-              href="https://github.com/tommycloudcode/bill-splitter/blob/main/PRIVACY.md"
+              href={`${import.meta.env.BASE_URL}privacy.html`}
               target="_blank"
               rel="noopener noreferrer"
             >
