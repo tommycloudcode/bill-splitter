@@ -24,7 +24,34 @@ It also saves recent undo/redo history in the browser's IndexedDB database `spli
 
 Apart from the optional Google Drive backup described below, this information is stored only on your device in the browser profile you use. The app does not send it to us or to any third party, there is no app-operated server-side database or account system, and we have no way to access your stored data.
 
+## Cookies, analytics, and tracking
+
 Other than the optional Google Identity Services script loaded for Google Drive backup when that feature is configured, the app does not use cookies, analytics, advertising identifiers, tracking pixels, remote fonts, or third-party scripts. The application code and its bundled dependencies are served as static files from the hosting provider.
+
+## How we use information
+
+Information entered into Split Ledger is used solely to provide the app's features:
+
+- displaying ledgers and expense rows;
+- calculating service charges, discounts, shares, net balances, and suggested settlement transfers;
+- storing local profile, friend-list, and new-ledger preferences;
+- providing undo/redo history in the browser;
+- creating image or text summaries when you choose Copy as image / Copy as text; and
+- creating, restoring, or deleting an optional backup when you explicitly choose a Google Drive action.
+
+We do not use your information for advertising, profiling, sale, or automated decision-making, and we do not use your information or Google user data to train or improve generalized AI or machine-learning models.
+
+## Sharing and sale of data
+
+- We do not sell, rent, trade, or share your ledger data.
+- We do not share data with advertisers, data brokers, or analytics providers.
+- Data is sent to Google only when you choose the optional Google Drive backup actions and connect your Google account.
+- Exports are placed on your clipboard/downloads only when you choose them.
+- We may disclose information if required by applicable law or to protect rights, safety, and security, to the extent we hold any such information (we do not hold server-side copies of your ledgers).
+
+## Security and retention
+
+Ledger data remains in your browser until you delete it, clear site data, or (for history) it is overwritten as part of normal history limits. Local browser storage is not encrypted by Split Ledger; anyone with access to your device or browser profile may be able to view it. Take appropriate care on shared devices and keep backups of anything important. We cannot guarantee absolute security of any storage system, and the app is provided on an "as is" basis as described in our Terms of Use.
 
 ## Optional Google Drive backup
 
