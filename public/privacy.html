@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f6f7fb" />
+    <meta name="description" content="Privacy Policy for Split Ledger, a browser-based shared expense ledger and bill splitter." />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <title>Privacy Policy — Split Ledger</title>
+    <style>
+      :root { color-scheme: light; --ink: #242a3a; --muted: #646b7c; --line: #e6e8ef; --purple: #635bca; --bg: #f6f7fb; }
+      * { box-sizing: border-box; }
+      body { margin: 0; color: var(--ink); background: var(--bg); font: 15px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+      a { color: var(--purple); }
+      .page { max-width: 860px; margin: 0 auto; padding: 30px 20px 54px; }
+      header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+      .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 800; font-size: 18px; letter-spacing: -.4px; }
+      .brand-mark { width: 27px; height: 27px; display: inline-flex; align-items: center; justify-content: center; gap: 3px; border-radius: 9px; background: #efedff; }
+      .brand-mark span { width: 5px; border-radius: 5px; background: #7068d4; }
+      .brand-mark span:first-child { height: 10px; margin-top: 5px; }
+      .brand-mark span:last-child { height: 15px; margin-top: -3px; }
+      .brand-light { color: #858a9a; font-weight: 500; }
+      .back-link { font-size: 13px; font-weight: 700; text-decoration: none; padding: 7px 11px; border-radius: 7px; background: #efedff; }
+      main { background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 4px 18px #252a3a07; padding: 32px; }
+      h1 { margin: 0 0 6px; font-size: 30px; line-height: 1.2; letter-spacing: -.6px; }
+      h2 { margin: 28px 0 10px; font-size: 18px; line-height: 1.3; }
+      h3 { margin: 18px 0 6px; font-size: 15px; }
+      p, li { color: #3e4557; }
+      .updated { margin: 0 0 20px; color: var(--muted); font-size: 13px; }
+      .summary { padding: 16px 18px; border: 1px solid #dedbf6; border-radius: 10px; background: #faf9ff; }
+      .summary h2 { margin-top: 0; }
+      .summary ul { margin: 0; padding-left: 20px; }
+      .note { padding: 12px 14px; border-left: 3px solid var(--purple); background: #faf9ff; border-radius: 0 8px 8px 0; }
+      table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 13px; }
+      th, td { text-align: left; vertical-align: top; padding: 9px 10px; border: 1px solid var(--line); }
+      th { background: #fafbfd; color: #555b6b; }
+      code { font-size: 13px; padding: 1px 4px; border-radius: 4px; background: #f3f2ff; color: #4d45b2; overflow-wrap: anywhere; }
+      footer { margin-top: 20px; color: var(--muted); font-size: 12px; display: flex; gap: 14px; flex-wrap: wrap; }
+      @media (max-width: 620px) { main { padding: 22px 18px; } h1 { font-size: 25px; } table { display: block; overflow-x: auto; } }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header>
+        <a class="brand" href="./" aria-label="Split Ledger home">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span></span>
+          <span>split<span class="brand-light">ledger</span></span>
+        </a>
+        <a class="back-link" href="./">Open Split Ledger</a>
+      </header>
+
+      <main>
+        <h1>Privacy Policy</h1>
+        <p class="updated">For Split Ledger · Effective date: December 28, 2026 · Last updated: December 28, 2026</p>
+
+        <div class="summary">
+          <h2>Summary</h2>
+          <ul>
+            <li>Split Ledger is a free, browser-based shared expense ledger and bill splitter. It works locally on your device and does not require a Split Ledger account or login.</li>
+            <li>Your ledgers, people, expenses, splits, profile, friends, preferences, and undo history are stored in your browser on this device.</li>
+            <li>We do not operate a server that receives your ledger data. We do not sell, rent, or share your data for advertising.</li>
+            <li>Google Drive backup is optional. If you connect it, Split Ledger uses Google Sign-In and accesses only the app-created backup file in your own Google Drive.</li>
+            <li>You can disconnect Google, delete the cloud backup, delete local data, or clear site data at any time.</li>
+            <li>We do not use cookies, analytics, advertising identifiers, tracking pixels, or remote fonts.</li>
+          </ul>
+        </div>
+
+        <h2>1. Scope and controller</h2>
+        <p>This Privacy Policy explains how Split Ledger ("Split Ledger", "the app", "we", "us") handles information when you use the hosted app at <a href="https://tommycloudcode.github.io/bill-splitter/">https://tommycloudcode.github.io/bill-splitter/</a> or run it locally or from another copy of its source code. The app is an open-source, client-side application. We do not maintain a backend database of user accounts or ledgers.</p>
+
+        <h2>2. Information stored in your browser</h2>
+        <p>Split Ledger automatically saves your working data in your browser's local storage so your work remains available when you reload or reopen the app on the same browser and device.</p>
+        <table>
+          <thead>
+            <tr><th>Storage</th><th>Key / database</th><th>Typical content</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>localStorage</code></td><td><code>split-ledger-v1</code></td><td>Ledger tab names, titles, dates, active tab, people's names/colors, group names, expense names, amounts, payers, service-charge and discount settings, split selections/ratios, currency, settlement strategy, date/number formatting, and other ledger settings.</td></tr>
+            <tr><td><code>localStorage</code></td><td><code>split-ledger-profile-v1</code></td><td>Optional local display name, avatar color, saved friend names/colors, and defaults for new ledgers. This local profile is not a Split Ledger account.</td></tr>
+            <tr><td><code>localStorage</code></td><td><code>split-ledger-last-saved-v1</code></td><td>Timestamp of the last local save shown in the profile dialog.</td></tr>
+            <tr><td>IndexedDB</td><td><code>split-ledger-history</code></td><td>Up to 50 recent undo/redo snapshots of ledgers, tabs, people, expenses, amounts, payers, split settings, and action descriptions so undo/redo can be restored after reload.</td></tr>
+          </tbody>
+        </table>
+        <p>This browser data is stored only on your device in the browser profile you use. It is not transmitted to us. The app does not request or store an email address, phone number, password, or payment card information for local use, and there is no Split Ledger account system.</p>
+
+        <h2>3. How we use information</h2>
+        <p>Information entered into Split Ledger is used solely to provide the app's features:</p>
+        <ul>
+          <li>displaying ledgers and expense rows;</li>
+          <li>calculating service charges, discounts, shares, net balances, and suggested settlement transfers;</li>
+          <li>storing local profile, friend-list, and new-ledger preferences;</li>
+          <li>providing undo/redo history in the browser;</li>
+          <li>creating image or text summaries when you choose Copy as image / Copy as text; and</li>
+          <li>creating, restoring, or deleting an optional backup when you explicitly choose a Google Drive action.</li>
+        </ul>
+        <p>We do not use your information for advertising, profiling, sale, or automated decision-making, and we do not use Google user data to train or improve generalized AI or machine-learning models.</p>
+
+        <h2>4. Optional Google Drive backup and Google user data</h2>
+        <p>Split Ledger includes an optional manual backup feature. It is off unless you choose <strong>Continue with Google</strong> in the profile dialog. If the feature is configured in the copy of the app you use, opening the profile dialog loads Google Identity Services from <code>accounts.google.com</code>; no ledger data is sent to Google until you connect and choose a Drive action.</p>
+        <h3>Google OAuth scopes and data accessed</h3>
+        <ul>
+          <li><code>openid</code>, <code>email</code>, and <code>profile</code> — used to show the signed-in Google account name and email in the profile dialog.</li>
+          <li><code>https://www.googleapis.com/auth/drive.file</code> — used to create, list, read, update, and delete only files this app creates in your Google Drive. Split Ledger creates and uses a file named <code>split-ledger-backup.json</code>.</li>
+        </ul>
+        <p>Split Ledger does not request access to all files in Google Drive. It does not access Gmail, Google Contacts, Calendar, Photos, or other Google services.</p>
+        <h3>Google user data we handle and how it is used</h3>
+        <ul>
+          <li><strong>Google account profile data:</strong> your Google name and email address are requested when you connect and are displayed only in the profile dialog for the current tab. They are not written to local storage or sent to us.</li>
+          <li><strong>Backup file contents:</strong> when you choose <strong>Back up to Google Drive</strong>, the app creates or updates <code>split-ledger-backup.json</code> in your Google Drive with your ledgers/tabs, local profile preferences, and friend list. Undo/redo history is not uploaded.</li>
+          <li><strong>Restore:</strong> when you choose <strong>Restore from Google Drive</strong>, the app downloads that backup file, validates it, and shows a preview before replacing local data only after you confirm.</li>
+          <li><strong>OAuth access token:</strong> your Google access token is kept only in memory for the current browser tab. It is not stored in local storage or IndexedDB, not included in the backup file, and not sent to us.</li>
+        </ul>
+        <h3>No developer backend; Google's role</h3>
+        <p>The app talks directly from your browser to Google APIs. We do not receive a copy of your Google account details, OAuth token, or Drive backup contents on any developer-operated server. Google processes the sign-in and Google Drive data under <a href="https://policies.google.com/privacy">Google's Privacy Policy</a> and Google's terms. We do not control Google Drive availability, retention, access controls, or Google account settings. The backup file is not encrypted by Split Ledger; anyone with access to your Google account or Drive under Google's controls may be able to view it.</p>
+        <h3>Limited Use disclosure</h3>
+        <p class="note">Split Ledger's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+        <p>We do not sell Google user data, use or transfer it for advertising, use or transfer it for purposes unrelated to the user-facing backup/restore feature, or allow humans to read it unless necessary for security, legal compliance, or with your explicit consent. We do not transfer Google user data to third parties except as necessary to provide the feature through Google APIs, to comply with law, or as part of a merger/acquisition with appropriate protections.</p>
+        <h3>Retention and deletion of Google data</h3>
+        <ul>
+          <li>The backup file remains in your Google Drive until you delete it.</li>
+          <li>Use <strong>Delete Google Drive backup</strong> in the profile dialog to delete the app-created file, or delete <code>split-ledger-backup.json</code> in Google Drive.</li>
+          <li>Use <strong>Disconnect</strong> to clear the in-memory session and attempt to revoke the Google token; you can also revoke access in your Google Account permissions page.</li>
+          <li>Deleting local data in Split Ledger does not delete the Google Drive backup; delete that copy separately.</li>
+        </ul>
+
+        <h2>5. Clipboard, image, and text exports</h2>
+        <p><strong>Copy as image</strong>, <strong>Copy as text</strong>, and PNG download are actions you initiate. They place ledger content — which may include people's names and amounts — on your operating-system clipboard or in your downloads folder. Operating-system clipboard features such as Universal Clipboard, clipboard history, cloud clipboard sync, or third-party clipboard managers may copy that content to other devices or apps outside our control. Be mindful when using a shared device or sharing exported files.</p>
+
+        <h2>6. Hosting provider and technical logs</h2>
+        <p>The app is hosted on GitHub Pages. When you visit the hosted site, GitHub may process standard technical information such as your IP address, browser user agent, requested URL, and timestamps for security, reliability, and abuse-prevention purposes. This processing is governed by <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's General Privacy Statement</a> and GitHub's terms. We do not receive or store those hosting logs. If you run the app locally or self-host it, your local or hosting environment's own logs and policies apply.</p>
+
+        <h2>7. Sharing and sale of data</h2>
+        <ul>
+          <li>We do not sell, rent, trade, or share your ledger data.</li>
+          <li>We do not share data with advertisers, data brokers, or analytics providers.</li>
+          <li>Data is sent to Google only when you choose the optional Google Drive backup actions and connect your Google account.</li>
+          <li>Exports are placed on your clipboard/downloads only when you choose them.</li>
+          <li>We may disclose information if required by applicable law or to protect rights, safety, and security, to the extent we hold any such information (we do not hold server-side copies of your ledgers).</li>
+        </ul>
+
+        <h2>8. Cookies, analytics, and tracking</h2>
+        <p>Split Ledger does not use cookies, analytics, advertising identifiers, tracking pixels, or remote fonts. Apart from the optional Google Identity Services script loaded for Google Drive backup when that feature is configured, the app does not load third-party scripts. The app is served as static files from the hosting provider.</p>
+
+        <h2>9. Security and retention</h2>
+        <p>Ledger data remains in your browser until you delete it, clear site data, or (for history) it is overwritten as part of normal history limits. Local browser storage is not encrypted by Split Ledger; anyone with access to your device or browser profile may be able to view it. Take appropriate care on shared devices and keep backups of anything important. We cannot guarantee absolute security of any storage system, and the app is provided on an "as is" basis as described in our Terms of Use.</p>
+
+        <h2>10. Your choices and deletion</h2>
+        <p>You can delete local app data at any time by:</p>
+        <ul>
+          <li>using <strong>Delete all data</strong> in the profile dialog or footer, which clears local storage, IndexedDB history, and resets the app to the example ledger;</li>
+          <li>clearing site data or local storage for this site in your browser settings; or</li>
+          <li>using a private/incognito window, which discards storage when closed.</li>
+        </ul>
+        <p>To delete a Google Drive backup, use <strong>Delete Google Drive backup</strong> in the profile dialog, delete <code>split-ledger-backup.json</code> in Google Drive, or revoke the app's access in your Google Account. Local deletion does not remove the cloud backup.</p>
+        <p>Because we do not hold a server-side copy of your data, we cannot delete or provide a copy of your local ledger on your behalf; you can access, export, and delete it directly through the app and your browser. Ledger data does not sync automatically across browsers or devices. You can move a copy manually using the export features or the optional Google Drive backup/restore actions.</p>
+
+        <h2>11. Your rights</h2>
+        <p>Depending on where you live (for example, under the GDPR, UK GDPR, Hong Kong PDPO, or California privacy law), you may have rights regarding personal data, such as access, correction, deletion, restriction, portability, or objection. Because we do not maintain server-side personal data, you can exercise access, portability, and deletion directly using the app's export and delete controls and your Google Account settings. You may contact us using the details below with any questions.</p>
+
+        <h2>12. Children's privacy</h2>
+        <p>The app is not directed to children under 13 (or the applicable age of digital consent in your jurisdiction). We do not knowingly collect personal information from children. The app has no Split Ledger accounts and does not collect personal information on a developer server.</p>
+
+        <h2>13. Changes to this policy</h2>
+        <p>We may update this Privacy Policy from time to time. Changes will be reflected in this file or page with a new effective/last-updated date. Material changes will be posted in the repository before they take effect for future use.</p>
+
+        <h2>14. Contact</h2>
+        <p>Questions or concerns about this Privacy Policy can be raised at <a href="https://github.com/tommycloudcode/bill-splitter/issues">https://github.com/tommycloudcode/bill-splitter/issues</a>. Do not include sensitive personal or financial information in public issues.</p>
+      </main>
+
+      <footer>
+        <a href="./">Split Ledger home</a>
+        <a href="https://github.com/tommycloudcode/bill-splitter/blob/main/TERMS.md">Terms of Use</a>
+        <a href="https://github.com/tommycloudcode/bill-splitter/issues">Contact</a>
+      </footer>
+    </div>
+  </body>
+</html>
