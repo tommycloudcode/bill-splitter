@@ -34,8 +34,11 @@ test('escapes HTML and rejects unsafe markdown link targets', () => {
 test('source legal documents include the required policy content', async () => {
   const privacy = convertMarkdownToHtml(await readFile(new URL('../PRIVACY.md', import.meta.url), 'utf8'));
   const terms = convertMarkdownToHtml(await readFile(new URL('../TERMS.md', import.meta.url), 'utf8'));
-  assert.match(privacy, /<h1>Privacy Notice<\/h1>/);
+  assert.match(privacy, /<h1>Privacy Policy<\/h1>/);
   assert.match(privacy, /How we use information/);
+  assert.match(privacy, /What Google user data we access/);
+  assert.match(privacy, /How we share, transfer, or disclose Google user data/);
+  assert.match(privacy, /How we protect Google user data/);
   assert.match(privacy, /Limited Use requirements/);
   assert.match(privacy, /split-ledger-history/);
   assert.match(privacy, /Deleting your data and your choices/);
