@@ -2,7 +2,7 @@
 
 **Effective date:** December 28, 2026
 
-These terms apply to Split Ledger, the browser-based shared expense ledger and bill splitter available at [https://tommycloudcode.github.io/bill-splitter/](https://tommycloudcode.github.io/bill-splitter/) and its source repository. By using the app, you agree to these terms. If you do not agree, please do not use the app.
+These terms apply to Split Ledger, the browser-based shared expense ledger and bill splitter available at [https://split.chloetang.com/](https://split.chloetang.com/) and its source repository. By using the app, you agree to these terms. If you do not agree, please do not use the app.
 
 ## 1. The service
 

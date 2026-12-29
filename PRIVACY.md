@@ -2,7 +2,7 @@
 
 **Effective date:** December 29, 2026
 
-Split Ledger is a browser-based shared expense ledger and bill splitter. This Privacy Policy explains how the Split Ledger application and website at [https://tommycloudcode.github.io/bill-splitter/](https://tommycloudcode.github.io/bill-splitter/) (and copies run locally or self-hosted) access, collect, use, store, share, retain, protect, and delete information, including Google user data. The policy applies to the Split Ledger application and is maintained by the Split Ledger project at [https://github.com/tommycloudcode/bill-splitter](https://github.com/tommycloudcode/bill-splitter).
+Split Ledger is a browser-based shared expense ledger and bill splitter. This Privacy Policy explains how the Split Ledger application and website at [https://split.chloetang.com/](https://split.chloetang.com/) (and copies run locally, self-hosted, or at legacy GitHub Pages URLs) access, collect, use, store, share, retain, protect, and delete information, including Google user data. The policy applies to the Split Ledger application and is maintained by the Split Ledger project at [https://github.com/tommycloudcode/bill-splitter](https://github.com/tommycloudcode/bill-splitter).
 
 ## Summary
 

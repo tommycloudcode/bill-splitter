@@ -1,7 +1,5 @@
 import { defineConfig } from 'vite';
 
-const repositoryName = process.env.GITHUB_REPOSITORY?.split('/')[1];
-
 const contentSecurityPolicy = [
   "default-src 'self'",
   "script-src 'self' https://accounts.google.com",
@@ -16,7 +14,8 @@ const contentSecurityPolicy = [
 ].join('; ');
 
 export default defineConfig({
-  base: repositoryName ? `/${repositoryName}/` : '/',
+  // Relative assets work at both the custom-domain root and /bill-splitter/.
+  base: './',
   plugins: [
     {
       name: 'inject-content-security-policy',

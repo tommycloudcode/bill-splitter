@@ -23,11 +23,13 @@ npm run generate:legal
 
 ## Deploy to GitHub Pages
 
-Live app: [https://tommycloudcode.github.io/bill-splitter/](https://tommycloudcode.github.io/bill-splitter/)
+Live app: [https://split.chloetang.com/](https://split.chloetang.com/)
+
+The app uses relative asset paths and keeps a `public/CNAME` file with `split.chloetang.com`, so it works at the custom-domain root as well as the legacy GitHub Pages project path (`https://tommycloudcode.github.io/bill-splitter/`) if the custom domain/CNAME is removed.
 
 Pushing to `main` runs the GitHub Actions workflow, which audits dependencies, runs the unit tests, builds the site, and deploys it to Pages. You can also trigger the workflow manually from the Actions tab.
 
-For the first deployment, set the repository's Pages source to **GitHub Actions** in **Settings → Pages**. The project base path is derived from `GITHUB_REPOSITORY`, so local development and the Pages deployment use the right asset paths.
+For the first deployment, set the repository's Pages source to **GitHub Actions** in **Settings → Pages**. The build uses relative asset paths, so it works at either a custom-domain root or the `/bill-splitter/` project path; `public/CNAME` selects the custom domain.
 
 ## Configure optional Google Drive backup
 
@@ -39,7 +41,8 @@ Google Drive backup is manual and optional. It needs a public Google OAuth **Web
    - `http://localhost:5173` for `npm run dev` while the project is in Testing mode
    - `http://localhost:4178` for local `npm run preview` while in Testing mode
    - `https://your-machine.your-tailnet.ts.net:8443` for HTTPS Tailscale Serve local preview (used by `preview-local.sh`; override `HTTPS_PORT` if you use another port)
-   - `https://tommycloudcode.github.io` for the hosted app
+   - `https://split.chloetang.com` for the custom-domain production site
+   - `https://tommycloudcode.github.io` for the legacy GitHub Pages URL (optional if you keep both production URLs)
 4. For local development, copy `.env.example` to `.env.local` and set `VITE_GOOGLE_CLIENT_ID=<your-client-id>`.
 5. For GitHub Pages, add a repository Actions **variable** named `VITE_GOOGLE_CLIENT_ID` under **Settings → Secrets and variables → Actions → Variables**. The deploy workflow passes it to the build.
 
