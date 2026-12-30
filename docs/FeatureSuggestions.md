@@ -2,7 +2,7 @@
 
 Ideas based on `README.md`, `docs/Story.md`, `docs/BuildFromScratch.md`, and the current implementation in `src/`. They fit the existing local-first, spreadsheet-style app.
 
-Last reviewed: 2026-12-30. Completed suggestions have been moved to **Implemented**, and the remaining list is renumbered.
+Last reviewed: 2026-12-31. Completed suggestions have been moved to **Implemented**, and the remaining list is renumbered.
 
 ## Implemented
 
@@ -21,6 +21,10 @@ Last reviewed: 2026-12-30. Completed suggestions have been moved to **Implemente
   - Split edits are undoable, with Escape/outside-click dismissal and focus return to the trigger.
 - **Color-coded people**
   - People carry a color used consistently for dots in column headers, **Paid by** cells, split popover rows, settle-up hub controls and badges, and exported images.
+- **Formula inspector and net balance breakdown**
+  - Hovering or focusing any computed number highlights its contributing cells and shows a floating formula card with `+`, `×`, `÷`, and `=` operators, values, and source labels.
+  - Clicking pins the formula card with detailed contributor lists; clicking a **Net balance** lists all expenses paid and every split share for that person, with section totals and the `Paid − Share of costs = Net balance` equation.
+  - Built with a generic trace model (`src/formula.js`) and inspector (`src/components/FormulaInspector.jsx`) shared across row, subtotal, grand total, paid, and net balance values, with unit tests in `test/formula.test.js`.
 - **Local profile, friends, and new-ledger defaults**
   - A top-bar profile dialog manages a local-only display name (default `Local User`) and avatar initials/color. It has no Split Ledger account, email, password, phone, or cloud sync fields.
   - Profile **Friends** stores reusable names and colors. New blank ledgers start with the profile user first, followed by all friends in list order; existing, duplicated, and example ledgers keep their own people. Profile and friend edits stay outside ledger undo history.
@@ -90,19 +94,15 @@ Last reviewed: 2026-12-30. Completed suggestions have been moved to **Implemente
     - Undo/redo shortcuts already work. `DeleteAllDataDialog` and `ProfileDialog` trap focus and handle Escape; the history panel handles Escape and outside-click with focus return, and the split popover also supports Escape/outside-click with focus return.
     - Remaining: shortcuts for adding an expense/person/group and switching tabs, focus trap/restore and Escape handling for the Add person, Feature disable, Group removal, and Tab removal dialogs, and `aria-live` announcements for total/balance changes.
 
-12. **Net balance breakdown drilldown**
-    - Color-coded person dots are now implemented consistently across the ledger and exports.
-    - Let a user click a net balance to see exactly which expenses and splits contribute to it. This makes the “who owes what” result easier to trust and explain.
-
-13. **Ledger templates and duplicate group**
+12. **Ledger templates and duplicate group**
     - Add “duplicate group” and a small library of reusable templates (e.g. “Trip”, “Household”, “Dinner”) for quick setup of new tabs.
     - Since `duplicateTab` and `cloneLedger` already exist, duplicating a group is a natural extension.
 
-14. **Google Drive backup overwrite hardening**
+13. **Google Drive backup overwrite hardening**
     - Existing backups now require confirmation before replacement. Further hardening: compare normalized cloud/local content fingerprints and no-op when identical; store last-backed-up `fileId`/version/modifiedTime/fingerprint locally so the confirmation can be skipped only when the cloud file is unchanged since this browser last backed up; use Drive revision/ETag preconditions to catch concurrent uploads from another device.
     - Optional extras: download the existing cloud backup from the replace dialog, offer **Restore cloud backup** alongside **Replace**, or save an overwrite as a separate timestamped backup file instead of replacing.
 
-15. **Friend-aware add-person flow**
+14. **Friend-aware add-person flow**
     - Profile friends currently seed new blank ledgers only. When adding a person inside an existing ledger, offer a picker of saved friends, plus a **Save to my friends** option for newly entered names.
     - Optional follow-ups: reorder friends from the profile, and archive friends you no longer split with without deleting them from old ledgers.
 

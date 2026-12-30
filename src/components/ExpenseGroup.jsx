@@ -1,8 +1,20 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  buildSumTrace,
+  createFormulaTrace,
+  formulaOperator,
+  formulaResult,
+  formulaTerm,
+} from '../formula.js';
 import { toCents } from '../ledger.js';
 import ExpenseColumns from './ExpenseColumns.jsx';
 import ExpenseRow from './ExpenseRow.jsx';
+import { FormulaTarget } from './FormulaInspector.jsx';
 import PersonDot from './PersonDot.jsx';
+
+function plainNumber(value) {
+  return String(Number(Number(value).toFixed(4)));
+}
 
 const EMPTY_TRANSFERS = [];
 const SETTLE_UP_HEADER_HEIGHT = 34;
@@ -226,6 +238,273 @@ export default function ExpenseGroup({
       balance: Math.sign(rawBalance) * Math.round(Math.abs(rawBalance)),
     };
   });
+
+  const groupName = group.name?.trim() || 'Untitled group';
+  const groupNameById = new Map(
+    ledger.groups.map((item) => [item.id, item.name?.trim() || 'Untitled group']),
+  );
+  const rowName = (row) => row.name?.trim() || 'Untitled item';
+  const rowGroupName = (row) => groupNameById.get(row.groupId) || 'Untitled group';
+  const rowRatioTotal = (row) => ledger.people.reduce(
+    (sum, person) => sum + (Number(row.ratios?.[person.id]) || 0),
+    0,
+  );
+  const buildMoneyTerms = (sourceRows, valueKey, cellPrefix, detailMeta) => sourceRows.map((row) => (
+    formulaTerm(
+      rowName(row),
+      formatMoney(valueKey(row)),
+      `${cellPrefix}:${row.id}`,
+      { detailLabel: rowName(row), detailMeta: detailMeta(row) },
+    )
+  ));
+
+  const groupTotalTrace = buildSumTrace({
+    id: `groupTotal:${groupId}`,
+    title: `${groupName} · Group total`,
+    resultLabel: 'Group total',
+    resultValue: formatMoney(groupTotal),
+    terms: buildMoneyTerms(groupRows, (row) => row.discountedCents, 'discounted', () => 'Discounted'),
+    detailsHeading: `Items in ${groupName}`,
+    emptyText: 'This group has no discounted items.',
+  });
+  const subtotalChargeTrace = buildSumTrace({
+    id: `subtotalCharge:${groupId}`,
+    title: `${groupName} · Subtotal charge`,
+    resultLabel: 'Subtotal charge',
+    resultValue: formatMoney(groupCharge),
+    terms: buildMoneyTerms(expenses, (row) => toCents(row.amount), 'charge', () => 'Charge'),
+    detailsHeading: `Charges in ${groupName}`,
+    emptyText: 'This group has no items.',
+  });
+  const subtotalServiceTrace = buildSumTrace({
+    id: `subtotalService:${groupId}`,
+    title: `${groupName} · Subtotal service charge`,
+    resultLabel: 'Subtotal service charge',
+    resultValue: formatMoney(groupServiceCharge),
+    terms: buildMoneyTerms(groupRows, (row) => row.serviceChargeCents, 'serviceCharge', () => 'Service charge'),
+    detailsHeading: `Service charges in ${groupName}`,
+    emptyText: 'This group has no service charges.',
+  });
+  const subtotalTotalTrace = buildSumTrace({
+    id: `subtotalTotal:${groupId}`,
+    title: `${groupName} · Subtotal before discount`,
+    resultLabel: 'Subtotal total',
+    resultValue: formatMoney(groupSubtotal),
+    terms: buildMoneyTerms(groupRows, (row) => row.totalCents, 'total', () => 'Total before discount'),
+    detailsHeading: `Totals in ${groupName}`,
+    emptyText: 'This group has no totals.',
+  });
+  const subtotalDiscountTrace = buildSumTrace({
+    id: `subtotalDiscount:${groupId}`,
+    title: `${groupName} · Subtotal discount`,
+    resultLabel: 'Subtotal discount',
+    resultValue: formatMoney(groupDiscount),
+    terms: buildMoneyTerms(groupRows, (row) => row.discountCents, 'discount', () => 'Discount'),
+    detailsHeading: `Discounts in ${groupName}`,
+    emptyText: 'This group has no discounts.',
+  });
+  const subtotalDiscountedTrace = buildSumTrace({
+    id: `subtotalDiscounted:${groupId}`,
+    title: `${groupName} · Subtotal discounted`,
+    resultLabel: 'Subtotal discounted',
+    resultValue: formatMoney(groupTotal),
+    terms: buildMoneyTerms(groupRows, (row) => row.discountedCents, 'discounted', () => 'Discounted'),
+    detailsHeading: `Discounted items in ${groupName}`,
+    emptyText: 'This group has no discounted items.',
+  });
+  const subtotalShareTraces = new Map(ledger.people.map((person) => {
+    const personShare = groupRows.reduce(
+      (sum, row) => sum + (row.shares?.[person.id] || 0),
+      0,
+    );
+    const terms = groupRows
+      .filter((row) => (Number(row.ratios?.[person.id]) || 0) > 0)
+      .map((row) => formulaTerm(
+        rowName(row),
+        formatMoney(row.shares?.[person.id] || 0),
+        `share:${row.id}:${person.id}`,
+        {
+          detailLabel: rowName(row),
+          detailMeta: `ratio ${plainNumber(Number(row.ratios?.[person.id]) || 0)}`,
+          dotColor: person.color,
+        },
+      ));
+    return [person.id, buildSumTrace({
+      id: `subtotalShare:${groupId}:${person.id}`,
+      title: `${groupName} · ${person.name}'s subtotal share`,
+      resultLabel: `${person.name}'s share`,
+      resultValue: formatMoney(personShare),
+      terms,
+      detailsHeading: `${person.name}'s shares in ${groupName}`,
+      emptyText: `${person.name} has no shares in this group.`,
+    })];
+  }));
+
+  let grandTraces = null;
+  if (isLastGroup) {
+    const allMoneyTerms = (valueKey, cellPrefix, meta) => buildMoneyTerms(
+      rows,
+      valueKey,
+      cellPrefix,
+      (row) => meta(row),
+    );
+    const grandChargeTrace = buildSumTrace({
+      id: 'grandCharge',
+      title: 'Grand Total · Charge',
+      resultLabel: 'Grand Total charge',
+      resultValue: formatMoney(totals.charge),
+      terms: allMoneyTerms((row) => toCents(row.amount), 'charge', rowGroupName),
+      detailsHeading: 'All item charges',
+      emptyText: 'There are no item charges.',
+    });
+    const grandServiceTrace = buildSumTrace({
+      id: 'grandService',
+      title: 'Grand Total · Service charge',
+      resultLabel: 'Grand Total service charge',
+      resultValue: formatMoney(totals.serviceCharge),
+      terms: allMoneyTerms((row) => row.serviceChargeCents, 'serviceCharge', rowGroupName),
+      detailsHeading: 'All service charges',
+      emptyText: 'There are no service charges.',
+    });
+    const grandTotalTrace = buildSumTrace({
+      id: 'grandTotal',
+      title: 'Grand Total · Before discount',
+      resultLabel: 'Grand Total before discount',
+      resultValue: formatMoney(totals.total),
+      terms: allMoneyTerms((row) => row.totalCents, 'total', rowGroupName),
+      detailsHeading: 'All item totals',
+      emptyText: 'There are no item totals.',
+    });
+    const grandDiscountTrace = buildSumTrace({
+      id: 'grandDiscount',
+      title: 'Grand Total · Discount',
+      resultLabel: 'Grand Total discount',
+      resultValue: formatMoney(totals.discount),
+      terms: allMoneyTerms((row) => row.discountCents, 'discount', rowGroupName),
+      detailsHeading: 'All discounts',
+      emptyText: 'There are no discounts.',
+    });
+    const grandDiscountedTrace = buildSumTrace({
+      id: 'grandDiscounted',
+      title: 'Grand Total · Discounted',
+      resultLabel: 'Grand Total discounted',
+      resultValue: formatMoney(totals.discounted),
+      terms: allMoneyTerms((row) => row.discountedCents, 'discounted', rowGroupName),
+      detailsHeading: 'All discounted items',
+      emptyText: 'There are no discounted items.',
+    });
+    const grandShareTraces = new Map(ledger.people.map((person) => {
+      const terms = rows
+        .filter((row) => (Number(row.ratios?.[person.id]) || 0) > 0)
+        .map((row) => formulaTerm(
+          rowName(row),
+          formatMoney(row.shares?.[person.id] || 0),
+          `share:${row.id}:${person.id}`,
+          {
+            detailLabel: rowName(row),
+            detailMeta: rowGroupName(row),
+            dotColor: person.color,
+          },
+        ));
+      return [person.id, buildSumTrace({
+        id: `grandShare:${person.id}`,
+        title: `${person.name} · Share of costs`,
+        resultLabel: 'Share of costs',
+        resultValue: formatMoney(totals.people[person.id]?.share || 0),
+        terms,
+        detailsHeading: `${person.name}'s shares across all groups`,
+        emptyText: `${person.name} has no split shares.`,
+      })];
+    }));
+    const paidTraces = new Map();
+    const netTraces = new Map();
+    for (const { person, balance } of settlement) {
+      const personTotals = totals.people[person.id] || {};
+      const paidCents = personTotals.paid || 0;
+      const shareCents = personTotals.share || 0;
+      const rawBalance = personTotals.balance || 0;
+      const paidTerms = rows
+        .filter((row) => row.payer === person.id)
+        .map((row) => formulaTerm(
+          rowName(row),
+          formatMoney(row.discountedCents),
+          `discounted:${row.id}`,
+          { detailLabel: rowName(row), detailMeta: rowGroupName(row) },
+        ));
+      paidTraces.set(person.id, buildSumTrace({
+        id: `paid:${person.id}`,
+        title: `${person.name} · Paid`,
+        resultLabel: 'Paid',
+        resultValue: formatMoney(paidCents),
+        terms: paidTerms,
+        detailsHeading: `Expenses paid by ${person.name}`,
+        emptyText: `No expenses are paid by ${person.name}.`,
+      }));
+
+      const paidRows = rows
+        .filter((row) => row.payer === person.id)
+        .map((row) => ({
+          label: rowName(row),
+          meta: rowGroupName(row),
+          value: formatMoney(row.discountedCents),
+        }));
+      const shareRows = rows
+        .filter((row) => (Number(row.ratios?.[person.id]) || 0) > 0)
+        .map((row) => {
+          const ratio = Number(row.ratios?.[person.id]) || 0;
+          return {
+            label: rowName(row),
+            meta: `${formatMoney(row.discountedCents)} × ${plainNumber(ratio)} ÷ ${plainNumber(rowRatioTotal(row))}`,
+            value: formatMoney(row.shares?.[person.id] || 0),
+            color: person.color,
+          };
+        });
+      const netDisplay = balance > 0 ? `+${formatMoney(balance)}` : formatMoney(balance);
+      netTraces.set(person.id, createFormulaTrace({
+        id: `net:${person.id}`,
+        title: `${person.name} · Net balance breakdown`,
+        resultLabel: 'Net balance',
+        resultValue: netDisplay,
+        expression: [
+          formulaTerm('Paid', formatMoney(paidCents), [`paid:${person.id}`]),
+          formulaOperator('−'),
+          formulaTerm('Share of costs', formatMoney(shareCents), [`grandShare:${person.id}`]),
+          formulaOperator('='),
+          formulaResult('Net balance', netDisplay),
+        ],
+        sourceIds: [`paid:${person.id}`, `grandShare:${person.id}`],
+        note: Math.abs(rawBalance - balance) > 1e-6
+          ? 'Displayed balance is rounded to the nearest cent.'
+          : '',
+        details: [
+          {
+            heading: `Paid by ${person.name}`,
+            emptyText: `No expenses are paid by ${person.name}.`,
+            rows: paidRows,
+            totalLabel: 'Total paid',
+            totalValue: formatMoney(paidCents),
+          },
+          {
+            heading: `${person.name}'s share of costs`,
+            emptyText: `No expenses include ${person.name}.`,
+            rows: shareRows,
+            totalLabel: 'Share of costs',
+            totalValue: formatMoney(shareCents),
+          },
+        ],
+      }));
+    }
+    grandTraces = {
+      charge: grandChargeTrace,
+      service: grandServiceTrace,
+      total: grandTotalTrace,
+      discount: grandDiscountTrace,
+      discounted: grandDiscountedTrace,
+      shares: grandShareTraces,
+      paid: paidTraces,
+      net: netTraces,
+    };
+  }
   const dropKey = `group:${groupId}`;
   const isExpenseGroupTarget = draggedExpense
     && dropTarget?.type === 'group'
@@ -254,6 +533,7 @@ export default function ExpenseGroup({
       <ExpenseRow
         key={expense.id}
         expense={expense}
+        group={group}
         row={rows.find((item) => item.id === expense.id)}
         serviceChargeEnabled={serviceChargeEnabled}
         discountEnabled={discountEnabled}
@@ -346,7 +626,10 @@ export default function ExpenseGroup({
               <span className="editable-pencil" aria-hidden="true">✎</span>
             </span>
             {serviceChargeEnabled && (
-              <label className="group-service-charge-setting">
+              <label
+                className="group-service-charge-setting"
+                data-formula-cell={`groupService:${groupId}`}
+              >
                 <span>Service charge %</span>
                 <span className="editable-text-wrap group-service-charge-wrap">
                   <input
@@ -369,7 +652,10 @@ export default function ExpenseGroup({
               </label>
             )}
             {discountEnabled && (
-              <label className="group-discount-setting">
+              <label
+                className="group-discount-setting"
+                data-formula-cell={`groupDiscount:${groupId}`}
+              >
                 <span>Discount factor</span>
                 <span className="editable-text-wrap group-discount-factor-wrap">
                   <input
@@ -402,7 +688,9 @@ export default function ExpenseGroup({
             >
               ×
             </button>
-            <span className="group-total">{formatMoney(groupTotal)}</span>
+            <FormulaTarget className="group-total" trace={groupTotalTrace}>
+              {formatMoney(groupTotal)}
+            </FormulaTarget>
           </div>
         </div>
       </div>
@@ -440,23 +728,52 @@ export default function ExpenseGroup({
             ) : null}
             <tr className="subtotal-row">
               <td>Subtotal</td>
-              <td>{formatMoney(groupCharge)}</td>
+              <td data-formula-cell={`subtotalCharge:${groupId}`}>
+                <FormulaTarget trace={subtotalChargeTrace}>
+                  {formatMoney(groupCharge)}
+                </FormulaTarget>
+              </td>
               {serviceChargeEnabled && (
                 <>
-                  <td>{groupServiceCharge === 0 ? '—' : formatMoney(groupServiceCharge)}</td>
-                  <td>{groupSubtotal === 0 ? '—' : formatMoney(groupSubtotal)}</td>
+                  <td data-formula-cell={`subtotalService:${groupId}`}>
+                    <FormulaTarget trace={subtotalServiceTrace}>
+                      {groupServiceCharge === 0 ? '—' : formatMoney(groupServiceCharge)}
+                    </FormulaTarget>
+                  </td>
+                  <td data-formula-cell={`subtotalTotal:${groupId}`}>
+                    <FormulaTarget trace={subtotalTotalTrace}>
+                      {groupSubtotal === 0 ? '—' : formatMoney(groupSubtotal)}
+                    </FormulaTarget>
+                  </td>
                 </>
               )}
               {discountEnabled && (
                 <>
-                  <td className="discount-total">{groupDiscount === 0 ? '—' : formatMoney(groupDiscount)}</td>
-                  <td>{groupTotal === 0 ? '—' : formatMoney(groupTotal)}</td>
+                  <td className="discount-total" data-formula-cell={`subtotalDiscount:${groupId}`}>
+                    <FormulaTarget trace={subtotalDiscountTrace}>
+                      {groupDiscount === 0 ? '—' : formatMoney(groupDiscount)}
+                    </FormulaTarget>
+                  </td>
+                  <td data-formula-cell={`subtotalDiscounted:${groupId}`}>
+                    <FormulaTarget trace={subtotalDiscountedTrace}>
+                      {groupTotal === 0 ? '—' : formatMoney(groupTotal)}
+                    </FormulaTarget>
+                  </td>
                 </>
               )}
               <td className="payer-cell" />
               {ledger.people.map((person) => {
                 const personShare = groupRows.reduce((sum, row) => sum + (row.shares[person.id] || 0), 0);
-                return <td key={person.id}>{formatMoney(personShare)}</td>;
+                return (
+                  <td
+                    data-formula-cell={`subtotalShare:${groupId}:${person.id}`}
+                    key={person.id}
+                  >
+                    <FormulaTarget trace={subtotalShareTraces.get(person.id)}>
+                      {formatMoney(personShare)}
+                    </FormulaTarget>
+                  </td>
+                );
               })}
               <td />
             </tr>
@@ -464,22 +781,46 @@ export default function ExpenseGroup({
               <>
                 <tr className={`grand-total-row ${groupDropAfterGrandTotal ? 'group-drop-after-last' : ''}`}>
                   <td>Grand Total</td>
-                  <td>{formatMoney(totals.charge)}</td>
+                  <td data-formula-cell="grandCharge">
+                    <FormulaTarget trace={grandTraces.charge}>
+                      {formatMoney(totals.charge)}
+                    </FormulaTarget>
+                  </td>
                   {serviceChargeEnabled && (
                     <>
-                      <td>{totals.serviceCharge === 0 ? '—' : formatMoney(totals.serviceCharge)}</td>
-                      <td>{totals.total === 0 ? '—' : formatMoney(totals.total)}</td>
+                      <td data-formula-cell="grandService">
+                        <FormulaTarget trace={grandTraces.service}>
+                          {totals.serviceCharge === 0 ? '—' : formatMoney(totals.serviceCharge)}
+                        </FormulaTarget>
+                      </td>
+                      <td data-formula-cell="grandTotal">
+                        <FormulaTarget trace={grandTraces.total}>
+                          {totals.total === 0 ? '—' : formatMoney(totals.total)}
+                        </FormulaTarget>
+                      </td>
                     </>
                   )}
                   {discountEnabled && (
                     <>
-                      <td className="discount-total">{totals.discount === 0 ? '—' : formatMoney(totals.discount)}</td>
-                      <td>{totals.discounted === 0 ? '—' : formatMoney(totals.discounted)}</td>
+                      <td className="discount-total" data-formula-cell="grandDiscount">
+                        <FormulaTarget trace={grandTraces.discount}>
+                          {totals.discount === 0 ? '—' : formatMoney(totals.discount)}
+                        </FormulaTarget>
+                      </td>
+                      <td data-formula-cell="grandDiscounted">
+                        <FormulaTarget trace={grandTraces.discounted}>
+                          {totals.discounted === 0 ? '—' : formatMoney(totals.discounted)}
+                        </FormulaTarget>
+                      </td>
                     </>
                   )}
                   <td className="payer-cell">Share of costs</td>
                   {ledger.people.map((person) => (
-                    <td key={person.id}>{formatMoney(totals.people[person.id]?.share || 0)}</td>
+                    <td data-formula-cell={`grandShare:${person.id}`} key={person.id}>
+                      <FormulaTarget trace={grandTraces.shares.get(person.id)}>
+                        {formatMoney(totals.people[person.id]?.share || 0)}
+                      </FormulaTarget>
+                    </td>
                   ))}
                   <td />
                 </tr>
@@ -487,7 +828,11 @@ export default function ExpenseGroup({
                   <td>Paid</td>
                   {Array.from({ length: settlementSpacerCount }, (_, index) => <td key={index} />)}
                   {settlement.map(({ person, paid }) => (
-                    <td key={person.id}>{formatMoney(paid)}</td>
+                    <td data-formula-cell={`paid:${person.id}`} key={person.id}>
+                      <FormulaTarget trace={grandTraces.paid.get(person.id)}>
+                        {formatMoney(paid)}
+                      </FormulaTarget>
+                    </td>
                   ))}
                   <td />
                 </tr>
@@ -541,15 +886,16 @@ export default function ExpenseGroup({
                   {settlement.map(({ person, balance }) => (
                     <td
                       className={balance > 0 ? 'net-balance-positive' : balance < 0 ? 'net-balance-negative' : ''}
+                      data-formula-cell={`net:${person.id}`}
                       key={person.id}
                       ref={(element) => {
                         if (element) netBalanceCellsRef.current.set(person.id, element);
                         else netBalanceCellsRef.current.delete(person.id);
                       }}
                     >
-                      <span className="net-balance-amount">
+                      <FormulaTarget className="net-balance-amount" trace={grandTraces.net.get(person.id)}>
                         {balance > 0 ? '+' : ''}{formatMoney(balance)}
-                      </span>
+                      </FormulaTarget>
                       <span className="net-balance-description">
                         {balance > 0 ? 'gets back' : balance < 0 ? 'owes' : 'settled'}
                       </span>

@@ -98,6 +98,7 @@ The app requests only the single `https://www.googleapis.com/auth/drive.file` sc
 - Review **Paid**, **Share of costs**, and **Net balance** rows. Positive means a person gets money back; negative means they owe money; zero means settled.
 - Review a suggested **Settle up** plan drawn as flat arrows between people in the **Net balance** row.
 - Choose the settlement strategy from the **Settle up** dropdown in the **Paid by** column of the **Net balance** row: **Greedy** or **Hub: [person]** to route transfers through that collector.
+- Hover or focus any calculated number to highlight its source cells and see the formula with `+`, `×`, `÷`, and `=` operators. Click a calculated number to pin its breakdown; clicking a **Net balance** lists every expense paid and every split share that contributes to it.
 - Settlement suggestions are estimates; verify totals and amounts before sending money. This disclaimer appears in the app, exported images, and exported text.
 
 ### Copy, share, and history

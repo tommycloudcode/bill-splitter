@@ -23,6 +23,7 @@ import ExpenseGroup from './components/ExpenseGroup.jsx';
 import ExpenseSplitPopover from './components/ExpenseSplitPopover.jsx';
 import ExpenseTableHeader from './components/ExpenseTableHeader.jsx';
 import FeatureDisableDialog from './components/FeatureDisableDialog.jsx';
+import { FormulaInspectorProvider } from './components/FormulaInspector.jsx';
 import GroupRemovalDialog from './components/GroupRemovalDialog.jsx';
 import HistoryPanel from './components/HistoryPanel.jsx';
 import LedgerExportView from './components/LedgerExportView.jsx';
@@ -2055,7 +2056,8 @@ function App() {
   }
 
   return (
-    <main className="app-shell">
+    <FormulaInspectorProvider resetKey={ledger}>
+      <main className="app-shell">
       <header className="topbar">
         <a className="brand" href={import.meta.env.BASE_URL} aria-label="Split Ledger home">
           <span className="brand-mark" aria-hidden="true"><span /><span /></span>
@@ -2501,7 +2503,8 @@ function App() {
         />
       )}
       {notice && <div className="notice" role="status">{notice}<button type="button" aria-label="Dismiss message" onClick={() => setNotice('')}>×</button></div>}
-    </main>
+      </main>
+    </FormulaInspectorProvider>
   );
 }
 

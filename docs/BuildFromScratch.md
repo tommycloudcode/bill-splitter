@@ -168,6 +168,11 @@ Provide controls to insert an expense before a row, at the end of a group, or as
 - Format monetary amounts to two decimal places with the selected currency symbol and ledger locale; format negative monetary values in parentheses.
 - Show a suggested **Settle up** plan drawn as flat arrows in the **Net balance** row, with person badges using their color dots and labels for amounts.
 - Let users choose **Greedy** or **Hub: [person]** in the settle-up strategy dropdown; Hub routes transfers through a selected collector.
+- Provide a generic formula inspector for every computed number (service charge, total, discount, discounted total, shares, subtotals, grand totals, paid, share of costs, and net balance):
+  - Hover/focus highlights the target value and its contributing source cells.
+  - A floating formula card displays the calculation with operators (`+`, `×`, `÷`, `=`) and values, with long sums shortened and detailed contributor lists shown on click.
+  - Click pins the calculation card; click outside or press Escape to close.
+  - Clicking a **Net balance** opens a breakdown of the expenses paid and every split share for that person, with section totals and the final `Paid − Share of costs = Net balance` formula.
 - Show the settlement disclaimer: suggestions are estimates; verify totals and amounts before sending money. Include it in the app, exported images, and exported text.
 
 ## Copy, share, and exports

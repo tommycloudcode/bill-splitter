@@ -530,6 +530,45 @@ h2, p { margin-top: 0; }
 .button-primary:hover { background: var(--purple-dark); }
 .button-primary:disabled { background: #c8c6df; cursor: not-allowed; }
 .dialog-submit { width: 100%; margin-top: 14px; padding: 11px; font-size: 11px; }
+:where(.formula-target) { appearance: none; border: 0; margin: 0; padding: 0; border-radius: 4px; color: inherit; background: transparent; font: inherit; font-variant-numeric: inherit; font-weight: inherit; letter-spacing: inherit; line-height: inherit; text-align: inherit; cursor: help; }
+.formula-target:hover, .formula-target:focus-visible { color: #4d45b2; background: #f1f0ff; box-shadow: 0 0 0 1px #cbc8f4; outline: 0; }
+.formula-target:focus-visible { outline: 2px solid #7c74dd; outline-offset: 1px; }
+.formula-result-highlight { background: #ece9ff !important; box-shadow: 0 0 0 2px #7c74dd !important; }
+.formula-source-highlight { background-color: #fff5d6 !important; box-shadow: inset 0 0 0 1.5px #d79a22 !important; }
+td.formula-source-highlight { background-clip: padding-box; }
+label.formula-source-highlight { border-radius: 5px; }
+
+.formula-card { position: fixed; z-index: 25; width: min(360px, calc(100vw - 20px)); max-height: min(440px, calc(100vh - 20px)); overflow-y: auto; padding: 12px 13px; border: 1px solid #dedbf2; border-radius: 11px; color: #41475a; background: #fff; box-shadow: 0 16px 42px #2025372e, 0 2px 7px #20253714; font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 10.5px; line-height: 1.35; pointer-events: none; }
+.formula-card.is-pinned { border-color: #c8c3ef; box-shadow: 0 20px 60px #2025373d, 0 2px 8px #20253718; pointer-events: auto; }
+.formula-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 9px; }
+.formula-card-heading { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.formula-card-kicker { color: #8a90a0; font-size: 8px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; }
+.formula-card-heading strong { color: #343a4b; font-size: 12px; line-height: 1.25; overflow-wrap: anywhere; }
+.formula-card-close { width: 22px; height: 22px; flex: 0 0 22px; border: 0; border-radius: 6px; color: #858b9a; background: #f4f5f9; font-size: 15px; line-height: 1; }
+.formula-card-close:hover { color: #555b6b; background: #eceef4; }
+.formula-card-close:focus-visible { outline: 2px solid #7c74dd; outline-offset: 1px; }
+.formula-expression { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 8px; border: 1px solid #e8e6f6; border-radius: 8px; background: #faf9ff; }
+.formula-term, .formula-result { display: inline-flex; min-width: 0; flex-direction: column; gap: 1px; padding: 5px 7px; border: 1px solid #e4e2f3; border-radius: 6px; background: #fff; }
+.formula-term-label { color: #858b9a; font-size: 8.5px; font-weight: 700; line-height: 1.15; }
+.formula-term-value { color: #3f4659; font-size: 10px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.formula-operator { display: inline-grid; place-items: center; min-width: 19px; height: 19px; padding: 0 4px; border-radius: 5px; color: #4d45b2; background: #e9e6ff; font-size: 11px; font-weight: 800; line-height: 1; }
+.formula-result { border-color: #c8c3ef; background: #f0eeff; }
+.formula-result .formula-term-value { color: #403a8f; }
+.formula-card-note { margin: 7px 0 0; color: #8a6a1f; font-size: 9.5px; line-height: 1.35; }
+.formula-detail-section { margin-top: 10px; padding-top: 9px; border-top: 1px solid #edf0f5; }
+.formula-detail-section h4 { margin: 0 0 6px; color: #7d8495; font-size: 8.5px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; }
+.formula-detail-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.formula-detail-list li { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; color: #4a5061; }
+.formula-detail-label { display: flex; align-items: flex-start; gap: 5px; min-width: 0; }
+.formula-detail-dot { width: 6px; height: 6px; flex: 0 0 6px; margin-top: 3px; border-radius: 50%; }
+.formula-detail-text { display: flex; min-width: 0; flex-direction: column; gap: 1px; }
+.formula-detail-text > span { font-size: 10px; font-weight: 700; overflow-wrap: anywhere; }
+.formula-detail-text small { color: #9298a8; font-size: 8.5px; font-weight: 500; line-height: 1.25; }
+.formula-detail-list li > strong { flex: 0 0 auto; color: #343a4b; font-size: 10px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.formula-detail-total { display: flex; justify-content: space-between; gap: 10px; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #e1e3ec; color: #4d45b2; font-size: 10px; font-weight: 800; }
+.formula-detail-empty { margin: 0; color: #9298a8; font-size: 9.5px; }
+.formula-card-hint { margin: 8px 0 0; color: #9ba0ae; font-size: 8.5px; line-height: 1.3; }
+
 .notice { position: fixed; right: 24px; bottom: 24px; z-index: 6; max-width: calc(100vw - 48px); padding: 12px 14px; border: 1px solid #e6e5f3; border-radius: 9px; background: #fff; box-shadow: 0 8px 28px #20253718; color: #555b6b; font-size: 11px; }
 .notice button { margin-left: 12px; border: 0; color: #8c91a0; background: none; font-size: 16px; }
 .drag-feedback { position: fixed; left: 50%; bottom: 18px; z-index: 4; max-width: calc(100vw - 32px); transform: translateX(-50%); padding: 9px 13px; border: 1px solid #5149b4; border-radius: 8px; color: #fff; background: #625bc7; box-shadow: 0 8px 24px #20253726; font-size: 11px; line-height: 1.4; pointer-events: none; text-align: center; }
