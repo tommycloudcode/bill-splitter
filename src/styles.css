@@ -530,7 +530,7 @@ h2, p { margin-top: 0; }
 .button-primary:hover { background: var(--purple-dark); }
 .button-primary:disabled { background: #c8c6df; cursor: not-allowed; }
 .dialog-submit { width: 100%; margin-top: 14px; padding: 11px; font-size: 11px; }
-:where(.formula-target) { appearance: none; border: 0; margin: 0; padding: 0; border-radius: 4px; color: inherit; background: transparent; font: inherit; font-variant-numeric: inherit; font-weight: inherit; letter-spacing: inherit; line-height: inherit; text-align: inherit; cursor: help; }
+:where(.formula-target) { border: 0; margin: 0; padding: 0; border-radius: 4px; color: inherit; background: transparent; font: inherit; font-variant-numeric: inherit; font-weight: inherit; letter-spacing: inherit; line-height: inherit; text-align: inherit; cursor: help; }
 .formula-target:hover, .formula-target:focus-visible { color: #4d45b2; background: #f1f0ff; box-shadow: 0 0 0 1px #cbc8f4; outline: 0; }
 .formula-target:focus-visible { outline: 2px solid #7c74dd; outline-offset: 1px; }
 .formula-result-highlight { background: #ece9ff !important; box-shadow: 0 0 0 2px #7c74dd !important; }

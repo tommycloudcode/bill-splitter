@@ -286,9 +286,10 @@ export function FormulaTarget({ trace, className = '', children }) {
     return <span className={className}>{children}</span>;
   }
   return (
-    <button
+    <span
       ref={targetRef}
-      type="button"
+      role="button"
+      tabIndex={0}
       className={`formula-target ${className}`.trim()}
       data-formula-id={trace.id}
       aria-label={`${trace.title}: ${trace.resultValue}. Show formula breakdown`}
@@ -301,8 +302,13 @@ export function FormulaTarget({ trace, className = '', children }) {
         event.stopPropagation();
         inspector.togglePin(trace, targetRef.current);
       }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        inspector.togglePin(trace, targetRef.current);
+      }}
     >
       {children}
-    </button>
+    </span>
   );
 }
