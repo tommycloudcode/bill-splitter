@@ -4,6 +4,8 @@ A small, local-first React + Vite bill splitter modeled on a shared-expense spre
 
 ## Run locally
 
+Requires Node.js 26 or newer.
+
 ```sh
 npm install
 npm run dev
