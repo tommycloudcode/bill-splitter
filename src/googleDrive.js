@@ -2,7 +2,9 @@ import { BACKUP_FILE_NAME } from './backup.js';
 
 export const GOOGLE_IDENTITY_SCRIPT_URL = 'https://accounts.google.com/gsi/client';
 export const GOOGLE_DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
-export const GOOGLE_SCOPES = `openid email profile ${GOOGLE_DRIVE_SCOPE}`;
+// Request only the single non-sign-in Drive scope so Google shows a plain
+// allow/deny consent instead of granular checkboxes that can be left unchecked.
+export const GOOGLE_SCOPES = GOOGLE_DRIVE_SCOPE;
 
 let gisScriptPromise = null;
 
@@ -111,7 +113,7 @@ export async function requestGoogleAccessToken({ prompt = 'consent' } = {}) {
               }
             }
             fail(
-              'Google Drive file access was not granted. Connect again and keep the Google Drive permission checked on the consent screen.',
+              'Google Drive file access was not granted. Connect again and approve the Google Drive permission on the consent screen.',
               'GOOGLE_SCOPE',
             );
             return;
@@ -179,7 +181,7 @@ async function authorizedGoogleFetch(url, accessToken, options = {}) {
     }
     if (response.status === 403 && /insufficient authentication scopes/i.test(detail)) {
       throw createGoogleError(
-        'Google Drive access was not granted. Disconnect, then connect again and keep the Google Drive permission checked.',
+        'Google Drive access was not granted. Disconnect, then connect again and approve the Google Drive permission.',
         'GOOGLE_SCOPE',
       );
     }
@@ -197,7 +199,7 @@ async function authorizedGoogleFetch(url, accessToken, options = {}) {
 
 export async function fetchGoogleAccount(accessToken) {
   const response = await authorizedGoogleFetch(
-    'https://www.googleapis.com/oauth2/v3/userinfo',
+    'https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress)',
     accessToken,
   );
   let data;
@@ -207,8 +209,8 @@ export async function fetchGoogleAccount(accessToken) {
     throw createGoogleError('Could not read your Google account profile.');
   }
   return {
-    name: typeof data?.name === 'string' ? data.name : '',
-    email: typeof data?.email === 'string' ? data.email : '',
+    name: typeof data?.user?.displayName === 'string' ? data.user.displayName : '',
+    email: typeof data?.user?.emailAddress === 'string' ? data.user.emailAddress : '',
   };
 }
 

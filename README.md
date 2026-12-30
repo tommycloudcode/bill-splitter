@@ -36,7 +36,7 @@ For the first deployment, set the repository's Pages source to **GitHub Actions*
 Google Drive backup is manual and optional. It needs a public Google OAuth **Web application client ID**; no client secret or app backend is used.
 
 1. In Google Cloud, create/select a project and enable the **Google Drive API**.
-2. Configure the OAuth consent screen, including the `openid`, `email`, `profile`, and `https://www.googleapis.com/auth/drive.file` scopes. While testing, add your Google account as a test user.
+2. Configure the OAuth consent screen, including the `https://www.googleapis.com/auth/drive.file` scope. The app does not request OpenID, email, or profile OAuth scopes; it reads the connected account display name and email through the Drive API under `drive.file`. While testing, add your Google account as a test user.
 3. Create an OAuth client ID of type **Web application** and add an authorized JavaScript origin for every URL you use (scheme, host, and port must match exactly). Publishing to production requires **HTTPS-only** origins; for example:
    - `http://localhost:5173` for `npm run dev` while the project is in Testing mode
    - `http://localhost:4178` for local `npm run preview` while in Testing mode
@@ -48,7 +48,7 @@ Google Drive backup is manual and optional. It needs a public Google OAuth **Web
 
 If the variable is not set, the app still works locally and the profile dialog shows that Google Drive backup is not configured. Never put a Google client secret or service-account key in `VITE_*` variables.
 
-When connecting, keep the **Google Drive** permission checked on Google's granular consent screen; otherwise the returned token lacks the `drive.file` scope and Drive requests fail with `insufficient authentication scopes`. If a previous grant only included profile/email, remove the app's access at https://myaccount.google.com/permissions and connect again. Ensure `https://www.googleapis.com/auth/drive.file` is listed under Google Auth Platform → **Data Access**.
+The app requests only the single `https://www.googleapis.com/auth/drive.file` scope, so Google’s consent screen uses a plain approve/deny prompt rather than granular checkboxes that can be left unchecked. Ensure `https://www.googleapis.com/auth/drive.file` is listed under Google Auth Platform → **Data Access**. If a previous connection was partly authorized, remove the app's access at https://myaccount.google.com/permissions and connect again.
 
 ## Features
 

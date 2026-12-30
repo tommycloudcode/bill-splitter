@@ -515,9 +515,9 @@ export default function ProfileDialog({
                 {googleDriveBusy === 'connecting' ? 'Connecting…' : 'Continue with Google'}
               </button>
               <p className="google-backup-scope">
-                Requests Google profile info and access only to this app&apos;s backup file
-                (<code>drive.file</code>). Keep the Google Drive permission checked on the consent
-                screen. Tokens are kept in memory for this tab only.
+                Requests access only to this app&apos;s backup file (<code>drive.file</code>).
+                Approve the Google Drive permission on the consent screen. Tokens are kept in memory
+                for this tab only.
               </p>
             </>
           ) : (

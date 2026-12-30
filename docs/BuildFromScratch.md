@@ -203,7 +203,7 @@ Provide controls to insert an expense before a row, at the end of a group, or as
 
 ## Optional Google Drive backup
 
-- Optional manual Google Drive backup is available only when `VITE_GOOGLE_CLIENT_ID` is configured; no client secret or app backend is used. The app uses Google Identity Services token flow with scopes `openid email profile https://www.googleapis.com/auth/drive.file`, and stores OAuth tokens only in memory for the current tab.
+- Optional manual Google Drive backup is available only when `VITE_GOOGLE_CLIENT_ID` is configured; no client secret or app backend is used. The app uses Google Identity Services token flow with only the single `https://www.googleapis.com/auth/drive.file` scope (avoiding granular scope checkboxes), reads the account display name/email from the Drive API `about` endpoint, and stores OAuth tokens only in memory for the current tab.
 - Profile dialog offers **Continue with Google**, **Disconnect**, **Back Up to Google Drive**, **Restore from Google Drive**, and confirmed **Delete Google Drive backup** actions. If configuration is missing, explain that Drive backup is not configured.
 - Backups are a readable `split-ledger-backup.json` in the user’s own Google Drive containing ledgers/tabs, profile preferences, and friends; undo history stays local.
 - **Back up to Google Drive** checks for an existing Drive file first:

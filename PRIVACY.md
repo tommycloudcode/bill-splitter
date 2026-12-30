@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Effective date:** December 29, 2026
+**Effective date:** December 30, 2026
 
 Split Ledger is a browser-based shared expense ledger and bill splitter. This Privacy Policy explains how the Split Ledger application and website at [https://split.chloetang.com/](https://split.chloetang.com/) (and copies run locally, self-hosted, or at legacy GitHub Pages URLs) access, collect, use, store, share, retain, protect, and delete information, including Google user data. The policy applies to the Split Ledger application and is maintained by the Split Ledger project at [https://github.com/tommycloudcode/bill-splitter](https://github.com/tommycloudcode/bill-splitter).
 
@@ -8,7 +8,7 @@ Split Ledger is a browser-based shared expense ledger and bill splitter. This Pr
 
 - Split Ledger does not require a Split Ledger account or login. Your ledger data is stored in your browser unless you choose to connect the optional Google Drive backup.
 - We do not operate a server that receives your ledger data. We do not sell, rent, trade, or share your data for advertising or marketing.
-- Google Drive backup is optional and user-initiated. It uses Google Sign-In and accesses only your basic Google profile and the single backup file this app creates in your own Google Drive.
+- Google Drive backup is optional and user-initiated. It uses the narrow `drive.file` scope and accesses only the single backup file this app creates in your own Google Drive, plus your Drive account name/email to show which account is connected.
 - We do not use Google user data for advertising, profiling, sale, creditworthiness, lending, data-broker services, or training AI or machine-learning models.
 - You can disconnect Google, delete the cloud backup, delete local data, or clear site data at any time.
 - We do not use cookies, analytics, advertising identifiers, tracking pixels, or remote fonts.
@@ -49,7 +49,7 @@ Google Drive backup is optional and off unless you choose **Continue with Google
 
 When you choose to connect Google Drive backup, Split Ledger accesses only the following Google user data that you explicitly authorize:
 
-- **Basic Google profile information** — your Google account name, email address, and profile information covered by the `openid`, `email`, and `profile` OAuth scopes. This is used to show the signed-in account in the profile dialog.
+- **Google account display information** — your Google account name and email address, read through the Google Drive API under the `https://www.googleapis.com/auth/drive.file` scope. This is used only to show the signed-in account in the profile dialog; the app does not request separate `openid`, `email`, or `profile` OAuth scopes.
 - **Google Drive backup file** — files this app creates in your Google Drive, through the `https://www.googleapis.com/auth/drive.file` scope. Split Ledger creates and uses one file named `split-ledger-backup.json`. The file contains your ledgers/tabs, local profile preferences, and friend list. Undo/redo history is not uploaded.
 - **Google OAuth access token** — a short-lived access token used to make the Drive API requests you initiate.
 
@@ -90,7 +90,7 @@ We do not sell Google user data. We do not use Google user data for targeted or 
 
 We retain Google user data only for as long as needed to provide the optional backup feature and as described below:
 
-- **OAuth access token and Google profile display:** kept in memory only until you disconnect, the token expires, or you close/reload the tab. We do not retain them on a server.
+- **OAuth access token and Google account display:** kept in memory only until you disconnect, the token expires, or you close/reload the tab. We do not retain them on a server.
 - **Google Drive backup file:** retained in your own Google Drive until you delete it. Use **Delete Google Drive backup** in the profile dialog, delete `split-ledger-backup.json` in Google Drive, or revoke the app's access in your Google Account.
 - **Disconnect and revoke:** use **Disconnect** in the profile dialog to clear the in-memory session and attempt to revoke the Google token; you can also revoke access at [https://myaccount.google.com/permissions](https://myaccount.google.com/permissions).
 - **Local data:** retained in your browser until you use **Delete all data**, clear site data, or use a private/incognito window. Deleting local data does not delete the Google Drive backup.
