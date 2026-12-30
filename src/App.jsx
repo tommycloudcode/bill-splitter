@@ -425,6 +425,7 @@ function App() {
   const [googleDriveBusy, setGoogleDriveBusy] = useState(null);
   const [googleDriveError, setGoogleDriveError] = useState('');
   const [googleRestorePreview, setGoogleRestorePreview] = useState(null);
+  const [googleBackupPreview, setGoogleBackupPreview] = useState(null);
   const [lastSavedAt, setLastSavedAt] = useState(readLastSavedAt);
   const [history, setHistory] = useState(() => ({
     present: {
@@ -549,6 +550,7 @@ function App() {
     setProfileOpen(false);
     setGoogleDriveError('');
     setGoogleRestorePreview(null);
+    setGoogleBackupPreview(null);
     requestAnimationFrame(() => profileButtonRef.current?.focus());
   }
 
@@ -561,6 +563,7 @@ function App() {
     googleTokenRef.current = null;
     setGoogleAccount(null);
     setGoogleRestorePreview(null);
+    setGoogleBackupPreview(null);
   }
 
   function requireGoogleAccessToken() {
@@ -612,20 +615,82 @@ function App() {
     setNotice('Disconnected from Google Drive. Local data was not changed.');
   }
 
+  function localLooksLikeFreshBrowser() {
+    if (tabs.length !== 1) return false;
+    const ledger = tabs[0].ledger;
+    if (ledger.title !== defaultLedger.title) return false;
+    if (ledger.expenses.length !== defaultLedger.expenses.length) return false;
+    if (ledger.people.length !== defaultLedger.people.length) return false;
+    if (ledger.groups.length !== defaultLedger.groups.length) return false;
+    if (!ledger.expenses.every((expense, index) => (
+      expense.name === defaultLedger.expenses[index].name
+      && expense.amount === defaultLedger.expenses[index].amount
+    ))) return false;
+    return (profile.friends?.length || 0) === 0;
+  }
+
   async function handleGoogleBackup() {
-    setGoogleDriveBusy('backingUp');
+    setGoogleDriveBusy('checkingBackup');
     setGoogleDriveError('');
     setGoogleRestorePreview(null);
+    setGoogleBackupPreview(null);
     try {
       const accessToken = requireGoogleAccessToken();
+      const existing = await readBackupFromDrive(accessToken);
       const backupDocument = createBackupDocument({ tabs, activeTabId, profile });
-      const file = await writeBackupToDrive(accessToken, JSON.stringify(backupDocument, null, 2));
-      setNotice(`Backup saved to Google Drive${file.name ? ` as ${file.name}` : ''}.`);
+      const localSummary = summarizeBackup(backupDocument);
+      if (!existing) {
+        const file = await writeBackupToDrive(accessToken, JSON.stringify(backupDocument, null, 2), null);
+        setNotice(`Backup saved to Google Drive${file.name ? ` as ${file.name}` : ''}.`);
+        return;
+      }
+      let existingSummary = null;
+      let existingInvalid = false;
+      try {
+        const parsed = parseBackupDocument(existing.text);
+        existingSummary = summarizeBackup(parsed, existing.file);
+      } catch (error) {
+        existingInvalid = true;
+      }
+      setGoogleBackupPreview({
+        existingFile: existing.file,
+        existingSummary,
+        existingInvalid,
+        localSummary,
+        looksFresh: localLooksLikeFreshBrowser(),
+      });
     } catch (error) {
-      handleGoogleDriveActionError(error, 'Could not back up to Google Drive.');
+      handleGoogleDriveActionError(error, 'Could not check Google Drive before backing up.');
     } finally {
       setGoogleDriveBusy(null);
     }
+  }
+
+  async function handleGoogleBackupConfirm() {
+    const preview = googleBackupPreview;
+    if (!preview) return;
+    setGoogleDriveBusy('backingUp');
+    setGoogleDriveError('');
+    try {
+      const accessToken = requireGoogleAccessToken();
+      const backupDocument = createBackupDocument({ tabs, activeTabId, profile });
+      const file = await writeBackupToDrive(
+        accessToken,
+        JSON.stringify(backupDocument, null, 2),
+        preview.existingFile,
+      );
+      setGoogleBackupPreview(null);
+      setNotice(`Google Drive backup replaced${file.name ? ` (${file.name})` : ''}.`);
+    } catch (error) {
+      handleGoogleDriveActionError(error, 'Could not replace the Google Drive backup.');
+    } finally {
+      setGoogleDriveBusy(null);
+    }
+  }
+
+  function handleGoogleBackupCancel() {
+    setGoogleBackupPreview(null);
+    setGoogleDriveError('');
   }
 
   function prepareRestoredBackup(payload, file) {
@@ -655,6 +720,7 @@ function App() {
     setGoogleDriveBusy('restoring');
     setGoogleDriveError('');
     setGoogleRestorePreview(null);
+    setGoogleBackupPreview(null);
     try {
       const accessToken = requireGoogleAccessToken();
       const downloaded = await readBackupFromDrive(accessToken);
@@ -692,6 +758,7 @@ function App() {
     });
     setProfile(preview.profile);
     setGoogleRestorePreview(null);
+    setGoogleBackupPreview(null);
     setGoogleDriveError('');
     setSplitExpenseId(null);
     setHistoryPanelOpen(false);
@@ -703,6 +770,7 @@ function App() {
   async function handleGoogleDeleteBackup() {
     setGoogleDriveBusy('deletingBackup');
     setGoogleDriveError('');
+    setGoogleBackupPreview(null);
     try {
       const accessToken = requireGoogleAccessToken();
       const deleted = await deleteBackupFromDrive(accessToken);
@@ -2395,9 +2463,12 @@ function App() {
           googleDriveBusy={googleDriveBusy}
           googleDriveError={googleDriveError}
           googleRestorePreview={googleRestorePreview}
+          googleBackupPreview={googleBackupPreview}
           onGoogleConnect={handleGoogleConnect}
           onGoogleDisconnect={handleGoogleDisconnect}
           onGoogleBackup={handleGoogleBackup}
+          onGoogleBackupConfirm={handleGoogleBackupConfirm}
+          onGoogleBackupCancel={handleGoogleBackupCancel}
           onGoogleRestorePreview={handleGoogleRestorePreview}
           onGoogleRestoreConfirm={handleGoogleRestoreConfirm}
           onGoogleRestoreCancel={handleGoogleRestoreCancel}

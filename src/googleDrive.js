@@ -249,8 +249,8 @@ export async function readBackupFromDrive(accessToken) {
   return { file, text };
 }
 
-export async function writeBackupToDrive(accessToken, text) {
-  const existing = await findBackupFile(accessToken);
+export async function writeBackupToDrive(accessToken, text, knownFile = undefined) {
+  const existing = knownFile === undefined ? await findBackupFile(accessToken) : knownFile;
   const fields = 'id,name,modifiedTime,size';
   if (existing) {
     const response = await authorizedGoogleFetch(

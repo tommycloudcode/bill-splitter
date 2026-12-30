@@ -42,6 +42,14 @@ function countLabel(count, singular, plural = `${singular}s`) {
   return `${count} ${count === 1 ? singular : plural}`;
 }
 
+function summarizeTitles(titles) {
+  const list = Array.isArray(titles) ? titles : [];
+  if (!list.length) return 'Untitled ledger';
+  return list.length > 3
+    ? `${list.slice(0, 3).join(' · ')} · +${list.length - 3} more`
+    : list.join(' · ');
+}
+
 export default function ProfileDialog({
   profile,
   tabsCount,
@@ -55,9 +63,12 @@ export default function ProfileDialog({
   googleDriveBusy = null,
   googleDriveError = '',
   googleRestorePreview = null,
+  googleBackupPreview = null,
   onGoogleConnect,
   onGoogleDisconnect,
   onGoogleBackup,
+  onGoogleBackupConfirm,
+  onGoogleBackupCancel,
   onGoogleRestorePreview,
   onGoogleRestoreConfirm,
   onGoogleRestoreCancel,
@@ -85,19 +96,23 @@ export default function ProfileDialog({
     : getLocalStorageBytes();
   const storageLabel = storageBytes == null ? 'Unavailable' : `~${formatStorageBytes(storageBytes)}`;
   const backupSummary = googleRestorePreview?.summary;
-  const backupTitleList = backupSummary?.titles || [];
-  const backupTitlesLabel = backupTitleList.length > 3
-    ? `${backupTitleList.slice(0, 3).join(' · ')} · +${backupTitleList.length - 3} more`
-    : backupTitleList.join(' · ');
+  const backupTitlesLabel = summarizeTitles(backupSummary?.titles || []);
   const backupTimestamp = backupSummary?.fileModifiedTime || backupSummary?.exportedAt || '';
+  const replaceExistingSummary = googleBackupPreview?.existingSummary;
+  const replaceLocalSummary = googleBackupPreview?.localSummary;
+  const replaceExistingTimestamp = replaceExistingSummary?.fileModifiedTime
+    || replaceExistingSummary?.exportedAt
+    || '';
 
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
 
   useEffect(() => {
-    if (!googleAccount || googleRestorePreview) setConfirmingCloudDelete(false);
-  }, [googleAccount, googleRestorePreview]);
+    if (!googleAccount || googleRestorePreview || googleBackupPreview) {
+      setConfirmingCloudDelete(false);
+    }
+  }, [googleAccount, googleRestorePreview, googleBackupPreview]);
 
   useEffect(() => {
     let cancelled = false;
@@ -522,10 +537,86 @@ export default function ProfileDialog({
                   Disconnect
                 </button>
               </div>
-              {googleRestorePreview ? (
+              {googleBackupPreview ? (
+                <div className="google-restore-preview" role="region" aria-label="Replace Google Drive backup confirmation">
+                  <strong className="google-restore-title">Replace existing Google Drive backup?</strong>
+                  {googleBackupPreview.looksFresh && (
+                    <p className="google-fresh-warning">
+                      This browser appears to contain only the example ledger. Backing up now
+                      will overwrite your existing cloud backup. Cancel and use Restore from
+                      Google Drive instead if you want the existing backup on this device.
+                    </p>
+                  )}
+                  <div className="google-backup-compare">
+                    <div className="google-backup-side">
+                      <span className="google-compare-label">Google Drive backup</span>
+                      {replaceExistingSummary ? (
+                        <>
+                          <strong>{summarizeTitles(replaceExistingSummary.titles)}</strong>
+                          <p>
+                            {countLabel(replaceExistingSummary.ledgerTabs, 'ledger')}
+                            {' · '}
+                            {countLabel(replaceExistingSummary.expenses, 'expense')}
+                            {' · '}
+                            {countLabel(replaceExistingSummary.friends, 'friend')}
+                          </p>
+                          <p>
+                            {replaceExistingTimestamp
+                              ? `Modified ${savedTimeLabel(replaceExistingTimestamp, profile.numberLocale)}`
+                              : 'Modification date unavailable'}
+                          </p>
+                        </>
+                      ) : (
+                        <p>
+                          {googleBackupPreview.existingInvalid
+                            ? 'The existing file could not be read as a valid Split Ledger backup.'
+                            : 'Existing backup details are unavailable.'}
+                        </p>
+                      )}
+                    </div>
+                    <div className="google-backup-side">
+                      <span className="google-compare-label">This browser</span>
+                      {replaceLocalSummary && (
+                        <>
+                          <strong>{summarizeTitles(replaceLocalSummary.titles)}</strong>
+                          <p>
+                            {countLabel(replaceLocalSummary.ledgerTabs, 'ledger')}
+                            {' · '}
+                            {countLabel(replaceLocalSummary.expenses, 'expense')}
+                            {' · '}
+                            {countLabel(replaceLocalSummary.friends, 'friend')}
+                          </p>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  <p className="google-restore-warning">
+                    Backing up will overwrite the existing Google Drive backup. This cannot be undone.
+                  </p>
+                  <div className="google-restore-actions">
+                    <button
+                      className="button button-light"
+                      type="button"
+                      autoFocus
+                      disabled={googleDriveBusy !== null}
+                      onClick={onGoogleBackupCancel}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      className="button button-danger"
+                      type="button"
+                      disabled={googleDriveBusy !== null}
+                      onClick={onGoogleBackupConfirm}
+                    >
+                      {googleDriveBusy === 'backingUp' ? 'Replacing…' : 'Replace cloud backup'}
+                    </button>
+                  </div>
+                </div>
+              ) : googleRestorePreview ? (
                 <div className="google-restore-preview" role="region" aria-label="Google Drive backup preview">
                   <strong className="google-restore-title">Restore this backup?</strong>
-                  {backupTitlesLabel && <p className="google-restore-titles">{backupTitlesLabel}</p>}
+                  <p className="google-restore-titles">{backupTitlesLabel}</p>
                   <p className="google-restore-summary">
                     {countLabel(googleRestorePreview.summary.ledgerTabs, 'ledger')}
                     {' · '}
@@ -572,7 +663,11 @@ export default function ProfileDialog({
                       disabled={googleDriveBusy !== null}
                       onClick={onGoogleBackup}
                     >
-                      {googleDriveBusy === 'backingUp' ? 'Backing up…' : 'Back up to Google Drive'}
+                      {googleDriveBusy === 'backingUp'
+                        ? 'Backing up…'
+                        : googleDriveBusy === 'checkingBackup'
+                          ? 'Checking…'
+                          : 'Back up to Google Drive'}
                     </button>
                     <button
                       className="button button-light"
