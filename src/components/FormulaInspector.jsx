@@ -45,21 +45,28 @@ function FormulaExpression({ expression }) {
 function FormulaCard({
   active,
   pinned,
+  dragging,
   cardRef,
   style,
   onClose,
+  onDragStart,
 }) {
   if (!active) return null;
   const { trace } = active;
   return (
     <div
-      className={`formula-card ${pinned ? 'is-pinned' : ''}`}
+      className={`formula-card ${pinned ? 'is-pinned' : ''} ${dragging ? 'is-dragging' : ''}`}
       ref={cardRef}
       style={style}
       role="dialog"
       aria-label={`${trace.title} calculation`}
     >
-      <div className="formula-card-head">
+      <div
+        className="formula-card-head"
+        onPointerDown={pinned ? onDragStart : undefined}
+        title={pinned ? 'Drag to move' : undefined}
+      >
+        {pinned && <span className="formula-card-grip" aria-hidden="true">⠿</span>}
         <div className="formula-card-heading">
           <span className="formula-card-kicker">{pinned ? 'Pinned calculation' : 'Calculation'}</span>
           <strong>{trace.title}</strong>
@@ -113,7 +120,9 @@ function FormulaCard({
         </section>
       ))}
       <p className="formula-card-hint">
-        {pinned ? 'Click outside or press Esc to close.' : 'Click the number to pin the breakdown.'}
+        {pinned
+          ? 'Drag the header to move · Click outside or press Esc to close.'
+          : 'Click the number to pin the breakdown.'}
       </p>
     </div>
   );
@@ -122,11 +131,24 @@ function FormulaCard({
 export function FormulaInspectorProvider({ children, resetKey }) {
   const [hovered, setHovered] = useState(null);
   const [pinned, setPinned] = useState(null);
+  const [dragging, setDragging] = useState(false);
   const [position, setPosition] = useState({ left: 0, top: 0, visibility: 'hidden' });
   const cardRef = useRef(null);
+  const manualPositionRef = useRef(null);
+  const dragRef = useRef(null);
+
+  const closePinned = useCallback(() => {
+    manualPositionRef.current = null;
+    dragRef.current = null;
+    setDragging(false);
+    setPinned(null);
+  }, []);
 
   useEffect(() => {
     setHovered(null);
+    manualPositionRef.current = null;
+    dragRef.current = null;
+    setDragging(false);
     setPinned(null);
   }, [resetKey]);
 
@@ -150,25 +172,46 @@ export function FormulaInspectorProvider({ children, resetKey }) {
 
   const togglePin = useCallback((trace, anchor) => {
     if (!trace || !anchor) return;
+    manualPositionRef.current = null;
+    dragRef.current = null;
+    setDragging(false);
     setPinned((current) => (
       current?.trace?.id === trace.id ? null : { trace, anchor }
     ));
     setHovered(null);
   }, []);
 
-  const closePinned = useCallback(() => {
-    setPinned(null);
-  }, []);
+  const handleDragStart = useCallback((event) => {
+    if (!pinned || event.button !== 0) return;
+    if (event.target?.closest?.('button')) return;
+    const card = cardRef.current;
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    dragRef.current = {
+      pointerId: event.pointerId,
+      offsetX: event.clientX - rect.left,
+      offsetY: event.clientY - rect.top,
+      width: rect.width,
+      height: rect.height,
+    };
+    try {
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    } catch (error) {
+      // Pointer capture is optional; window-level pointer listeners still move the card.
+    }
+    setDragging(true);
+    event.preventDefault();
+  }, [pinned]);
 
   useEffect(() => {
     if (!pinned) return undefined;
     const handlePointerDown = (event) => {
       if (cardRef.current?.contains(event.target)) return;
       if (event.target?.closest?.('[data-formula-id]')) return;
-      setPinned(null);
+      closePinned();
     };
     const handleKeyDown = (event) => {
-      if (event.key === 'Escape') setPinned(null);
+      if (event.key === 'Escape') closePinned();
     };
     document.addEventListener('pointerdown', handlePointerDown, true);
     document.addEventListener('keydown', handleKeyDown);
@@ -176,7 +219,44 @@ export function FormulaInspectorProvider({ children, resetKey }) {
       document.removeEventListener('pointerdown', handlePointerDown, true);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [pinned]);
+  }, [pinned, closePinned]);
+
+  useEffect(() => {
+    if (!dragging) return undefined;
+    const handlePointerMove = (event) => {
+      const drag = dragRef.current;
+      if (!drag || event.pointerId !== drag.pointerId) return;
+      const card = cardRef.current;
+      const rect = card?.getBoundingClientRect();
+      const width = rect?.width || drag.width;
+      const height = rect?.height || drag.height;
+      const margin = 6;
+      let left = event.clientX - drag.offsetX;
+      let top = event.clientY - drag.offsetY;
+      left = Math.max(margin, Math.min(left, window.innerWidth - width - margin));
+      top = Math.max(margin, Math.min(top, window.innerHeight - height - margin));
+      manualPositionRef.current = { left, top };
+      setPosition({ left, top, visibility: 'visible' });
+    };
+    const stopDragging = (event) => {
+      const drag = dragRef.current;
+      if (!drag) {
+        setDragging(false);
+        return;
+      }
+      if (event.pointerId !== undefined && event.pointerId !== drag.pointerId) return;
+      dragRef.current = null;
+      setDragging(false);
+    };
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', stopDragging);
+    window.addEventListener('pointercancel', stopDragging);
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', stopDragging);
+      window.removeEventListener('pointercancel', stopDragging);
+    };
+  }, [dragging]);
 
   useEffect(() => {
     if (!activeTrace) return undefined;
@@ -217,6 +297,11 @@ export function FormulaInspectorProvider({ children, resetKey }) {
       ));
       return undefined;
     }
+    if (pinned && active === pinned && manualPositionRef.current) {
+      const manual = manualPositionRef.current;
+      setPosition({ left: manual.left, top: manual.top, visibility: 'visible' });
+      return undefined;
+    }
     const anchor = active.anchor;
     const updatePosition = () => {
       const card = cardRef.current;
@@ -245,7 +330,7 @@ export function FormulaInspectorProvider({ children, resetKey }) {
       window.removeEventListener('resize', updatePosition);
       window.removeEventListener('scroll', updatePosition, true);
     };
-  }, [active]);
+  }, [active, pinned]);
 
   const contextValue = useMemo(() => ({
     showHover,
@@ -261,8 +346,10 @@ export function FormulaInspectorProvider({ children, resetKey }) {
         <FormulaCard
           active={active}
           pinned={Boolean(pinned) && active === pinned}
+          dragging={dragging}
           cardRef={cardRef}
           onClose={closePinned}
+          onDragStart={handleDragStart}
           style={{
             left: `${position.left}px`,
             top: `${position.top}px`,
