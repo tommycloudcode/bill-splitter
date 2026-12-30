@@ -4,7 +4,12 @@ The weekend was perfect: a cabin by the lake, groceries for everyone, a kayak re
 
 With Split Ledger, the math doesn’t have to spoil the moment.
 
-Add each expense, choose who paid, and decide who shared it. Some costs are for everyone; others belong to just a few. Adjust each person’s share with simple ratios, add a service charge when it applies, and set discounts by group. Split Ledger calculates the totals and shows who should get paid back—and who’s settled.
+Add each expense, choose who paid, and decide who shared it. Use the row **Split** button to include everyone equally, or open the custom split menu to pick just the people involved, set ratio weights, or make it **Only** one person. Custom splits show their ratio beside each share, while equal splits stay uncluttered. Add a service charge when it applies, set discounts by group, and let Split Ledger calculate the totals, each person’s share, and a clear settle-up plan showing who should get paid back—and who’s settled.
 
-Plans change? Duplicate a ledger, add another tab, or rearrange your expenses. Made a mistake? Undo it. Your ledgers save automatically on your device, ready when you need them.
+Your **local profile** keeps your name, avatar color, and a reusable **Friends** list for setting up new ledgers faster. New blank ledgers start with you and your friends, while each existing ledger keeps its own people and settings. Preferences for currency, settlement strategy, date format, and number formatting can be set as defaults for future ledgers.
 
+Plans change? Duplicate a ledger, add another tab, or rearrange your expenses. Made a mistake? Undo it, redo it, or open the **History** panel to jump back to an earlier step—even after a reload. Your ledgers save automatically on your device, copy as an image or text summary when you want to share them, and badge favicons keep the tab easy to find.
+
+When you need a backup across browsers, connect the optional **Google Drive backup**. Split Ledger checks for an existing backup first, shows what it contains before replacing it, and lets you restore a preview before changing local data. Google access stays scoped to the app’s single backup file and never requires a Split Ledger account or app server.
+
+Privacy comes first: ledgers remain in your browser unless you choose Google Drive backup, and the hosted privacy policy and terms explain exactly how local and optional Google data are handled. Split Ledger keeps the math simple and the memories intact.

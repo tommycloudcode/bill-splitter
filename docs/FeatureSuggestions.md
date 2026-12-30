@@ -2,7 +2,7 @@
 
 Ideas based on `README.md`, `docs/Story.md`, `docs/BuildFromScratch.md`, and the current implementation in `src/`. They fit the existing local-first, spreadsheet-style app.
 
-Last reviewed: 2026-12-24. Completed suggestions have been moved to **Implemented**, and the remaining list is renumbered.
+Last reviewed: 2026-12-30. Completed suggestions have been moved to **Implemented**, and the remaining list is renumbered.
 
 ## Implemented
 
@@ -22,19 +22,23 @@ Last reviewed: 2026-12-24. Completed suggestions have been moved to **Implemente
 - **Color-coded people**
   - People carry a color used consistently for dots in column headers, **Paid by** cells, split popover rows, settle-up hub controls and badges, and exported images.
 - **Local profile, friends, and new-ledger defaults**
-  - A top-bar profile dialog manages a local-only display name (default `Local User`) and avatar initials/color. It has no email, password, phone, or cloud sync fields.
-  - Profile **Friends** stores reusable names and colors. New blank ledgers start with the profile user first, followed by all friends in list order; existing, duplicated, and example ledgers keep their own people.
+  - A top-bar profile dialog manages a local-only display name (default `Local User`) and avatar initials/color. It has no Split Ledger account, email, password, phone, or cloud sync fields.
+  - Profile **Friends** stores reusable names and colors. New blank ledgers start with the profile user first, followed by all friends in list order; existing, duplicated, and example ledgers keep their own people. Profile and friend edits stay outside ledger undo history.
   - Profile defaults seed new ledgers only: currency, settlement strategy, service-charge and discount toggles, date format, and number/locale formatting.
-  - The profile dialog shows approximate local storage used, ledger/tab counts, last saved time, reset preferences (keeping ledgers and friends), privacy/terms links, and the confirmed **Delete all data** action.
+  - The profile dialog shows approximate browser storage used (including IndexedDB history via browser storage estimate when available), ledger/tab counts, last saved time, reset preferences (keeping ledgers and friends), privacy/terms links, and the confirmed **Delete all data** action.
 - **Undo/redo history panel**
   - The top-bar **History** menu lists undo operations newest-first and redo operations in redo order, with a step count and one-click jump to any history point.
   - Jumping to an earlier entry moves skipped steps into redo (and jumping forward clears skipped future steps), focusing the affected tab.
   - The panel updates while open when using undo shortcuts, closes on Escape or outside click with focus restored, and persists the last 50 steps in IndexedDB so undo/redo survives reloads. Profile and friend edits remain outside ledger history.
 - **Optional manual Google Drive backup**
   - Configured with a public `VITE_GOOGLE_CLIENT_ID`; no client secret or app backend. Opening the profile loads Google Identity Services when configured, and the user explicitly connects with `openid email profile` plus `drive.file` scope.
-  - **Back up to Google Drive** writes a readable `split-ledger-backup.json` containing ledgers/tabs, profile preferences, and friends; undo history stays local. If a backup already exists, the app reads it first and shows a replace confirmation comparing cloud vs local summaries and backup time (Cancel focused by default, with an extra fresh-browser/example-ledger warning). **Restore from Google Drive** validates the file, previews titles/counts/backup time, then replaces local ledgers/profile/friends and resets undo history only after confirmation.
+  - **Back up to Google Drive** writes a readable `split-ledger-backup.json` containing ledgers/tabs, profile preferences, and friends; undo history stays local. If a backup already exists, the app reads it first and shows a replace confirmation comparing cloud vs local titles/counts and cloud modified time (Cancel focused by default), with an extra fresh-browser/example-ledger warning. Existing unreadable files are flagged before replacement. **Restore from Google Drive** validates the file, previews titles/counts/backup time, then replaces local ledgers/profile/friends and resets undo history only after confirmation.
   - Supports **Disconnect** (clears memory session and attempts token revocation) and confirmed **Delete Google Drive backup**. Tokens stay only in memory. **Delete all data** clears local data only, not the Drive copy.
   - Production CSP allows Google sign-in/Drive endpoints, and the Pages workflow optionally receives `VITE_GOOGLE_CLIENT_ID` from a repository variable.
+- **Data integrity and hosted site foundations**
+  - ID generation remains unique even when `crypto.randomUUID` is unavailable; loading/restoring ledgers repairs duplicate person IDs and copies corresponding split ratios so headers remain editable/deletable.
+  - Relative Vite asset paths plus `public/CNAME` support both the custom domain (`https://split.chloetang.com/`) and the legacy GitHub Pages project path (`https://tommycloudcode.github.io/bill-splitter/`); favicons (`svg`, `ico`, 120×120 PNG) match the brand mark.
+  - Hosted `privacy.html` and `terms.html` are generated from `PRIVACY.md`/`TERMS.md` during `predev`/`prebuild`, avoiding duplicate Markdown/HTML maintenance. Legal content includes Google user-data access/use/sharing/protection/retention disclosures and Limited Use language.
 - **Also added since the original list:** privacy/terms/third-party notices, the **Delete all data** control, production CSP injection, CI dependency audit, and Dependabot updates.
 
 ## Remaining suggestions
@@ -63,7 +67,7 @@ Last reviewed: 2026-12-24. Completed suggestions have been moved to **Implemente
 
 6. **Receipt attachments and itemization**
    - Attach a receipt image per expense (stored as a compressed data URL, with size warnings) and/or split one receipt into line items assigned to different people.
-   - Given the localStorage-only scope, consider a strict size cap or IndexedDB if images become a real feature.
+   - Given the browser-only storage scope (IndexedDB is already used for history), consider a strict size cap or IndexedDB for receipts if images become a real feature.
 
 7. **Recorded repayments**
    - Net balances currently treat the ledger as unsettled forever. Adding “record payment” entries (payer → recipient, amount, date) would let people mark partial settlements and reduce displayed balances without editing the original expenses.
@@ -94,10 +98,14 @@ Last reviewed: 2026-12-24. Completed suggestions have been moved to **Implemente
     - Add “duplicate group” and a small library of reusable templates (e.g. “Trip”, “Household”, “Dinner”) for quick setup of new tabs.
     - Since `duplicateTab` and `cloneLedger` already exist, duplicating a group is a natural extension.
 
-14. **Friend-aware add-person flow**
+14. **Google Drive backup overwrite hardening**
+    - Existing backups now require confirmation before replacement. Further hardening: compare normalized cloud/local content fingerprints and no-op when identical; store last-backed-up `fileId`/version/modifiedTime/fingerprint locally so the confirmation can be skipped only when the cloud file is unchanged since this browser last backed up; use Drive revision/ETag preconditions to catch concurrent uploads from another device.
+    - Optional extras: download the existing cloud backup from the replace dialog, offer **Restore cloud backup** alongside **Replace**, or save an overwrite as a separate timestamped backup file instead of replacing.
+
+15. **Friend-aware add-person flow**
     - Profile friends currently seed new blank ledgers only. When adding a person inside an existing ledger, offer a picker of saved friends, plus a **Save to my friends** option for newly entered names.
     - Optional follow-ups: reorder friends from the profile, and archive friends you no longer split with without deleting them from old ledgers.
 
 ## Suggested first slice
 
-With settle-up, sharing, row-level split controls, color-coded people, local profiles/friends, and optional Google Drive backup now in place, the highest-value next items are **local CSV/JSON export/import** (offline backup and spreadsheet use), **percentage/exact split modes**, and **recorded repayments** while staying within the app’s current browser-only architecture.
+With settle-up, sharing, row-level split controls, color-coded people, local profiles/friends, hosted legal pages, and optional Google Drive backup/replace confirmation now in place, the highest-value next items are **local CSV/JSON export/import** (offline backup and spreadsheet use), **percentage/exact split modes**, **recorded repayments**, and Google Drive backup conflict hardening while staying within the app’s browser-first architecture.

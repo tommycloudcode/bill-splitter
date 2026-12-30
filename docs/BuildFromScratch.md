@@ -1,13 +1,14 @@
 # Build a bill-splitting ledger application
 
-Build a polished, interactive bill-splitting app using React and Vite. It should work entirely in the browser, save automatically to localStorage, and support multiple independent ledgers.
+Build a polished, interactive bill-splitting app using React and Vite. It should work entirely in the browser, save ledgers/profile automatically to `localStorage`, keep undo history in IndexedDB, and support multiple independent ledgers. An optional manual Google Drive backup/restore is available when configured; there is no app-operated server or Split Ledger account system.
 
 ## Main interface
 
-- Show a branded header with Undo and Redo controls and an “Add example” action.
+- Show a branded header with **Undo**, **Redo**, and **History** controls, a local **Profile** button (initials/avatar, display name), and an **Add example** action.
 - Display one ledger per tab. The active tab shows that ledger’s title, date, settings, groups, expense tables, and settlement summary.
 - Use a clean, responsive layout with purple accents, clear drag handles, hover/focus cues for editable fields, and horizontal scrolling for wide tables on smaller screens.
 - Show brief status notices for actions, validation problems, and persistence errors.
+- Provide brand favicons (`favicon.svg`, `favicon.ico`, and a 120×120 PNG version).
 
 ## Ledgers and tabs
 
@@ -16,16 +17,44 @@ Each ledger has:
 - A currency setting: CNY, USD, HKD, EUR, or Credits. Credits displays amounts without a currency symbol.
 - A list of people, groups, and expenses.
 - Per-ledger switches for service charge and discount.
+- Per-ledger display defaults seeded from the profile when created: date format and number/locale formatting.
 
 Provide tab actions to:
-- Add a blank ledger. Give it a unique name (e.g. “New ledger”, then “New ledger (2)”) and the current date.
-- Add a fresh copy of the example ledger.
-- Duplicate a ledger, inserting the copy beside the original and giving it a unique “copy” title.
+- Add a blank ledger. Give it a unique name (e.g. “New ledger”, then “New ledger (2)”) and the current date. Seed its people with the profile user first, followed by all saved profile friends in list order; apply the profile’s new-ledger defaults (currency, settlement strategy, service-charge/discount toggles, date format, and locale).
+- Add a fresh copy of the fictional example ledger using its fixed sample people and settings.
+- Duplicate a ledger, inserting the copy beside the original and giving it a unique “copy” title. Duplicates keep the source ledger’s people and settings.
 - Rename a tab inline. Tab titles must be unique, ignoring case.
 - Remove a tab after confirmation. Keep at least one tab.
 - Reorder tabs by dragging the handle. Show an amber source-tab cue and a purple before/after drop marker. Use the visible drop cue as the authoritative destination, so releasing slightly outside a tab does not lose the move.
 
 Changing the active tab is not an undoable operation. Save the active tab with the workspace.
+
+## Profile, friends, and new-ledger defaults
+
+- A local-only **Profile** dialog is available from the top bar. It stores data in this browser only, with no Split Ledger account, email, password, phone, or cloud sync fields.
+- Profile identity:
+  - Display name, defaulting to `Local User`.
+  - Automatic initials from the display name.
+  - Avatar color selected from six palette colors.
+  - Visible note: “Local only · stored in this browser.”
+- **Friends**:
+  - Add, rename, recolor, and remove friends; each friend has a name (up to 24 characters) and a color.
+  - Validate non-empty names, prevent duplicate friend names (case-insensitive), and prevent a friend from using the profile display name.
+  - Friends are reusable templates for new blank ledgers only. Editing or removing a friend does not alter existing ledgers.
+  - Order friends by list order; after the profile user, they become the default people columns in new blank ledgers.
+- **Defaults for new ledgers** (seed future ledgers only):
+  - Default currency: CNY, USD, HKD, EUR, or Credits.
+  - Default settlement strategy: Greedy or Hub (first person).
+  - Default service-charge and discount enabled toggles.
+  - Date format: long, short/medium, or ISO.
+  - Number/locale formatting: English (US/UK), Deutsch, Français, Simplified/Traditional Chinese.
+- Show profile local data:
+  - Approximate browser storage used, using `navigator.storage.estimate()` when available and falling back to counting localStorage keys.
+  - Ledger and tab counts, and last local save time.
+  - “Saved automatically in this browser” status.
+  - Privacy and Terms links to hosted static pages.
+  - **Reset profile preferences**, which resets identity/defaults while keeping ledgers and friends.
+  - Confirmed **Delete all data**, which clears local ledgers, profile/friends, last-saved timestamp, and IndexedDB history; it does not delete a Google Drive backup.
 
 ## Groups
 
@@ -51,26 +80,39 @@ Render each group as a table with columns in this order:
 5. Discount (only when discount is enabled)
 6. Discounted (only when discount is enabled)
 7. Paid by
-8. One split column per person
+8. One share column per person
 9. Row actions
 
 An expense row supports:
 - Editable item name and charge. Use pencil/hover/focus cues to signal editability.
-- A payer selector.
+- A payer selector showing the current payer’s color dot beside the dropdown.
 - A service-charge checkbox when that feature is enabled.
-- Per-person split inclusion and ratio controls.
+- Read-only per-person share amounts: included people show their allocated currency amount; excluded people show `—`.
+- A custom ratio badge showing the actual numeric ratio beside a share only when included ratios are unequal (custom/non-equal split). Equal splits show shares without ratio badges.
+- A segmented **Split** action:
+  - The left **Split** button includes everyone in the current ledger and sets every ratio to 1 (equal split).
+  - The right dropdown arrow opens the custom split popover.
 - Duplicate and remove actions.
 - A drag handle for reordering or moving the row between groups.
 
 Provide controls to insert an expense before a row, at the end of a group, or as the first item in an empty group. A new expense has a blank name, zero charge, the first person as payer, service charge applied, and a split ratio of 1 for every current person.
 
-### Split ratios
+### Custom split popover
 
-- A checked person participates in the split; an unchecked person has ratio zero.
-- Ratios are non-negative and support up to two decimal places. A ratio of 1 represents one equal share; other values are weights.
-- Allocate each expense proportionally among people with positive ratios. Do not assign leftover cents to a particular person; retain proportional shares and format them to currency precision for display.
-- At least one person must remain selected for each expense. Disable the checkbox for the last selected person.
-- Show each selected person’s allocated share in their split cell.
+- Each person row shows their color dot, name, **Only** action, include checkbox, ratio input, and allocated share.
+- The popover toolbar provides **Split equally** among currently included people and **Select all**.
+- **Only** makes that person the sole participant with ratio 1 and sets every other ratio to 0; it is disabled/highlighted for the current sole person.
+- Checkboxes include/exclude people. The last included person’s checkbox is disabled.
+- Ratios are non-negative and support up to two decimal places. A ratio of 1 represents one equal share; other positive values are weights.
+- Footer shows included-person count and split type (`equal split` or `custom ratios`), plus **Done**.
+- Escape or outside click closes the popover, and focus returns to its trigger.
+- Split changes are undoable as one grouped ledger action.
+
+### Split math
+
+- Allocate each expense proportionally among people with positive ratios using `allocateShares`. Do not assign leftover cents to a particular person; retain proportional shares and format them to currency precision for display.
+- At least one person must remain included for each expense.
+- Zero ratios exclude people and show `—` in their share column.
 
 ### Adding and removing people
 
@@ -79,6 +121,8 @@ Provide controls to insert an expense before a row, at the end of a group, or as
 - Allow people to be renamed, removed, and reordered by dragging their column.
 - Keep at least one person. On removal, remove their ratios and reassign any expense they paid to a remaining person. If removing them leaves an expense with no selected participants, select all remaining people with equal ratios.
 - Show a before/after marker and source styling while reordering people.
+- Show color-coded person dots consistently in column headers, paid-by cells, split popovers, settle-up hub controls/badges, and exported images.
+- Generate unique IDs even when `crypto.randomUUID` is unavailable; repair duplicate person IDs on load/restore by renaming duplicates and copying matching ratios so existing ledgers remain editable/deletable.
 
 ### Expense drag-and-drop
 
@@ -121,26 +165,65 @@ Provide controls to insert an expense before a row, at the end of a group, or as
   `balance = amount paid − allocated share`
 - Positive balance means “gets back”; negative means “owes”; zero means “settled”.
 - Attribute each row’s final discounted amount to its selected payer.
-- Format monetary amounts to two decimal places with the selected currency symbol; format negative monetary values in parentheses.
+- Format monetary amounts to two decimal places with the selected currency symbol and ledger locale; format negative monetary values in parentheses.
+- Show a suggested **Settle up** plan drawn as flat arrows in the **Net balance** row, with person badges using their color dots and labels for amounts.
+- Let users choose **Greedy** or **Hub: [person]** in the settle-up strategy dropdown; Hub routes transfers through a selected collector.
+- Show the settlement disclaimer: suggestions are estimates; verify totals and amounts before sending money. Include it in the app, exported images, and exported text.
 
-## Undo and redo
+## Copy, share, and exports
 
-- Provide a shared undo/redo history for edits in every ledger and all tab operations: creating, duplicating, renaming, removing, and reordering tabs.
+- **Copy as image** renders a read-only PNG of the active ledger table without input controls. It mirrors the table layout, color-coded people, custom ratio badges only when non-equal, and settlement disclaimer. If clipboard image writing is unavailable, download the PNG instead.
+- **Copy as text** copies a plain-text summary with ledger title/date/currency, groups, items, splits, subtotals, grand totals, paid totals, net balances, settle-up transfers, and settlement disclaimer.
+- Preserve all monetary/split exports using the ledger’s currency, locale, date format, and calculation rules.
+
+## Undo, redo, and history
+
+- Provide a shared undo/redo history for edits in every ledger and all tab operations: creating/duplicating/renaming/removing/reordering tabs, people/group/expense edits, split changes, and feature toggles. Profile and friend edits are outside ledger history.
 - Do not add history entries for simply selecting a tab.
-- Keep history in memory during the session and persist the latest 50 steps in IndexedDB so undo/redo survives reloads; clear it with **Delete all data**.
+- Keep the latest 50 steps in memory during the session and persist history in IndexedDB database `split-ledger-history` (object store `history`) so undo/redo survives reloads. Clear history with **Delete all data** or site data clearing.
+- Keep history capsules (`present`, `past`, `future`) and action descriptions per step; only restore persisted history when its present state matches the current saved workspace; otherwise discard and replace safely.
 - Group rapid edits to the same field into one history step (approximately 750 ms).
+- Add a top-bar **History** panel:
+  - Lists undo operations newest-first and redo operations in redo order, with step count.
+  - Clicking an entry jumps to that history point, moving skipped steps into redo or clearing skipped future steps, and focusing the affected tab.
+  - Updates live while using undo shortcuts, closes on Escape/outside click with focus returned to the trigger.
 - Undo/redo should focus the ledger affected by the operation when that tab exists. Undoing removal should restore and focus the removed tab; redoing it should select a remaining tab.
-- Show the upcoming operation and ledger name in the Undo/Redo button tooltip on hover or keyboard focus.
-- Support Ctrl/⌘+Z for undo, Ctrl+Y for redo, and Ctrl/⌘+Shift+Z for redo.
+- Show the upcoming operation and ledger name in Undo/Redo tooltips on hover or keyboard focus.
+- Support Ctrl/⌘+Z for undo, Ctrl+Shift+Z for redo, Ctrl+Y for redo, and handle modifier edge cases.
 
-## Persistence and migration
+## Persistence, migration, and data safety
 
-- Automatically save `{ tabs, activeTabId }` to browser localStorage after changes.
-- Use the key `split-ledger-v1`.
-- On startup, load saved ledgers and validate/normalize their data. If no saved data exists, show the example ledger.
-- Migrate the earlier single-ledger format into a one-tab workspace. Preserve legacy expense/group data where possible, including inferring group discount factors from old discount amounts.
-- Handle localStorage/IndexedDB read/write failures with a visible notice rather than silently pretending data was saved.
-- Optional manual Google Drive backup is available when `VITE_GOOGLE_CLIENT_ID` is configured; it is not automatic cloud sync and stores backups only in the user's own Drive.
+- Automatically save workspace `{ tabs, activeTabId }` to `localStorage` under `split-ledger-v1`.
+- Save local profile/preferences/friends under `split-ledger-profile-v1` and last-save timestamp under `split-ledger-last-saved-v1`.
+- Save undo/redo history in IndexedDB database `split-ledger-history` (key `history`/`current`), with validation and safe fallback if IndexedDB is unavailable or saves fail.
+- On startup, load saved ledgers and validate/normalize their data. If no saved data exists, show the example ledger. If localStorage/IndexedDB fails, show a visible notice rather than pretending data was saved.
+- Normalize legacy formats and defaults, including normalizing old single-ledger workspaces, inferring group discount factors, currency/date/number formats, and repairing duplicate person IDs.
+- Prevent history persistence from blocking ledger saving; clear both local data keys and IndexedDB history with **Delete all data**.
+- Show approximate storage use in the profile dialog and a visible last-saved time.
+
+## Optional Google Drive backup
+
+- Optional manual Google Drive backup is available only when `VITE_GOOGLE_CLIENT_ID` is configured; no client secret or app backend is used. The app uses Google Identity Services token flow with scopes `openid email profile https://www.googleapis.com/auth/drive.file`, and stores OAuth tokens only in memory for the current tab.
+- Profile dialog offers **Continue with Google**, **Disconnect**, **Back Up to Google Drive**, **Restore from Google Drive**, and confirmed **Delete Google Drive backup** actions. If configuration is missing, explain that Drive backup is not configured.
+- Backups are a readable `split-ledger-backup.json` in the user’s own Google Drive containing ledgers/tabs, profile preferences, and friends; undo history stays local.
+- **Back up to Google Drive** checks for an existing Drive file first:
+  - If none exists, creates it directly.
+  - If one exists, reads it and shows a replace confirmation comparing cloud and local ledger titles, ledger/expense/friend counts, and cloud modified time. Cancel is focused by default; confirmation is required before overwrite.
+  - If the local browser appears to contain only the untouched example ledger, show an extra warning recommending **Restore from Google Drive** instead.
+  - Invalid/unreadable existing backups are identified in the confirmation before replacement.
+- **Restore from Google Drive** downloads and validates the file, previews titles/counts/backup time, then replaces local ledgers/profile/friends and clears undo history only after explicit confirmation.
+- **Disconnect** clears the in-memory session and attempts Google token revocation. **Delete Google Drive backup** requires confirmation.
+- **Delete all data** clears local browser data only and does not delete the Google Drive backup.
+- CSP allows Google Identity Services and Drive API endpoints (`accounts.google.com`, `oauth2.googleapis.com`, `www.googleapis.com`).
+- Document optional Google Cloud setup in README (Drive API, OAuth consent, Web client ID, authorized JavaScript origins for local/custom/legacy domains). Never expose a client secret or service-account key in frontend code.
+
+## Hosting and legal pages
+
+- The production build uses relative asset paths (`base: './'`) so the same build works at a custom-domain root (e.g. `https://split.chloetang.com/`) and the legacy GitHub Pages project path (`https://tommycloudcode.github.io/bill-splitter/`).
+- Include `public/CNAME` for the configured custom domain; removing/overriding it allows the legacy project URL deployment.
+- Hosted legal pages `privacy.html` and `terms.html` are generated from `PRIVACY.md` and `TERMS.md` by `scripts/generate-legal-pages.mjs` before dev/build, avoiding duplicated HTML/Markdown maintenance. Generated outputs are git-ignored.
+- Link hosted Privacy/Terms pages from the app footer and profile using `BASE_URL` so links work under both deployment bases.
+- Document Google OAuth setup, custom domain ownership/HTTPS requirements, and Cloudflare/Google verification prerequisites.
 
 ## Example starting ledger
 
@@ -164,4 +247,4 @@ Seed the first run with:
 
 ## Scope
 
-This is a browser-only application: no login, server, cloud sync, or external database. Persist ledgers on the current device using localStorage.
+This is a browser-first application with no app-operated server, no Split Ledger accounts, no automatic cloud sync, and no external database. Local ledgers/profile use `localStorage`, undo history uses IndexedDB, and optional manual Google Drive backup/restore uses the user’s own Google Drive when configured.
