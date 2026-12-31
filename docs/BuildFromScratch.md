@@ -240,20 +240,22 @@ Provide controls to insert an expense before a row, at the end of a group, or as
 Seed the first run with:
 - Title: “Pine Lake Weekend”; date: 2026-06-20; currency: CNY.
 - People: Avery, Jordan, Quinn.
-- Groups: “Trip expenses” (discount factor 0.85) and “Shared expenses” (factor 1.0). Both have 0% service charge.
+- Groups: “Trip expenses” (10% service charge, discount factor 0.85) and “Shared expenses” (0% service charge, factor 1.0).
 - Trip expenses:
-  - Lakeside cabin — 1280, paid by Quinn, split Avery/Quinn.
-  - Market groceries — 346.80, paid by Quinn, split Avery/Quinn.
-  - Solar lantern — 86.50, paid by Quinn, split Avery/Quinn.
-  - Kayak rental — 420, paid by Quinn, split Avery.
-  - Parking pass — 90, paid by Quinn, split Quinn.
-  - Guided nature walk — 540, paid by Quinn, split Avery.
-  - Late checkout — 180, paid by Quinn, split Jordan.
+  - Lakeside cabin — formula `1200 + 80` = 1280, paid by Quinn, split Avery 1 / Quinn 2; Jordan excluded (custom ratios and excluded person).
+  - Market groceries — formula `(120 + 80) + (50 + 16.80) + (40 + 40)` = 346.80, paid by Avery, split Avery/Quinn equally; Jordan excluded (long formula wrapping).
+  - Solar lantern — formula `2 * 43.25` = 86.50, paid by Quinn, split Avery/Quinn.
+  - Kayak rental — plain number 420, paid by Avery, split Only Avery (single-person split and no formula text).
+  - Parking pass — formula `180 / 2` = 90, paid by Quinn, split Only Quinn, service charge opted out (unchecked row checkbox).
+  - Guided nature walk — formula `600 - 60` = 540, paid by Jordan, split Avery/Quinn (payer not in the split).
+  - Late checkout — formula `2 * 90` = 180, paid by Quinn, split Only Jordan.
 - Shared expenses:
-  - Campfire barbecue — 268.40, paid by Quinn, split equally among all.
-  - Picnic lunch — 315.60, paid by Avery, split equally among all.
-  - Cafe drinks — 126, paid by Jordan, split equally among all.
-  - Local bakery treats — 84, paid by Avery, split equally among all.
+  - Campfire barbecue — formula `4 * 67.10` = 268.40, paid by Quinn, split equally among all.
+  - Picnic lunch — formula `3 * 105.20` = 315.60, paid by Avery, split equally among all.
+  - Cafe drinks — formula `(12 + 9) * 6` = 126, paid by Jordan, split equally among all.
+  - Local bakery treats — formula `7 * 12` = 84, paid by Avery, split Avery 1 / Jordan 1 / Quinn 2 (custom ratio badges in shared group).
+  - Reservation refund — formula `-(10 * 3)` = -30, paid by Quinn, split equally among all (negative formula result and negative charge).
+- Together the example demonstrates all charge formula operators/parentheses, service charge and row-level opt-out, group discounts, custom/equal/Only splits, excluded people, multiple payers, a negative refund, formula wrapping, copies with formulas, and nonzero settle-up transfers.
 
 ## Scope
 

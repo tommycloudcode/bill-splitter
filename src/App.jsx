@@ -32,6 +32,7 @@ import TabRemovalDialog from './components/TabRemovalDialog.jsx';
 import { buildLedgerTextSummary } from './exportLedger.js';
 import { createBackupDocument, parseBackupDocument, summarizeBackup } from './backup.js';
 import { evaluateChargeFormula, isPlainChargeNumber } from './chargeFormula.js';
+import { defaultLedger } from './exampleLedger.js';
 import {
   deleteBackupFromDrive,
   fetchGoogleAccount,
@@ -63,45 +64,6 @@ const HISTORY_GROUP_WINDOW_MS = 750;
 const GROUP_DRAG_TYPE = 'application/x-split-ledger-group';
 const TAB_DRAG_TYPE = 'application/x-split-ledger-tab';
 let idFallbackCounter = 0;
-
-const initialPeople = [
-  { id: 'avery', name: 'Avery', color: '#6678db' },
-  { id: 'jordan', name: 'Jordan', color: '#28a58d' },
-  { id: 'quinn', name: 'Quinn', color: '#e3a347' },
-];
-
-const initialExpenses = [
-  { id: 'cabin', groupId: 'trip', name: 'Lakeside cabin', amount: 1280, payer: 'quinn', ratios: { avery: 1, quinn: 1 } },
-  { id: 'groceries', groupId: 'trip', name: 'Market groceries', amount: 346.80, payer: 'quinn', ratios: { avery: 1, quinn: 1 } },
-  { id: 'lantern', groupId: 'trip', name: 'Solar lantern', amount: 86.50, payer: 'quinn', ratios: { avery: 1, quinn: 1 } },
-  { id: 'kayak', groupId: 'trip', name: 'Kayak rental', amount: 420, payer: 'quinn', ratios: { avery: 1 } },
-  { id: 'parking', groupId: 'trip', name: 'Parking pass', amount: 90, payer: 'quinn', ratios: { quinn: 1 } },
-  { id: 'nature-walk', groupId: 'trip', name: 'Guided nature walk', amount: 540, payer: 'quinn', ratios: { avery: 1 } },
-  { id: 'checkout', groupId: 'trip', name: 'Late checkout', amount: 180, payer: 'quinn', ratios: { jordan: 1 } },
-  { id: 'bbq', groupId: 'shared', name: 'Campfire barbecue', amount: 268.40, payer: 'quinn', ratios: { avery: 1, jordan: 1, quinn: 1 } },
-  { id: 'picnic', groupId: 'shared', name: 'Picnic lunch', amount: 315.60, payer: 'avery', ratios: { avery: 1, jordan: 1, quinn: 1 } },
-  { id: 'cafe', groupId: 'shared', name: 'Cafe drinks', amount: 126, payer: 'jordan', ratios: { avery: 1, jordan: 1, quinn: 1 } },
-  { id: 'bakery', groupId: 'shared', name: 'Local bakery treats', amount: 84, payer: 'avery', ratios: { avery: 1, jordan: 1, quinn: 1 } },
-];
-
-const defaultLedger = {
-  title: 'Pine Lake Weekend',
-  date: '2026-06-20',
-  people: initialPeople,
-  expenses: initialExpenses,
-  groups: [
-    { id: 'trip', name: 'Trip expenses', discountFactor: 0.85, serviceChargePercent: 0 },
-    { id: 'shared', name: 'Shared expenses', discountFactor: 1, serviceChargePercent: 0 },
-  ],
-  defaultGroupId: 'trip',
-  currency: 'CNY',
-  serviceChargeEnabled: true,
-  discountEnabled: true,
-  settlementStrategy: 'greedy',
-  hubCollectorId: null,
-  dateFormat: 'long',
-  numberLocale: 'en-US',
-};
 
 function cloneLedger(ledger) {
   return {

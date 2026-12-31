@@ -56,7 +56,7 @@ The app requests only the single `https://www.googleapis.com/auth/drive.file` sc
 
 ### Ledgers and tabs
 
-- Start with an editable example ledger (**Pine Lake Weekend**) using fictional people and expenses. Rename the ledger title and change its date inline.
+- Start with an editable example ledger (**Pine Lake Weekend**) using fictional people and expenses that demonstrates charge formulas, service charge and per-row opt-out, group discounts, custom/equal/Only splits, excluded people, a negative refund, multiple payers, and settle-up transfers. Rename the ledger title and change its date inline.
 - Change the display currency: **CNY**, **USD**, **HKD**, **EUR**, or **Credits** (shown without a currency symbol).
 - Keep multiple independent ledgers as tabs. Add a blank ledger, add a fresh copy of the example ledger with **Add example**, or duplicate an existing ledger.
 - Rename tabs inline (titles stay unique, ignoring case), drag tabs to reorder them, and remove a tab after confirmation. At least one tab is always kept.
