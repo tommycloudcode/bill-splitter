@@ -1,4 +1,5 @@
 import React from 'react';
+import { sanitizeChargeFormulaInput } from '../chargeFormula.js';
 import {
   createFormulaTrace,
   formulaOperator,
@@ -58,6 +59,10 @@ export default function ExpenseRow({
   const isCustomSplit = includedCount > 0
     && includedRatios.some((ratio) => ratio !== includedRatios[0]);
   const expenseName = expense.name?.trim() || 'expense';
+  const amountExpression = typeof expense.amountExpression === 'string'
+    ? expense.amountExpression.trim()
+    : '';
+  const chargeResultText = formatCharge(expense.amount);
   const payerPerson = people.find((person) => person.id === expense.payer);
   const splitPopoverId = `split-popover-${String(expense.id).replace(/[^a-zA-Z0-9_-]/g, '-')}`;
   const groupId = expense.groupId ?? group?.id ?? '';
@@ -175,25 +180,52 @@ export default function ExpenseRow({
       </td>
       <td data-formula-cell={`charge:${expense.id}`}>
         <label className="sr-only" htmlFor={`amount-${expense.id}`}>Item charge</label>
-        <span className="editable-text-wrap charge-number-wrap">
-          <input
-            id={`amount-${expense.id}`}
-            className="money-input charge-input"
-            type="text"
-            inputMode={isEditingAmount ? 'decimal' : 'none'}
-            readOnly={!isEditingAmount}
-            value={isEditingAmount ? editingAmount.value : formatCharge(expense.amount)}
-            onFocus={(event) => {
-              setEditingAmount({ id: expense.id, value: String(expense.amount) });
-              event.currentTarget.select();
-            }}
-            onChange={(event) => setEditingAmount((current) => current?.id === expense.id
-              ? { ...current, value: event.target.value }
-              : current)}
-            onBlur={() => finishAmountEdit(expense.id)}
-          />
-          <span className="editable-pencil" aria-hidden="true">✎</span>
-        </span>
+        {isEditingAmount ? (
+          <span className="editable-text-wrap charge-number-wrap">
+            <input
+              id={`amount-${expense.id}`}
+              className="money-input charge-input"
+              type="text"
+              inputMode="text"
+              autoComplete="off"
+              spellCheck={false}
+              autoFocus
+              aria-label={`Charge or formula for ${expenseName}`}
+              value={editingAmount.value}
+              onFocus={(event) => event.currentTarget.select()}
+              onChange={(event) => {
+                const value = sanitizeChargeFormulaInput(event.target.value);
+                setEditingAmount((current) => current?.id === expense.id
+                  ? { ...current, value }
+                  : current);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') event.currentTarget.blur();
+              }}
+              onBlur={() => finishAmountEdit(expense.id)}
+            />
+            <span className="editable-pencil" aria-hidden="true">✎</span>
+          </span>
+        ) : (
+          <button
+            type="button"
+            className="editable-text-wrap charge-number-wrap charge-display"
+            aria-label={`Edit charge for ${expenseName}: ${chargeResultText}${amountExpression ? ` from formula ${amountExpression}` : ''}`}
+            title={amountExpression
+              ? `${amountExpression} = ${chargeResultText}`
+              : 'Edit charge or enter a formula using + - * / and parentheses'}
+            onClick={() => setEditingAmount({
+              id: expense.id,
+              value: amountExpression || String(expense.amount),
+            })}
+          >
+            {amountExpression && (
+              <span className="charge-formula-text">{amountExpression}</span>
+            )}
+            <span className="charge-result-text">{chargeResultText}</span>
+            <span className="editable-pencil" aria-hidden="true">✎</span>
+          </button>
+        )}
       </td>
       {serviceChargeEnabled && (
         <>

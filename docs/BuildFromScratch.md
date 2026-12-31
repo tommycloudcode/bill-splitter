@@ -85,6 +85,11 @@ Render each group as a table with columns in this order:
 
 An expense row supports:
 - Editable item name and charge. Use pencil/hover/focus cues to signal editability.
+- Charge accepts a number or a simple arithmetic formula containing only digits, decimal points, whitespace, `+`, `-`, `*`, `/`, and parentheses. Filter other characters as the user types.
+  - Evaluate safely with normal operator precedence and parentheses; reject malformed expressions and division by zero with a notice while leaving the previous charge unchanged.
+  - Store the rounded two-decimal result as the expense amount and preserve the original formula string when the input contains formula syntax.
+  - In view mode show the result with two decimal places and show the original formula as small left-aligned text inside the charge cell, wrapped/clamped to at most three rows.
+  - Clicking the view-mode charge enters edit mode showing the full original formula; saving an invalid formula reverts to the previous result/formula.
 - A payer selector showing the current payer’s color dot beside the dropdown.
 - A service-charge checkbox when that feature is enabled.
 - Read-only per-person share amounts: included people show their allocated currency amount; excluded people show `—`.

@@ -31,6 +31,7 @@ import ProfileDialog from './components/ProfileDialog.jsx';
 import TabRemovalDialog from './components/TabRemovalDialog.jsx';
 import { buildLedgerTextSummary } from './exportLedger.js';
 import { createBackupDocument, parseBackupDocument, summarizeBackup } from './backup.js';
+import { evaluateChargeFormula, isPlainChargeNumber } from './chargeFormula.js';
 import {
   deleteBackupFromDrive,
   fetchGoogleAccount,
@@ -207,6 +208,16 @@ function normalizeLedger(parsed) {
     const normalized = { ...expense };
     delete normalized.discount;
     delete normalized.discountMode;
+    if (typeof normalized.amountExpression === 'string') {
+      const expression = normalized.amountExpression.trim();
+      if (expression && evaluateChargeFormula(expression).ok && !isPlainChargeNumber(expression)) {
+        normalized.amountExpression = expression;
+      } else {
+        delete normalized.amountExpression;
+      }
+    } else {
+      delete normalized.amountExpression;
+    }
     return normalized;
   });
   const title = typeof parsed.title === 'string' && parsed.title.trim()
@@ -1124,19 +1135,29 @@ function App() {
     }), groupKey, description);
   }
 
-  function updateAmount(id, value) {
+  function updateAmount(id, value, expression = '') {
     const amount = roundMoney(value);
-    updateExpense(id, (expense) => ({ ...expense, amount }), `amount:${id}`);
+    const normalizedExpression = expression.trim();
+    updateExpense(id, (expense) => {
+      const next = { ...expense, amount };
+      if (normalizedExpression && !isPlainChargeNumber(normalizedExpression)) {
+        next.amountExpression = normalizedExpression;
+      } else {
+        delete next.amountExpression;
+      }
+      return next;
+    }, `amount:${id}`);
   }
 
   function finishAmountEdit(id) {
     const draft = editingAmount?.id === id ? editingAmount.value.trim() : '';
     setEditingAmount(null);
-    if (!draft || !Number.isFinite(Number(draft))) {
-      setNotice('Enter a valid charge amount.');
+    const evaluated = evaluateChargeFormula(draft);
+    if (!evaluated.ok) {
+      setNotice(evaluated.error);
       return;
     }
-    updateAmount(id, Number(draft));
+    updateAmount(id, evaluated.value, draft);
   }
 
   function updateExpenseRatio(expense, personId, draft) {
