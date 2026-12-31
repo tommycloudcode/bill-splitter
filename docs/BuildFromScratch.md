@@ -182,8 +182,8 @@ Provide controls to insert an expense before a row, at the end of a group, or as
 
 ## Copy, share, and exports
 
-- **Copy as image** renders a read-only PNG of the active ledger table without input controls. It mirrors the table layout, color-coded people, custom ratio badges only when non-equal, and settlement disclaimer. If clipboard image writing is unavailable, download the PNG instead.
-- **Copy as text** copies a plain-text summary with ledger title/date/currency, groups, items, splits, subtotals, grand totals, paid totals, net balances, settle-up transfers, and settlement disclaimer.
+- **Copy as image** renders a read-only PNG of the active ledger table without input controls. It mirrors the table layout, color-coded people, custom ratio badges only when non-equal, original charge formulas (small, up to three rows, outside the result), and settlement disclaimer. If clipboard image writing is unavailable, download the PNG instead.
+- **Copy as text** copies a plain-text summary with ledger title/date/currency, groups, items, charge formulas in `charge <result> (formula: <expression>)` form when present, splits, subtotals, grand totals, paid totals, net balances, settle-up transfers, and settlement disclaimer.
 - Preserve all monetary/split exports using the ledger’s currency, locale, date format, and calculation rules.
 
 ## Undo, redo, and history

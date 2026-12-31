@@ -23,6 +23,14 @@ export function formatSplitRatio(ratio) {
   return Number.isInteger(value) ? String(value) : String(Number(value.toFixed(2)));
 }
 
+export function formatChargeWithFormula(expense, formatCharge) {
+  const charge = formatCharge(expense.amount);
+  const expression = typeof expense.amountExpression === 'string'
+    ? expense.amountExpression.trim()
+    : '';
+  return expression ? `${charge} (formula: ${expression})` : charge;
+}
+
 function formatNetBalanceLine(signedBalance, formatMoney) {
   const rounded = Math.sign(signedBalance) * Math.round(Math.abs(signedBalance));
   if (rounded > 0) return `gets back ${formatMoney(rounded)}`;
@@ -70,7 +78,7 @@ export function buildLedgerTextSummary({
 
     for (const expense of groupExpenses) {
       const row = rowById.get(expense.id);
-      const details = [`charge ${formatCharge(expense.amount)}`];
+      const details = [`charge ${formatChargeWithFormula(expense, formatCharge)}`];
       if (serviceChargeEnabled) {
         details.push(`service charge ${row.serviceChargeCents === 0
           ? '—'

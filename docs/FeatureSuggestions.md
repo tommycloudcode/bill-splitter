@@ -23,7 +23,8 @@ Last reviewed: 2026-12-31. Completed suggestions have been moved to **Implemente
   - People carry a color used consistently for dots in column headers, **Paid by** cells, split popover rows, settle-up hub controls and badges, and exported images.
 - **Charge arithmetic formulas**
   - Charge cells accept safe inline arithmetic using numbers, `+ - * /`, and parentheses, with live filtering to allowed characters only.
-  - View mode rounds the result to two decimals and displays the original formula in small left-side text clamped to three rows; clicking reveals the full formula for editing.
+  - View mode rounds the result to two decimals and displays the original formula outside the edit control at top-left, wrapped and clamped to three rows; clicking reveals the full formula for editing.
+  - Copied images include charge formulas in their charge cells, and copied text includes `charge <result> (formula: <expression>)` for formula-backed expenses.
   - Includes parser/evaluator tests in `test/chargeFormula.test.js`.
 - **Formula inspector and net balance breakdown**
   - Hovering or focusing any computed number highlights its contributing cells and shows a floating formula card with `+`, `×`, `÷`, and `=` operators, values, and source labels.

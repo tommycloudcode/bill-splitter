@@ -158,6 +158,9 @@ export default function LedgerExportView({
                 {groupExpenses.map((expense) => {
                   const row = rowsById.get(expense.id);
                   const payerPerson = ledger.people.find((person) => person.id === expense.payer);
+                  const amountExpression = typeof expense.amountExpression === 'string'
+                    ? expense.amountExpression.trim()
+                    : '';
                   const includedRatios = ledger.people
                     .map((person) => Number(expense.ratios?.[person.id]) || 0)
                     .filter((ratio) => ratio > 0);
@@ -166,7 +169,16 @@ export default function LedgerExportView({
                   return (
                     <tr className="export-item-row" key={expense.id}>
                       <td className="export-item-name">{expense.name || 'Untitled item'}</td>
-                      <td>{formatCharge(expense.amount)}</td>
+                      <td className={`export-charge-cell ${amountExpression ? 'has-formula' : ''}`}>
+                        <span className="export-charge-content">
+                          {amountExpression && (
+                            <span className="export-charge-formula" title={amountExpression}>
+                              {amountExpression}
+                            </span>
+                          )}
+                          <span className="export-charge-result">{formatCharge(expense.amount)}</span>
+                        </span>
+                      </td>
                       {serviceChargeEnabled && (
                         <>
                           <td>{row.serviceChargeCents === 0 ? '—' : formatCharge(row.serviceChargeCents / 100)}</td>
