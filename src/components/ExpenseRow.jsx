@@ -207,24 +207,28 @@ export default function ExpenseRow({
             <span className="editable-pencil" aria-hidden="true">✎</span>
           </span>
         ) : (
-          <button
-            type="button"
-            className="editable-text-wrap charge-number-wrap charge-display"
-            aria-label={`Edit charge for ${expenseName}: ${chargeResultText}${amountExpression ? ` from formula ${amountExpression}` : ''}`}
-            title={amountExpression
-              ? `${amountExpression} = ${chargeResultText}`
-              : 'Edit charge or enter a formula using + - * / and parentheses'}
-            onClick={() => setEditingAmount({
-              id: expense.id,
-              value: amountExpression || String(expense.amount),
-            })}
-          >
+          <span className={`charge-view ${amountExpression ? 'has-formula' : ''}`}>
             {amountExpression && (
-              <span className="charge-formula-text">{amountExpression}</span>
+              <span className="charge-formula-text" title={amountExpression}>
+                {amountExpression}
+              </span>
             )}
-            <span className="charge-result-text">{chargeResultText}</span>
-            <span className="editable-pencil" aria-hidden="true">✎</span>
-          </button>
+            <button
+              type="button"
+              className="editable-text-wrap charge-display"
+              aria-label={`Edit charge for ${expenseName}: ${chargeResultText}${amountExpression ? ` from formula ${amountExpression}` : ''}`}
+              title={amountExpression
+                ? `${amountExpression} = ${chargeResultText}`
+                : 'Edit charge or enter a formula using + - * / and parentheses'}
+              onClick={() => setEditingAmount({
+                id: expense.id,
+                value: amountExpression || String(expense.amount),
+              })}
+            >
+              <span className="charge-result-text">{chargeResultText}</span>
+              <span className="editable-pencil" aria-hidden="true">✎</span>
+            </button>
+          </span>
         )}
       </td>
       {serviceChargeEnabled && (

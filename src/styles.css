@@ -227,10 +227,13 @@ h2, p { margin-top: 0; }
 .charge-number-wrap { width: 94px; flex: 0 0 94px; }
 .charge-number-wrap .charge-input { width: 100%; padding-right: 19px; }
 .charge-input[readonly] { cursor: text; }
+.charge-view { display: flex; align-items: flex-start; justify-content: flex-end; gap: 4px; width: 100%; min-height: 22px; text-align: left; }
+.charge-view.has-formula { justify-content: space-between; }
+.charge-view .charge-display { width: 94px; flex: 0 0 94px; }
+.charge-view.has-formula .charge-display { width: auto; flex: 0 0 auto; padding-left: 3px; }
 .charge-display { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; min-height: 22px; padding: 2px 19px 2px 5px; border: 1px solid transparent; border-radius: 5px; color: #414759; background: transparent; font-size: 11px; line-height: 1.2; text-align: right; cursor: text; }
 .charge-display:hover, .charge-display:focus-visible { border-color: #dddaf5; outline: 0; background: #f8f7ff; box-shadow: inset 0 0 0 1px #dddaf5; }
 .charge-display:focus-visible { outline: 2px solid #cbc8f4; outline-offset: 1px; }
-.charge-display:hover .charge-formula-text { color: #5b54bd; }
 .charge-formula-text { display: -webkit-box; flex: 1 1 auto; min-width: 0; max-height: 3.45em; overflow: hidden; color: #7d8495; font-size: 8px; font-weight: 500; line-height: 1.15; text-align: left; overflow-wrap: anywhere; word-break: break-word; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
 .charge-result-text { flex: 0 0 auto; text-align: right; font-variant-numeric: tabular-nums; }
 .money-input::-webkit-inner-spin-button { appearance: none; }
