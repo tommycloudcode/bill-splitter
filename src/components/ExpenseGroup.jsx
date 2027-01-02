@@ -11,7 +11,6 @@ import ExpenseColumns from './ExpenseColumns.jsx';
 import ExpenseRow from './ExpenseRow.jsx';
 import { FormulaTarget } from './FormulaInspector.jsx';
 import MobileExpenseCard from './MobileExpenseCard.jsx';
-import MobileGroupSummary from './MobileGroupSummary.jsx';
 import PersonDot from './PersonDot.jsx';
 
 function plainNumber(value) {
@@ -618,6 +617,7 @@ export default function ExpenseGroup({
   return (
     <section
       className={`ledger-section ${draggedGroup === groupId ? 'is-dragging' : ''} ${sectionDropPosition ? `group-drop-${sectionDropPosition}` : ''}`}
+      data-group-id={groupId}
       key={dropKey}
       onDragOver={(event) => {
         if (!isGroupDrag(event)) return;
@@ -804,36 +804,6 @@ export default function ExpenseGroup({
               )}
             </div>
           )}
-          <MobileGroupSummary
-            groupId={groupId}
-            groupName={groupName}
-            expenseCount={expenses.length}
-            groupRows={groupRows}
-            groupCharge={groupCharge}
-            groupServiceCharge={groupServiceCharge}
-            groupSubtotal={groupSubtotal}
-            groupDiscount={groupDiscount}
-            groupTotal={groupTotal}
-            subtotalChargeTrace={subtotalChargeTrace}
-            subtotalServiceTrace={subtotalServiceTrace}
-            subtotalTotalTrace={subtotalTotalTrace}
-            subtotalDiscountTrace={subtotalDiscountTrace}
-            subtotalDiscountedTrace={subtotalDiscountedTrace}
-            subtotalShareTraces={subtotalShareTraces}
-            serviceChargeEnabled={serviceChargeEnabled}
-            discountEnabled={discountEnabled}
-            people={ledger.people}
-            formatMoney={formatMoney}
-            showGrand={isLastGroup}
-            grandTraces={grandTraces}
-            totals={totals}
-            settlement={settlement}
-            transfers={transfers}
-            selectedHubPerson={selectedHubPerson}
-            settlementChoice={settlementChoice}
-            settlementSelectId={settlementSelectId}
-            onChangeSettlementChoice={onChangeSettlementChoice}
-          />
         </div>
       ) : (
       <div className="table-scroll" ref={setTableScrollRef}>

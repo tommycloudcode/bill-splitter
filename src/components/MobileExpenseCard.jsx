@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { sanitizeChargeFormulaInput } from '../chargeFormula.js';
 import {
   createFormulaTrace,
@@ -46,8 +46,20 @@ export default function MobileExpenseCard({
   onMoveExpenseToGroup,
 }) {
   const chargeInputRef = useRef(null);
+  const cardRef = useRef(null);
+  const restoreFocusRef = useRef(false);
+  const [expanded, setExpanded] = useState(() => !expense.name?.trim());
   const isEditingAmount = editingAmount?.id === expense.id;
   const isSplitOpen = splitExpenseId === expense.id;
+  const hasName = Boolean(expense.name?.trim());
+  const showExpanded = expanded || !hasName || isEditingAmount || isSplitOpen;
+
+  useEffect(() => {
+    if (!restoreFocusRef.current) return;
+    restoreFocusRef.current = false;
+    const selector = showExpanded ? '.mobile-card-collapse' : '.mobile-expense-compact';
+    cardRef.current?.querySelector(selector)?.focus();
+  }, [showExpanded]);
   const ratioEntries = people.map((person) => ({
     person,
     ratio: Number(expense.ratios?.[person.id]) || 0,
@@ -201,10 +213,65 @@ export default function MobileExpenseCard({
 
   const canMoveUp = index > 0;
   const canMoveDown = index < groupExpenseCount - 1;
+  const compactSplitSummary = includedCount === 1
+    ? `Only ${includedEntries[0].person.name}`
+    : isCustomSplit
+      ? includedEntries.map((entry) => `${entry.person.name} ${plainNumber(entry.ratio)}`).join(' · ')
+      : `Equal: ${includedEntries.map((entry) => entry.person.name).join(', ')}`;
+
+  if (!showExpanded) {
+    return (
+      <article className="mobile-expense-card is-collapsed" data-expense-id={expense.id} ref={cardRef}>
+        <button
+          type="button"
+          className="mobile-expense-compact"
+          aria-expanded="false"
+          aria-label={`Expand expense ${expenseName}`}
+          onClick={() => {
+            restoreFocusRef.current = true;
+            setExpanded(true);
+          }}
+        >
+          <span className="mobile-compact-main">
+            <span className="mobile-compact-title">{expense.name?.trim() || 'Untitled item'}</span>
+            {amountExpression && (
+              <span className="mobile-compact-formula" title={amountExpression}>
+                {amountExpression}
+              </span>
+            )}
+            <span className="mobile-compact-meta">
+              {payerPerson && <PersonDot color={payerPerson.color} />}
+              <span>{payerPerson?.name || 'Unknown'}</span>
+              <span aria-hidden="true">·</span>
+              <span>{compactSplitSummary}</span>
+            </span>
+          </span>
+          <span className="mobile-compact-right">
+            <span className="mobile-compact-amount">{chargeResultText}</span>
+            <span className="mobile-compact-chevron" aria-hidden="true">⌄</span>
+          </span>
+        </button>
+      </article>
+    );
+  }
 
   return (
-    <article className="mobile-expense-card" data-expense-id={expense.id}>
+    <article className="mobile-expense-card is-expanded" data-expense-id={expense.id} ref={cardRef}>
       <div className="mobile-expense-head">
+        {hasName && (
+          <button
+            type="button"
+            className="mobile-card-collapse"
+            aria-expanded="true"
+            aria-label={`Collapse expense ${expenseName}`}
+            onClick={() => {
+              restoreFocusRef.current = true;
+              setExpanded(false);
+            }}
+          >
+            ⌃
+          </button>
+        )}
         <label className="mobile-item-name-wrap">
           <span className="sr-only">Expense name</span>
           <input

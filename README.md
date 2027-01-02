@@ -56,9 +56,11 @@ The app requests only the single `https://www.googleapis.com/auth/drive.file` sc
 
 - Below **820px** wide, tables switch to touch-friendly expense cards with charge result/formula, payer, split shares, and expandable calculation details; desktop keeps the full spreadsheet layout.
 - A compact mobile action bar provides Undo, Redo, History, and Add example; tabs become horizontal chips with a current-tab action row; a floating **＋ Add expense** button stays accessible.
+- A sticky summary strip keeps the grand total and each person's rounded net balance visible while scrolling. Tap the total for a full **Summary** bottom sheet (group subtotals, grand total breakdown, per-person Paid/Share/Net with expense breakdown, and Settle up transfers); tap a person chip to jump straight to their balance details.
+- Mobile expense cards start collapsed as compact scan-friendly rows (item, amount, formula, payer, split summary) and expand on tap for full editing. Group jump chips show subtotals and scroll to each group.
 - Group rates move into a **Rates** accordion, group/person/tab reorder controls use explicit move buttons, and row actions (duplicate, move up/down, move to group, remove) live in a card menu.
 - Dialogs, the split editor, history panel, and formula breakdown open as bottom sheets; formula editing includes an on-screen `+ − × ÷ ( )` operator bar.
-- Group subtotals, grand totals, per-person Paid/Share/Net cards, and Settle up transfers are shown as stacked mobile cards instead of wide tables/arrows.
+- Group subtotals, grand totals, per-person Paid/Share/Net details, and Settle up transfers live in the **Summary** bottom sheet instead of wide tables/arrows.
 - Touch targets are 44px where practical, inputs use 16px text to avoid iOS zoom, and safe-area insets are respected.
 
 ## Features

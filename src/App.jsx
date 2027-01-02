@@ -27,6 +27,7 @@ import { FormulaInspectorProvider } from './components/FormulaInspector.jsx';
 import GroupRemovalDialog from './components/GroupRemovalDialog.jsx';
 import HistoryPanel from './components/HistoryPanel.jsx';
 import LedgerExportView from './components/LedgerExportView.jsx';
+import MobileSummarySheet from './components/MobileSummarySheet.jsx';
 import PersonDot from './components/PersonDot.jsx';
 import ProfileDialog from './components/ProfileDialog.jsx';
 import TabRemovalDialog from './components/TabRemovalDialog.jsx';
@@ -426,6 +427,8 @@ function App() {
   const mobileHistoryToggleRef = useRef(null);
   const historyAnchorRef = useRef(null);
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
+  const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
+  const [mobileSummaryFocusPerson, setMobileSummaryFocusPerson] = useState(null);
   const shortcutActionsRef = useRef({});
   const [historyHydrated, setHistoryHydrated] = useState(false);
   const initialHistoryRef = useRef(history);
@@ -1040,6 +1043,8 @@ function App() {
 
   useEffect(() => {
     setSplitExpenseId(null);
+    setMobileSummaryOpen(false);
+    setMobileSummaryFocusPerson(null);
   }, [activeTabId]);
 
   useEffect(() => {
@@ -2263,6 +2268,7 @@ function App() {
       || tabRemovalId
       || deleteAllDataOpen
       || splitExpenseId
+      || mobileSummaryOpen
     ),
     defaultGroupId: ledger.defaultGroupId,
     addExpense,
@@ -2271,6 +2277,12 @@ function App() {
     activateTab,
     tabs,
   };
+
+  function scrollToMobileGroup(groupId) {
+    const target = Array.from(document.querySelectorAll('[data-group-id]'))
+      .find((element) => element.dataset.groupId === groupId);
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 
   return (
     <FormulaInspectorProvider resetKey={ledger}>
@@ -2361,49 +2373,93 @@ function App() {
         </div>
       </header>
       {isMobile && (
-        <div className="mobile-toolbar" role="toolbar" aria-label="Ledger actions">
-          <button
-            className="mobile-toolbar-button"
-            type="button"
-            disabled={!history.past.length}
-            onClick={undo}
-            aria-label="Undo"
-          >
-            <span aria-hidden="true">↶</span>
-            <span>Undo</span>
-          </button>
-          <button
-            className="mobile-toolbar-button"
-            type="button"
-            disabled={!history.future.length}
-            onClick={redo}
-            aria-label="Redo"
-          >
-            <span aria-hidden="true">↷</span>
-            <span>Redo</span>
-          </button>
-          <button
-            ref={mobileHistoryToggleRef}
-            className={`mobile-toolbar-button ${historyPanelOpen ? 'is-open' : ''}`}
-            type="button"
-            data-history-trigger
-            aria-haspopup="dialog"
-            aria-expanded={historyPanelOpen}
-            aria-controls={historyPanelOpen ? 'history-panel' : undefined}
-            aria-label="Show undo and redo history"
-            onClick={(event) => toggleHistoryPanel(event.currentTarget)}
-          >
-            <span aria-hidden="true">☰</span>
-            <span>History</span>
-          </button>
-          <button
-            className="mobile-toolbar-button"
-            type="button"
-            onClick={addExampleTab}
-          >
-            <span aria-hidden="true">＋</span>
-            <span>Example</span>
-          </button>
+        <div className="mobile-sticky-head">
+          <div className="mobile-toolbar" role="toolbar" aria-label="Ledger actions">
+            <button
+              className="mobile-toolbar-button"
+              type="button"
+              disabled={!history.past.length}
+              onClick={undo}
+              aria-label="Undo"
+            >
+              <span aria-hidden="true">↶</span>
+              <span>Undo</span>
+            </button>
+            <button
+              className="mobile-toolbar-button"
+              type="button"
+              disabled={!history.future.length}
+              onClick={redo}
+              aria-label="Redo"
+            >
+              <span aria-hidden="true">↷</span>
+              <span>Redo</span>
+            </button>
+            <button
+              ref={mobileHistoryToggleRef}
+              className={`mobile-toolbar-button ${historyPanelOpen ? 'is-open' : ''}`}
+              type="button"
+              data-history-trigger
+              aria-haspopup="dialog"
+              aria-expanded={historyPanelOpen}
+              aria-controls={historyPanelOpen ? 'history-panel' : undefined}
+              aria-label="Show undo and redo history"
+              onClick={(event) => toggleHistoryPanel(event.currentTarget)}
+            >
+              <span aria-hidden="true">☰</span>
+              <span>History</span>
+            </button>
+            <button
+              className="mobile-toolbar-button"
+              type="button"
+              onClick={addExampleTab}
+            >
+              <span aria-hidden="true">＋</span>
+              <span>Example</span>
+            </button>
+          </div>
+          <div className="mobile-summary-strip" aria-label="Ledger at a glance">
+            <button
+              type="button"
+              className="mobile-summary-total-button"
+              onClick={() => {
+                setMobileSummaryFocusPerson(null);
+                setMobileSummaryOpen(true);
+              }}
+              aria-label={`Open ledger summary, grand total ${formatMoney(totals.discounted)}`}
+            >
+              <span>Total</span>
+              <strong>{formatMoney(totals.discounted)}</strong>
+              <span aria-hidden="true">⌃</span>
+            </button>
+            <div className="mobile-balance-chips">
+              {ledger.people.map((person) => {
+                const raw = totals.people[person.id]?.balance || 0;
+                const balance = Math.sign(raw) * Math.round(Math.abs(raw));
+                const display = balance > 0
+                  ? `gets ${formatMoney(balance)}`
+                  : balance < 0
+                    ? `owes ${formatMoney(Math.abs(balance))}`
+                    : 'settled';
+                return (
+                  <button
+                    key={person.id}
+                    type="button"
+                    className={`mobile-balance-chip ${balance > 0 ? 'is-positive' : balance < 0 ? 'is-negative' : 'is-settled'}`}
+                    aria-label={`${person.name} ${display} — open balance breakdown`}
+                    onClick={() => {
+                      setMobileSummaryFocusPerson(person.id);
+                      setMobileSummaryOpen(true);
+                    }}
+                  >
+                    <PersonDot color={person.color} />
+                    <span className="mobile-chip-name">{person.name}</span>
+                    <strong>{display}</strong>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       )}
 
@@ -2748,6 +2804,26 @@ function App() {
               </div>
             </details>
           )}
+          {isMobile && ledger.groups.length > 0 && (
+            <div className="mobile-group-jump" aria-label="Jump to group">
+              {ledger.groups.map((group) => {
+                const groupTotal = rows
+                  .filter((row) => row.groupId === group.id)
+                  .reduce((sum, row) => sum + row.discountedCents, 0);
+                return (
+                  <button
+                    type="button"
+                    key={group.id}
+                    aria-label={`Jump to ${group.name || 'Untitled group'}, subtotal ${formatMoney(groupTotal)}`}
+                    onClick={() => scrollToMobileGroup(group.id)}
+                  >
+                    <span>{group.name || 'Untitled group'}</span>
+                    <strong>{formatMoney(groupTotal)}</strong>
+                  </button>
+                );
+              })}
+            </div>
+          )}
           {!isMobile && (
             <ExpenseTableHeader
               ledger={ledger}
@@ -2859,6 +2935,21 @@ function App() {
         <DeleteAllDataDialog
           onCancel={closeDeleteAllDataDialog}
           onConfirm={confirmDeleteAllData}
+        />
+      )}
+      {isMobile && mobileSummaryOpen && (
+        <MobileSummarySheet
+          key={mobileSummaryFocusPerson || 'summary'}
+          ledger={ledger}
+          rows={rows}
+          totals={totals}
+          formatMoney={formatMoney}
+          onChangeSettlementChoice={changeSettlementChoice}
+          focusPersonId={mobileSummaryFocusPerson}
+          onClose={() => {
+            setMobileSummaryOpen(false);
+            setMobileSummaryFocusPerson(null);
+          }}
         />
       )}
       {profileOpen && (
