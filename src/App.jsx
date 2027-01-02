@@ -921,8 +921,13 @@ function App() {
   function openDatePicker() {
     const input = datePickerRef.current;
     if (!input) return;
-    if (typeof input.showPicker === 'function') input.showPicker();
-    else input.click();
+    try {
+      if (typeof input.showPicker === 'function') input.showPicker();
+      else input.click();
+    } catch {
+      input.focus();
+      input.click();
+    }
   }
 
   const closeHistoryPanel = useCallback((restoreFocus = false) => {
@@ -2629,7 +2634,7 @@ function App() {
                       ▦
                     </button>
                     <input
-                      className="sr-only"
+                      className="sr-only ledger-date-input"
                       ref={datePickerRef}
                       type="date"
                       aria-label="Ledger date"
