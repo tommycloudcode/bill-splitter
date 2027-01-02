@@ -1,6 +1,9 @@
-import React from 'react';
+import React, { useRef } from 'react';
+import { useDialogFocusTrap } from '../useDialogFocusTrap.js';
 
 export default function FeatureDisableDialog({ feature, onCancel, onConfirm }) {
+  const dialogRef = useRef(null);
+  useDialogFocusTrap(dialogRef, onCancel);
   const isServiceCharge = feature === 'serviceCharge';
   const featureName = isServiceCharge ? 'service charge' : 'discount';
   const titleId = 'disable-feature-title';
@@ -12,6 +15,7 @@ export default function FeatureDisableDialog({ feature, onCancel, onConfirm }) {
     }}>
       <section
         className="add-person-dialog feature-disable-dialog"
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -27,7 +31,7 @@ export default function FeatureDisableDialog({ feature, onCancel, onConfirm }) {
           {' '}These settings will not be restored if you enable {featureName} again.
         </p>
         <div className="feature-disable-actions">
-          <button className="button button-light" type="button" onClick={onCancel}>Cancel</button>
+          <button className="button button-light" type="button" data-dialog-initial-focus onClick={onCancel}>Cancel</button>
           <button className="button button-danger" type="button" onClick={onConfirm}>
             Disable {featureName}
           </button>

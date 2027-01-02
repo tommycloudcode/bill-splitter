@@ -27,6 +27,8 @@ import { FormulaInspectorProvider } from './components/FormulaInspector.jsx';
 import GroupRemovalDialog from './components/GroupRemovalDialog.jsx';
 import HistoryPanel from './components/HistoryPanel.jsx';
 import LedgerExportView from './components/LedgerExportView.jsx';
+import MobileSummarySheet from './components/MobileSummarySheet.jsx';
+import PersonDot from './components/PersonDot.jsx';
 import ProfileDialog from './components/ProfileDialog.jsx';
 import TabRemovalDialog from './components/TabRemovalDialog.jsx';
 import { buildLedgerTextSummary } from './exportLedger.js';
@@ -39,6 +41,7 @@ import {
 } from './backup.js';
 import { evaluateChargeFormula, isPlainChargeNumber } from './chargeFormula.js';
 import { defaultLedger } from './exampleLedger.js';
+import { useMediaQuery } from './useMediaQuery.js';
 import { useSyncedTableScroll } from './useSyncedTableScroll.js';
 import {
   deleteBackupFromDrive,
@@ -397,6 +400,7 @@ function createBlankLedger(tabs, profile) {
 }
 
 function App() {
+  const isMobile = useMediaQuery('(max-width: 819px)');
   const { registerTableScroll, unregisterTableScroll } = useSyncedTableScroll();
   const [initialWorkspace] = useState(readWorkspace);
   const [profile, setProfile] = useState(readProfile);
@@ -420,6 +424,12 @@ function App() {
   }));
   const [historyPanelOpen, setHistoryPanelOpen] = useState(false);
   const historyToggleRef = useRef(null);
+  const mobileHistoryToggleRef = useRef(null);
+  const historyAnchorRef = useRef(null);
+  const [liveAnnouncement, setLiveAnnouncement] = useState('');
+  const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
+  const [mobileSummaryFocusPerson, setMobileSummaryFocusPerson] = useState(null);
+  const shortcutActionsRef = useRef({});
   const [historyHydrated, setHistoryHydrated] = useState(false);
   const initialHistoryRef = useRef(history);
   const historyRef = useRef(history);
@@ -919,15 +929,20 @@ function App() {
     setHistoryPanelOpen(false);
     if (!restoreFocus) return;
     requestAnimationFrame(() => {
-      if (historyToggleRef.current?.isConnected) historyToggleRef.current.focus();
+      const target = historyAnchorRef.current?.isConnected
+        ? historyAnchorRef.current
+        : (isMobile ? mobileHistoryToggleRef.current : historyToggleRef.current);
+      target?.focus();
     });
-  }, []);
+  }, [isMobile]);
 
-  function toggleHistoryPanel() {
+  function toggleHistoryPanel(triggerElement = null) {
     if (historyPanelOpen) {
       closeHistoryPanel(false);
       return;
     }
+    historyAnchorRef.current = triggerElement
+      || (isMobile ? mobileHistoryToggleRef.current : historyToggleRef.current);
     setHistoryPanelOpen(true);
   }
 
@@ -966,6 +981,38 @@ function App() {
   }, [redo, undo]);
 
   useEffect(() => {
+    function handleActionShortcut(event) {
+      if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement
+        && (target.matches('input, textarea, select') || target.isContentEditable)
+      ) return;
+      const actions = shortcutActionsRef.current;
+      if (!actions || actions.modalOpen) return;
+      const key = event.key.toLowerCase();
+      if (key === 'e') {
+        event.preventDefault();
+        actions.addExpense(actions.defaultGroupId);
+      } else if (key === 'p') {
+        event.preventDefault();
+        actions.openAddPersonDialog();
+      } else if (key === 'g') {
+        event.preventDefault();
+        actions.addGroup();
+      } else if (/^[1-9]$/.test(event.key)) {
+        const tab = actions.tabs[Number(event.key) - 1];
+        if (!tab) return;
+        event.preventDefault();
+        actions.activateTab(tab.id);
+      }
+    }
+
+    window.addEventListener('keydown', handleActionShortcut);
+    return () => window.removeEventListener('keydown', handleActionShortcut);
+  }, []);
+
+  useEffect(() => {
     function allowTabDropAnywhere(event) {
       if (!draggedTabIdRef.current) return;
       tabDragOverHandlerRef.current?.(event);
@@ -996,6 +1043,8 @@ function App() {
 
   useEffect(() => {
     setSplitExpenseId(null);
+    setMobileSummaryOpen(false);
+    setMobileSummaryFocusPerson(null);
   }, [activeTabId]);
 
   useEffect(() => {
@@ -1162,6 +1211,20 @@ function App() {
       discounted: rows.reduce((sum, row) => sum + row.discountedCents, 0),
     };
   }, [rows, ledger.people, ledger.settlementStrategy, ledger.hubCollectorId]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const balances = ledger.people.map((person) => {
+        const raw = totals.people[person.id]?.balance || 0;
+        const rounded = Math.sign(raw) * Math.round(Math.abs(raw));
+        if (rounded > 0) return `${person.name} gets back ${formatMoney(rounded)}`;
+        if (rounded < 0) return `${person.name} owes ${formatMoney(Math.abs(rounded))}`;
+        return `${person.name} settled`;
+      }).join('; ');
+      setLiveAnnouncement(`Grand total ${formatMoney(totals.discounted)}. ${balances}.`);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [formatMoney, ledger.people, totals]);
 
   function updateExpense(id, updater, groupKey = null) {
     const expense = ledger.expenses.find((item) => item.id === id);
@@ -1511,6 +1574,34 @@ function App() {
     setNotice('Expense duplicated. Edit the new row as needed.');
   }
 
+  function moveExpenseByOffset(expenseId, offset) {
+    const expense = ledger.expenses.find((item) => item.id === expenseId);
+    if (!expense) return;
+    const groupExpenses = ledger.expenses.filter((item) => item.groupId === expense.groupId);
+    const index = groupExpenses.findIndex((item) => item.id === expenseId);
+    const target = groupExpenses[index + offset];
+    if (!target) return;
+    setLedger((current) => ({
+      ...current,
+      expenses: moveExpenseToPosition(
+        current.expenses,
+        expenseId,
+        target.id,
+        offset < 0 ? 'before' : 'after',
+      ),
+    }), null, `Move row “${expense.name || 'Untitled row'}”`);
+  }
+
+  function moveExpenseToGroupMobile(expenseId, targetGroupId) {
+    const expense = ledger.expenses.find((item) => item.id === expenseId);
+    if (!expense || expense.groupId === targetGroupId) return;
+    const targetGroup = ledger.groups.find((group) => group.id === targetGroupId);
+    setLedger((current) => ({
+      ...current,
+      expenses: moveExpenseToGroup(current.expenses, expenseId, targetGroupId),
+    }), null, `Move row “${expense.name || 'Untitled row'}” to group “${targetGroup?.name || 'group'}”`);
+  }
+
   function renameGroup(groupId, name) {
     setLedger((current) => ({
       ...current,
@@ -1654,6 +1745,13 @@ function App() {
     });
   }
 
+  function moveTabByOffset(tabId, offset) {
+    const index = tabs.findIndex((tab) => tab.id === tabId);
+    const target = tabs[index + offset];
+    if (index < 0 || !target) return;
+    reorderTabs(tabId, target.id, offset < 0 ? 'before' : 'after');
+  }
+
   function clearTabDrag() {
     draggedTabIdRef.current = null;
     tabDropCueRef.current = { targetId: null, position: null };
@@ -1728,6 +1826,22 @@ function App() {
       serviceChargePercent: 0,
     };
     setLedger((current) => ({ ...current, groups: [...current.groups, group] }), null, `Add group “${group.name}”`);
+  }
+
+  function moveGroupByOffset(groupId, offset) {
+    const index = ledger.groups.findIndex((group) => group.id === groupId);
+    const target = ledger.groups[index + offset];
+    if (index < 0 || !target) return;
+    const group = ledger.groups[index];
+    setLedger((current) => ({
+      ...current,
+      groups: moveGroupToPosition(
+        current.groups,
+        groupId,
+        target.id,
+        offset < 0 ? 'before' : 'after',
+      ),
+    }), null, `Move group “${group.name || 'Untitled group'}”`);
   }
 
   function finalizeGroupRemoval(groupId, targetGroupId = null) {
@@ -1977,6 +2091,22 @@ function App() {
     clearPersonDrag();
   }
 
+  function movePersonByOffset(personId, offset) {
+    const index = ledger.people.findIndex((person) => person.id === personId);
+    const target = ledger.people[index + offset];
+    if (index < 0 || !target) return;
+    const person = ledger.people[index];
+    setLedger((current) => ({
+      ...current,
+      people: movePersonToPosition(
+        current.people,
+        personId,
+        target.id,
+        offset < 0 ? 'before' : 'after',
+      ),
+    }), null, `Move person “${person.name || 'person'}”`);
+  }
+
   const expenseTableMinWidth = Math.max(
     900,
     512 + ledger.people.length * 100
@@ -2007,8 +2137,13 @@ function App() {
     ledger,
     rows,
     totals,
+    isMobile,
     registerTableScroll,
     unregisterTableScroll,
+    moveExpenseUp: (expenseId) => moveExpenseByOffset(expenseId, -1),
+    moveExpenseDown: (expenseId) => moveExpenseByOffset(expenseId, 1),
+    moveExpenseToGroup: moveExpenseToGroupMobile,
+    onMoveGroupByOffset: moveGroupByOffset,
     settlements: totals.settlements,
     settlementChoice: ledger.settlementStrategy === 'hub'
       ? `hub:${
@@ -2124,6 +2259,31 @@ function App() {
     }
   }
 
+  shortcutActionsRef.current = {
+    modalOpen: Boolean(
+      profileOpen
+      || addingPerson
+      || featureDisableConfirmation
+      || groupRemoval
+      || tabRemovalId
+      || deleteAllDataOpen
+      || splitExpenseId
+      || mobileSummaryOpen
+    ),
+    defaultGroupId: ledger.defaultGroupId,
+    addExpense,
+    openAddPersonDialog,
+    addGroup,
+    activateTab,
+    tabs,
+  };
+
+  function scrollToMobileGroup(groupId) {
+    const target = Array.from(document.querySelectorAll('[data-group-id]'))
+      .find((element) => element.dataset.groupId === groupId);
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   return (
     <FormulaInspectorProvider resetKey={ledger}>
       <main className="app-shell">
@@ -2182,7 +2342,7 @@ function App() {
               aria-controls={historyPanelOpen ? 'history-panel' : undefined}
               aria-label="Show undo and redo history"
               title="Undo/redo history"
-              onClick={toggleHistoryPanel}
+              onClick={(event) => toggleHistoryPanel(event.currentTarget)}
             >
               <span className="history-icon" aria-hidden="true">☰</span>
               <span className="history-label">History</span>
@@ -2212,6 +2372,96 @@ function App() {
           <button className="reset-button" type="button" onClick={addExampleTab}>＋ Add example</button>
         </div>
       </header>
+      {isMobile && (
+        <div className="mobile-sticky-head">
+          <div className="mobile-toolbar" role="toolbar" aria-label="Ledger actions">
+            <button
+              className="mobile-toolbar-button"
+              type="button"
+              disabled={!history.past.length}
+              onClick={undo}
+              aria-label="Undo"
+            >
+              <span aria-hidden="true">↶</span>
+              <span>Undo</span>
+            </button>
+            <button
+              className="mobile-toolbar-button"
+              type="button"
+              disabled={!history.future.length}
+              onClick={redo}
+              aria-label="Redo"
+            >
+              <span aria-hidden="true">↷</span>
+              <span>Redo</span>
+            </button>
+            <button
+              ref={mobileHistoryToggleRef}
+              className={`mobile-toolbar-button ${historyPanelOpen ? 'is-open' : ''}`}
+              type="button"
+              data-history-trigger
+              aria-haspopup="dialog"
+              aria-expanded={historyPanelOpen}
+              aria-controls={historyPanelOpen ? 'history-panel' : undefined}
+              aria-label="Show undo and redo history"
+              onClick={(event) => toggleHistoryPanel(event.currentTarget)}
+            >
+              <span aria-hidden="true">☰</span>
+              <span>History</span>
+            </button>
+            <button
+              className="mobile-toolbar-button"
+              type="button"
+              onClick={addExampleTab}
+            >
+              <span aria-hidden="true">＋</span>
+              <span>Example</span>
+            </button>
+          </div>
+          <div className="mobile-summary-strip" aria-label="Ledger at a glance">
+            <button
+              type="button"
+              className="mobile-summary-total-button"
+              onClick={() => {
+                setMobileSummaryFocusPerson(null);
+                setMobileSummaryOpen(true);
+              }}
+              aria-label={`Open ledger summary, grand total ${formatMoney(totals.discounted)}`}
+            >
+              <span>Total</span>
+              <strong>{formatMoney(totals.discounted)}</strong>
+              <span aria-hidden="true">⌃</span>
+            </button>
+            <div className="mobile-balance-chips">
+              {ledger.people.map((person) => {
+                const raw = totals.people[person.id]?.balance || 0;
+                const balance = Math.sign(raw) * Math.round(Math.abs(raw));
+                const display = balance > 0
+                  ? `gets ${formatMoney(balance)}`
+                  : balance < 0
+                    ? `owes ${formatMoney(Math.abs(balance))}`
+                    : 'settled';
+                return (
+                  <button
+                    key={person.id}
+                    type="button"
+                    className={`mobile-balance-chip ${balance > 0 ? 'is-positive' : balance < 0 ? 'is-negative' : 'is-settled'}`}
+                    aria-label={`${person.name} ${display} — open balance breakdown`}
+                    onClick={() => {
+                      setMobileSummaryFocusPerson(person.id);
+                      setMobileSummaryOpen(true);
+                    }}
+                  >
+                    <PersonDot color={person.color} />
+                    <span className="mobile-chip-name">{person.name}</span>
+                    <strong>{display}</strong>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="content">
         <div className="ledger-card">
@@ -2306,6 +2556,44 @@ function App() {
                 <span aria-hidden="true">＋</span> Add tab
               </button>
             </div>
+            {isMobile && (
+              <div className="mobile-tab-actions" role="toolbar" aria-label="Current tab actions">
+                <button
+                  type="button"
+                  onClick={() => beginTabRename(activeTab)}
+                >
+                  Rename
+                </button>
+                <button
+                  type="button"
+                  onClick={() => duplicateTab(activeTabId)}
+                >
+                  Duplicate
+                </button>
+                <button
+                  type="button"
+                  disabled={tabs.findIndex((tab) => tab.id === activeTabId) <= 0}
+                  onClick={() => moveTabByOffset(activeTabId, -1)}
+                >
+                  ← Move
+                </button>
+                <button
+                  type="button"
+                  disabled={tabs.findIndex((tab) => tab.id === activeTabId) >= tabs.length - 1}
+                  onClick={() => moveTabByOffset(activeTabId, 1)}
+                >
+                  Move →
+                </button>
+                <button
+                  className="is-danger"
+                  type="button"
+                  disabled={tabs.length === 1}
+                  onClick={() => requestRemoveTab(activeTabId)}
+                >
+                  Remove
+                </button>
+              </div>
+            )}
           </nav>
           <div className="ledger-card-heading">
             <div className="ledger-heading-main">
@@ -2360,6 +2648,12 @@ function App() {
                   </span>
                 </p>
               </div>
+              {isMobile && (
+                <div className="mobile-total-summary">
+                  <span>Grand total</span>
+                  <strong>{formatMoney(totals.discounted)}</strong>
+                </div>
+              )}
             </div>
             <div className="ledger-heading-actions">
               <div className="ledger-settings">
@@ -2398,7 +2692,12 @@ function App() {
                   <span>Discount</span>
                 </label>
               </div>
-              <button className="button button-light add-group" type="button" onClick={addGroup}>
+              <button
+                className="button button-light add-group"
+                type="button"
+                aria-keyshortcuts="Alt+G"
+                onClick={addGroup}
+              >
                 <span aria-hidden="true">＋</span> Add group
               </button>
               <div className="ledger-copy-actions" role="group" aria-label="Copy ledger">
@@ -2421,29 +2720,145 @@ function App() {
                   {exportingAction === 'text' ? 'Copying text…' : 'Copy as text'}
                 </button>
               </div>
+              {isMobile && (
+                <details className="mobile-share-menu">
+                  <summary className="button button-light">Share</summary>
+                  <div className="mobile-share-menu-panel">
+                    <button
+                      type="button"
+                      disabled={exportingAction !== null}
+                      onClick={(event) => {
+                        event.currentTarget.closest('details')?.removeAttribute('open');
+                        handleCopyImage();
+                      }}
+                    >
+                      {exportingAction === 'image' ? 'Copying image…' : 'Copy as image'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={exportingAction !== null}
+                      onClick={(event) => {
+                        event.currentTarget.closest('details')?.removeAttribute('open');
+                        handleCopyText();
+                      }}
+                    >
+                      {exportingAction === 'text' ? 'Copying text…' : 'Copy as text'}
+                    </button>
+                  </div>
+                </details>
+              )}
             </div>
           </div>
-          <ExpenseTableHeader
-            ledger={ledger}
-            minWidth={expenseTableMinWidth}
-            registerTableScroll={registerTableScroll}
-            unregisterTableScroll={unregisterTableScroll}
-            draggedPerson={draggedPerson}
-            setDraggedPerson={setDraggedPerson}
-            draggedPersonRef={draggedPersonRef}
-            dropTarget={dropTarget}
-            setDropTarget={setDropTarget}
-            getPersonDropPosition={getPersonDropPosition}
-            reorderPeople={reorderPeople}
-            clearPersonDrag={clearPersonDrag}
-            openAddPersonDialog={openAddPersonDialog}
-            removePerson={removePerson}
-            renamePerson={renamePerson}
-          />
+          {isMobile && (
+            <details className="mobile-people-manager">
+              <summary>
+                <span>People</span>
+                <span className="mobile-people-count">{ledger.people.length}</span>
+              </summary>
+              <div className="mobile-people-panel">
+                {ledger.people.map((person, index) => (
+                  <div className="mobile-person-edit-row" key={person.id}>
+                    <PersonDot color={person.color} />
+                    <input
+                      className="mobile-person-name-input"
+                      aria-label={`Rename ${person.name || 'person'}`}
+                      maxLength={24}
+                      value={person.name}
+                      onChange={(event) => renamePerson(person.id, event.target.value)}
+                    />
+                    <button
+                      type="button"
+                      disabled={index === 0}
+                      aria-label={`Move ${person.name || 'person'} left`}
+                      onClick={() => movePersonByOffset(person.id, -1)}
+                    >
+                      ←
+                    </button>
+                    <button
+                      type="button"
+                      disabled={index === ledger.people.length - 1}
+                      aria-label={`Move ${person.name || 'person'} right`}
+                      onClick={() => movePersonByOffset(person.id, 1)}
+                    >
+                      →
+                    </button>
+                    <button
+                      className="is-danger"
+                      type="button"
+                      disabled={ledger.people.length <= 1}
+                      aria-label={`Remove ${person.name || 'person'}`}
+                      onClick={() => removePerson(person.id)}
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+                <button
+                  className="button button-light mobile-add-person-button"
+                  type="button"
+                  aria-keyshortcuts="Alt+P"
+                  onClick={() => openAddPersonDialog()}
+                >
+                  ＋ Add person
+                </button>
+              </div>
+            </details>
+          )}
+          {isMobile && ledger.groups.length > 0 && (
+            <div className="mobile-group-jump" aria-label="Jump to group">
+              {ledger.groups.map((group) => {
+                const groupTotal = rows
+                  .filter((row) => row.groupId === group.id)
+                  .reduce((sum, row) => sum + row.discountedCents, 0);
+                return (
+                  <button
+                    type="button"
+                    key={group.id}
+                    aria-label={`Jump to ${group.name || 'Untitled group'}, subtotal ${formatMoney(groupTotal)}`}
+                    onClick={() => scrollToMobileGroup(group.id)}
+                  >
+                    <span>{group.name || 'Untitled group'}</span>
+                    <strong>{formatMoney(groupTotal)}</strong>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {!isMobile && (
+            <ExpenseTableHeader
+              ledger={ledger}
+              minWidth={expenseTableMinWidth}
+              registerTableScroll={registerTableScroll}
+              unregisterTableScroll={unregisterTableScroll}
+              draggedPerson={draggedPerson}
+              setDraggedPerson={setDraggedPerson}
+              draggedPersonRef={draggedPersonRef}
+              dropTarget={dropTarget}
+              setDropTarget={setDropTarget}
+              getPersonDropPosition={getPersonDropPosition}
+              reorderPeople={reorderPeople}
+              clearPersonDrag={clearPersonDrag}
+              openAddPersonDialog={openAddPersonDialog}
+              removePerson={removePerson}
+              renamePerson={renamePerson}
+            />
+          )}
           {ledger.groups.map((group, groupIndex) => (
             <ExpenseGroup key={group.id} group={group} groupIndex={groupIndex} {...expenseGroupProps} />
           ))}
         </div>
+
+        {isMobile && (
+          <button
+            className="mobile-add-expense-fab"
+            type="button"
+            aria-label="Add expense"
+            aria-keyshortcuts="Alt+E"
+            onClick={() => addExpense(ledger.defaultGroupId)}
+          >
+            ＋ Add expense
+          </button>
+        )}
 
         <footer className="page-footer">
           <span className="page-footer-note">
@@ -2522,6 +2937,21 @@ function App() {
           onConfirm={confirmDeleteAllData}
         />
       )}
+      {isMobile && mobileSummaryOpen && (
+        <MobileSummarySheet
+          key={mobileSummaryFocusPerson || 'summary'}
+          ledger={ledger}
+          rows={rows}
+          totals={totals}
+          formatMoney={formatMoney}
+          onChangeSettlementChoice={changeSettlementChoice}
+          focusPersonId={mobileSummaryFocusPerson}
+          onClose={() => {
+            setMobileSummaryOpen(false);
+            setMobileSummaryFocusPerson(null);
+          }}
+        />
+      )}
       {profileOpen && (
         <ProfileDialog
           profile={profile}
@@ -2569,13 +2999,16 @@ function App() {
       )}
       {historyPanelOpen && (
         <HistoryPanel
-          anchorElement={historyToggleRef.current}
+          anchorElement={historyAnchorRef.current}
           undoEntries={historyEntries.undo}
           redoEntries={historyEntries.redo}
           onJump={jumpToHistoryPoint}
           onClose={closeHistoryPanel}
         />
       )}
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {liveAnnouncement}
+      </div>
       {notice && <div className="notice" role="status">{notice}<button type="button" aria-label="Dismiss message" onClick={() => setNotice('')}>×</button></div>}
       </main>
     </FormulaInspectorProvider>

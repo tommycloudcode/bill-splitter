@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useRef } from 'react';
+import { useDialogFocusTrap } from '../useDialogFocusTrap.js';
 
 export default function GroupRemovalDialog({
   group,
@@ -10,12 +11,15 @@ export default function GroupRemovalDialog({
   onDelete,
   onMove,
 }) {
+  const dialogRef = useRef(null);
+  useDialogFocusTrap(dialogRef, onCancel);
   return (
     <div className="dialog-backdrop" onMouseDown={(event) => {
       if (event.target === event.currentTarget) onCancel();
     }}>
       <section
         className="add-person-dialog group-removal-dialog"
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="remove-group-title"

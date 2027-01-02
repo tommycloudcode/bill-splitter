@@ -1,11 +1,21 @@
-import React from 'react';
+import React, { useRef } from 'react';
+import { useDialogFocusTrap } from '../useDialogFocusTrap.js';
 
 export default function AddPersonDialog({ name, onNameChange, onClose, onSubmit }) {
+  const dialogRef = useRef(null);
+  useDialogFocusTrap(dialogRef, onClose);
   return (
     <div className="dialog-backdrop" onMouseDown={(event) => {
       if (event.target === event.currentTarget) onClose();
     }}>
-      <form className="add-person-dialog" onSubmit={onSubmit}>
+      <form
+        className="add-person-dialog"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Add a person"
+        onSubmit={onSubmit}
+      >
         <button className="dialog-close" type="button" aria-label="Close" onClick={onClose}>×</button>
         <span className="dialog-kicker">YOUR GROUP</span>
         <h2>Add a person</h2>

@@ -52,6 +52,17 @@ If the variable is not set, the app still works locally and the profile dialog s
 
 The app requests only the single `https://www.googleapis.com/auth/drive.file` scope, so Google’s consent screen uses a plain approve/deny prompt rather than granular checkboxes that can be left unchecked. Ensure `https://www.googleapis.com/auth/drive.file` is listed under Google Auth Platform → **Data Access**. If a previous connection was partly authorized, remove the app's access at https://myaccount.google.com/permissions and connect again.
 
+## Mobile experience
+
+- Below **820px** wide, tables switch to touch-friendly expense cards with charge result/formula, payer, split shares, and expandable calculation details; desktop keeps the full spreadsheet layout.
+- A compact mobile action bar provides Undo, Redo, History, and Add example; tabs become horizontal chips with a current-tab action row; a floating **＋ Add expense** button stays accessible.
+- A sticky summary strip keeps the grand total and each person's rounded net balance visible while scrolling. Tap the total for a full **Summary** bottom sheet (group subtotals, grand total breakdown, per-person Paid/Share/Net with expense breakdown, and Settle up transfers); tap a person chip to jump straight to their balance details.
+- Mobile expense cards start collapsed as compact scan-friendly rows (item, amount, formula, payer, split summary) and expand on tap for full editing. Group jump chips show subtotals and scroll to each group.
+- Group rates move into a **Rates** accordion, group/person/tab reorder controls use explicit move buttons, and row actions (duplicate, move up/down, move to group, remove) live in a card menu.
+- Dialogs, the split editor, history panel, and formula breakdown open as bottom sheets; formula editing includes an on-screen `+ − × ÷ ( )` operator bar.
+- Group subtotals, grand totals, per-person Paid/Share/Net details, and Settle up transfers live in the **Summary** bottom sheet instead of wide tables/arrows.
+- Touch targets are 44px where practical, inputs use 16px text to avoid iOS zoom, and safe-area insets are respected.
+
 ## Features
 
 ### Ledgers and tabs
@@ -113,6 +124,7 @@ The app requests only the single `https://www.googleapis.com/auth/drive.file` sc
 - **Copy as image** creates a rendered, read-only PNG of the active ledger table without input controls, including original charge formulas and the settlement disclaimer. If clipboard image writing is unavailable, the PNG is downloaded instead.
 - **Copy as text** copies a plain-text summary with the ledger title/date/currency, groups, items, charge formulas, splits, subtotals, grand totals, paid totals, net balances, settle-up transfers, and the settlement disclaimer.
 - Undo and redo ledger and tab changes from the toolbar or with `Ctrl/⌘ Z`, `Ctrl/⌘ Shift Z` (`Ctrl Y` also redoes on Windows/Linux). Toolbar tooltips preview the upcoming operation. The **History** menu lists undo operations newest-first and redo operations in redo order; click an entry to jump to that history point. History keeps the last 50 steps in this browser’s IndexedDB (`split-ledger-history`) so undo/redo survives reloads, and rapid edits to the same field are grouped into one step. Profile and friend edits are not part of ledger history.
+- Extra keyboard shortcuts: `Alt+E` adds an expense, `Alt+P` opens Add person, `Alt+G` adds a group, and `Alt+1…9` switches tabs. Modal dialogs trap focus and close with Escape; total/net balance changes are announced through a polite live region.
 - Edits save automatically in the current browser on this device, with visible notices if saving or reading local data fails.
 
 ## Privacy and data
