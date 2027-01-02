@@ -67,6 +67,8 @@ A ledger contains one or more groups. Each group has:
 
 Groups can be reordered by dragging. Show the dragged group and its before/after insertion position clearly.
 
+Synchronize horizontal scrolling across the separate header table and all group tables so narrow screens keep column headers and values aligned when scrolling left or right in any table.
+
 Adding an expense group creates an empty group. Removing a group with items must ask whether to move the items to another group or delete them. When moving, append the items after existing items in their original order. If no destination group exists, explain that deleting the group also deletes its items. Keep at least one group; create an “Ungrouped” fallback if necessary.
 
 ## Expenses and splits

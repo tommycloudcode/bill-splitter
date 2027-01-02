@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useCallback, useRef } from 'react';
 import ExpenseColumns from './ExpenseColumns.jsx';
 import PersonDot from './PersonDot.jsx';
 
 export default function ExpenseTableHeader({
   ledger,
   minWidth,
+  registerTableScroll,
+  unregisterTableScroll,
   draggedPerson,
   setDraggedPerson,
   draggedPersonRef,
@@ -17,8 +19,17 @@ export default function ExpenseTableHeader({
   removePerson,
   renamePerson,
 }) {
+  const tableScrollRef = useRef(null);
+  const setTableScrollRef = useCallback((element) => {
+    if (tableScrollRef.current && tableScrollRef.current !== element) {
+      unregisterTableScroll?.(tableScrollRef.current);
+    }
+    tableScrollRef.current = element;
+    if (element) registerTableScroll?.(element);
+  }, [registerTableScroll, unregisterTableScroll]);
+
   return (
-    <div className="table-scroll">
+    <div className="table-scroll" ref={setTableScrollRef}>
       <table className="expense-table" style={{ minWidth: `${minWidth}px` }}>
         <ExpenseColumns
           people={ledger.people}

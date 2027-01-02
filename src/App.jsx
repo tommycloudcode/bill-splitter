@@ -39,6 +39,7 @@ import {
 } from './backup.js';
 import { evaluateChargeFormula, isPlainChargeNumber } from './chargeFormula.js';
 import { defaultLedger } from './exampleLedger.js';
+import { useSyncedTableScroll } from './useSyncedTableScroll.js';
 import {
   deleteBackupFromDrive,
   fetchGoogleAccount,
@@ -396,6 +397,7 @@ function createBlankLedger(tabs, profile) {
 }
 
 function App() {
+  const { registerTableScroll, unregisterTableScroll } = useSyncedTableScroll();
   const [initialWorkspace] = useState(readWorkspace);
   const [profile, setProfile] = useState(readProfile);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -2005,6 +2007,8 @@ function App() {
     ledger,
     rows,
     totals,
+    registerTableScroll,
+    unregisterTableScroll,
     settlements: totals.settlements,
     settlementChoice: ledger.settlementStrategy === 'hub'
       ? `hub:${
@@ -2422,6 +2426,8 @@ function App() {
           <ExpenseTableHeader
             ledger={ledger}
             minWidth={expenseTableMinWidth}
+            registerTableScroll={registerTableScroll}
+            unregisterTableScroll={unregisterTableScroll}
             draggedPerson={draggedPerson}
             setDraggedPerson={setDraggedPerson}
             draggedPersonRef={draggedPersonRef}

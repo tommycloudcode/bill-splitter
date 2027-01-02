@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   buildSumTrace,
   createFormulaTrace,
@@ -33,6 +33,8 @@ export default function ExpenseGroup({
   onChangeSettlementChoice,
   formatMoney,
   minWidth,
+  registerTableScroll,
+  unregisterTableScroll,
   expenseRowProps,
   groupDragType,
   draggedExpense,
@@ -69,6 +71,13 @@ export default function ExpenseGroup({
     String(group.serviceChargePercent ?? 0),
   );
   const tableScrollRef = useRef(null);
+  const setTableScrollRef = useCallback((element) => {
+    if (tableScrollRef.current && tableScrollRef.current !== element) {
+      unregisterTableScroll?.(tableScrollRef.current);
+    }
+    tableScrollRef.current = element;
+    if (element) registerTableScroll?.(element);
+  }, [registerTableScroll, unregisterTableScroll]);
   const tableRef = useRef(null);
   const netBalanceRowRef = useRef(null);
   const netBalanceCellsRef = useRef(new Map());
@@ -694,7 +703,7 @@ export default function ExpenseGroup({
           </div>
         </div>
       </div>
-      <div className="table-scroll" ref={tableScrollRef}>
+      <div className="table-scroll" ref={setTableScrollRef}>
         <table className="expense-table" ref={tableRef} style={{ minWidth: `${minWidth}px` }}>
           <ExpenseColumns
             people={ledger.people}

@@ -83,7 +83,7 @@ The app requests only the single `https://www.googleapis.com/auth/drive.file` sc
 
 ### Groups and expenses
 
-- Add, rename, collapse/expand, drag-reorder, and remove groups. Each group shows its item count and discounted total.
+- Add, rename, collapse/expand, drag-reorder, and remove groups. Each group shows its item count and discounted total. On narrow screens, the header table and all group tables keep their horizontal scroll positions synchronized so columns stay aligned.
 - Removing a group with items asks whether to move them to another group (appended in their original order) or delete them. If it was the default group, another group becomes the default, creating a fresh **Ungrouped** group if needed.
 - Configure a **service charge percentage** per group (non-negative, up to 2 decimal places) and a **discount factor** per group (0–1, up to 4 decimal places; e.g. `0.85` means 15% off).
 - Add expenses with the ＋ controls before any row or at the end of a group. New expenses start blank with charge `0`, the first person as payer, service charge applied, and split ratio `1` for every current person.
