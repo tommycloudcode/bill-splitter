@@ -2,7 +2,7 @@
 
 Ideas based on `README.md`, `docs/Story.md`, `docs/BuildFromScratch.md`, and the current implementation in `src/`. They fit the existing local-first, spreadsheet-style app.
 
-Last reviewed: 2026-12-31. Completed suggestions have been moved to **Implemented**, and the remaining list is renumbered.
+Last reviewed: 2027-01-02. Completed suggestions have been moved to **Implemented**, and the remaining list is renumbered.
 
 ## Implemented
 
@@ -85,29 +85,25 @@ Last reviewed: 2026-12-31. Completed suggestions have been moved to **Implemente
    - The profile now controls whether service charge and discount are enabled for new ledgers, but each new group still starts at service charge `0%` and discount factor `1`.
    - Add a ledger-level default percentage/factor that seeds new groups (for example, a default 15% discount) instead of relying on each group being edited individually.
 
-9. **Implement or remove the unused “drop onto an item to create a group” flow**
-   - `createExpenseGroup()` exists in `src/ledger.js` (with tests), but it is not called anywhere in `src/App.jsx`; dragging a row onto another row only reorders it.
-   - Either wire up dropping an item onto another item in the default group to create a new group, or remove the unused helper/tests.
-
 ### Ledger management and UX
 
-10. **Search, filter, and sort expenses**
+9. **Search, filter, and sort expenses**
     - Search by item name, filter by payer/group/person, and sort by charge or discounted total.
-    - Useful once ledgers grow beyond the example’s 11 items; can remain purely view-state so it does not pollute undo history.
+    - Useful once ledgers grow beyond the example’s 12 items; can remain purely view-state so it does not pollute undo history.
 
-11. **Keyboard shortcuts and accessibility polish**
+10. **Keyboard shortcuts and accessibility polish**
     - Undo/redo shortcuts already work. `DeleteAllDataDialog` and `ProfileDialog` trap focus and handle Escape; the history panel handles Escape and outside-click with focus return, and the split popover also supports Escape/outside-click with focus return.
     - Remaining: shortcuts for adding an expense/person/group and switching tabs, focus trap/restore and Escape handling for the Add person, Feature disable, Group removal, and Tab removal dialogs, and `aria-live` announcements for total/balance changes.
 
-12. **Ledger templates and duplicate group**
+11. **Ledger templates and duplicate group**
     - Add “duplicate group” and a small library of reusable templates (e.g. “Trip”, “Household”, “Dinner”) for quick setup of new tabs.
     - Since `duplicateTab` and `cloneLedger` already exist, duplicating a group is a natural extension.
 
-13. **Google Drive backup overwrite hardening**
+12. **Google Drive backup overwrite hardening**
     - Existing backups now require confirmation before replacement. Further hardening: compare normalized cloud/local content fingerprints and no-op when identical; store last-backed-up `fileId`/version/modifiedTime/fingerprint locally so the confirmation can be skipped only when the cloud file is unchanged since this browser last backed up; use Drive revision/ETag preconditions to catch concurrent uploads from another device.
     - Optional extras: download the existing cloud backup from the replace dialog, offer **Restore cloud backup** alongside **Replace**, or save an overwrite as a separate timestamped backup file instead of replacing.
 
-14. **Friend-aware add-person flow**
+13. **Friend-aware add-person flow**
     - Profile friends currently seed new blank ledgers only. When adding a person inside an existing ledger, offer a picker of saved friends, plus a **Save to my friends** option for newly entered names.
     - Optional follow-ups: reorder friends from the profile, and archive friends you no longer split with without deleting them from old ledgers.
 

@@ -5,7 +5,6 @@ import {
   calculateDiscountCents,
   calculateServiceChargeCents,
   calculateSettlementTransfers,
-  createExpenseGroup,
   duplicateExpenseAfter,
   inferDiscountFactor,
   isValidServiceChargePercent,
@@ -118,18 +117,6 @@ test('moves an expense to the end of a group', () => {
     ['cafe', 'shared'],
     ['cabin', 'shared'],
   ]);
-});
-
-test('groups two expenses without changing their order', () => {
-  const expenses = [{ id: 'cabin', groupId: 'ungrouped' }, { id: 'market', groupId: 'ungrouped' }];
-
-  const grouped = createExpenseGroup(expenses, 'market', 'cabin', 'weekend');
-
-  assert.deepEqual(grouped.map((expense) => [expense.id, expense.groupId]), [
-    ['cabin', 'weekend'],
-    ['market', 'weekend'],
-  ]);
-  assert.deepEqual(expenses.map((expense) => expense.groupId), ['ungrouped', 'ungrouped']);
 });
 
 test('reorders groups before or after a target without changing group data', () => {

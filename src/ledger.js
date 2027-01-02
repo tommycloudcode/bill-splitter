@@ -221,16 +221,6 @@ export function moveExpenseToGroup(expenses, expenseId, groupId) {
   return next;
 }
 
-export function createExpenseGroup(expenses, firstId, secondId, groupId) {
-  if (firstId === secondId) return expenses;
-  if (!expenses.some((expense) => expense.id === firstId)
-    || !expenses.some((expense) => expense.id === secondId)) return expenses;
-
-  return expenses.map((expense) => expense.id === firstId || expense.id === secondId
-    ? { ...expense, groupId }
-    : expense);
-}
-
 export function moveItemToPosition(items, itemId, targetId, position = 'before') {
   if (itemId === targetId) return items;
   const sourceIndex = items.findIndex((item) => item.id === itemId);
