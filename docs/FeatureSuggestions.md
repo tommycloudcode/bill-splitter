@@ -48,6 +48,10 @@ Last reviewed: 2027-01-02. Completed suggestions have been moved to **Implemente
   - ID generation remains unique even when `crypto.randomUUID` is unavailable; loading/restoring ledgers repairs duplicate person IDs and copies corresponding split ratios so headers remain editable/deletable.
   - Relative Vite asset paths plus `public/CNAME` support both the custom domain (`https://split.chloetang.com/`) and the legacy GitHub Pages project path (`https://tommycloudcode.github.io/bill-splitter/`); favicons (`svg`, `ico`, 120×120 PNG) match the brand mark.
   - Hosted `privacy.html` and `terms.html` are generated from `PRIVACY.md`/`TERMS.md` during `predev`/`prebuild`, avoiding duplicate Markdown/HTML maintenance. Legal content includes Google user-data access/use/sharing/protection/retention disclosures and Limited Use language.
+- **Responsive mobile revamp**
+  - Below `820px`, the spreadsheet switches to touch-friendly expense cards with expandable calculation details, overflow action menus, formula operator toolbar, mobile top bar/action bar, tab action row, collapsible People manager, Rates accordion, FAB Add expense, summary cards, people balance cards, and settle-up transfer list.
+  - Dialogs, split editor, history panel, and formula breakdown open as bottom sheets with safe-area padding; touch targets and input sizes are mobile-friendly.
+  - Extra shortcuts (`Alt+E`, `Alt+P`, `Alt+G`, `Alt+1…9`), focus traps/Escape handling for remaining dialogs, and polite `aria-live` total/balance announcements are implemented.
 - **Also added since the original list:** privacy/terms/third-party notices, the **Delete all data** control, production CSP injection, CI dependency audit, and Dependabot updates.
 
 ## Remaining suggestions
@@ -91,19 +95,15 @@ Last reviewed: 2027-01-02. Completed suggestions have been moved to **Implemente
     - Search by item name, filter by payer/group/person, and sort by charge or discounted total.
     - Useful once ledgers grow beyond the example’s 12 items; can remain purely view-state so it does not pollute undo history.
 
-10. **Keyboard shortcuts and accessibility polish**
-    - Undo/redo shortcuts already work. `DeleteAllDataDialog` and `ProfileDialog` trap focus and handle Escape; the history panel handles Escape and outside-click with focus return, and the split popover also supports Escape/outside-click with focus return.
-    - Remaining: shortcuts for adding an expense/person/group and switching tabs, focus trap/restore and Escape handling for the Add person, Feature disable, Group removal, and Tab removal dialogs, and `aria-live` announcements for total/balance changes.
-
-11. **Ledger templates and duplicate group**
+10. **Ledger templates and duplicate group**
     - Add “duplicate group” and a small library of reusable templates (e.g. “Trip”, “Household”, “Dinner”) for quick setup of new tabs.
     - Since `duplicateTab` and `cloneLedger` already exist, duplicating a group is a natural extension.
 
-12. **Google Drive backup overwrite hardening**
+11. **Google Drive backup overwrite hardening**
     - Existing backups now require confirmation before replacement. Further hardening: compare normalized cloud/local content fingerprints and no-op when identical; store last-backed-up `fileId`/version/modifiedTime/fingerprint locally so the confirmation can be skipped only when the cloud file is unchanged since this browser last backed up; use Drive revision/ETag preconditions to catch concurrent uploads from another device.
     - Optional extras: download the existing cloud backup from the replace dialog, offer **Restore cloud backup** alongside **Replace**, or save an overwrite as a separate timestamped backup file instead of replacing.
 
-13. **Friend-aware add-person flow**
+12. **Friend-aware add-person flow**
     - Profile friends currently seed new blank ledgers only. When adding a person inside an existing ledger, offer a picker of saved friends, plus a **Save to my friends** option for newly entered names.
     - Optional follow-ups: reorder friends from the profile, and archive friends you no longer split with without deleting them from old ledgers.
 

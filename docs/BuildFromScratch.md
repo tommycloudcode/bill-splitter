@@ -240,6 +240,36 @@ Provide controls to insert an expense before a row, at the end of a group, or as
 - Link hosted Privacy/Terms pages from the app footer and profile using `BASE_URL` so links work under both deployment bases.
 - Document Google OAuth setup, custom domain ownership/HTTPS requirements, and Cloudflare/Google verification prerequisites.
 
+## Responsive mobile experience
+
+- Use a phone/mobile layout below `820px` width while keeping the existing spreadsheet tables and synchronized horizontal scrolling on desktop/tablet widths at or above `820px`.
+- Replace expense table rows with stacked touch-friendly **expense cards**:
+  - Item name, charge result/formula, payer selector, Split segmented control, and per-person shares.
+  - Expandable **Calculation details** containing service-charge toggle/value, Total, Discount, and Discounted values.
+  - Card overflow menu for Duplicate, Move up, Move down, Move to group, and Remove.
+  - Charge editing shows the full formula with a 44px operator bar (`+ − × ÷ ( )`).
+  - Repeated `data-formula-cell` ids keep tap-to-inspect formulas and source-cell highlighting working in cards.
+- Mobile shell:
+  - Top bar shows brand and profile avatar only.
+  - Sticky mobile action bar contains Undo, Redo, History, and Add example.
+  - Tabs become horizontally scrollable chips; inline tab icons are replaced by a mobile current-tab action row (Rename, Duplicate, Move left/right, Remove).
+  - Ledger header shows a quick **Grand total** summary, compact currency/toggles, and a **Share** menu containing Copy as image / Copy as text.
+  - A floating **Add expense** button fixes to the bottom-right above safe-area padding.
+  - Collapsible **People** manager supports inline rename, move left/right, remove, and Add person on mobile.
+- Groups on mobile:
+  - Group heading keeps collapse, editable name, item count, and tappable total.
+  - Group move up/down and remove actions are explicit buttons.
+  - Service charge/discount inputs live in a **Rates** accordion.
+  - Group expense list includes an Add item button and empty-group Add first item action.
+  - Subtotal, grand total, people balance cards (Paid / Share of costs / Net balance), and a Settle up transfer list replace wide tables and SVG arrows. Settlement strategy remains switchable (Greedy / Hub).
+- All dialogs, profile dialog, split editor, history panel, and formula breakdown become bottom sheets on mobile with safe-area padding; close controls are 40–44px and inputs use 16px text to prevent iOS zoom.
+- Add focus-trap/Escape handling for Add person, Feature disable, Group removal, and Tab removal dialogs; retain existing traps for Profile and Delete all data.
+- Keyboard shortcuts:
+  - `Ctrl/⌘+Z`, `Ctrl/⌘+Shift+Z`, `Ctrl+Y` continue undo/redo.
+  - `Alt+E` adds an expense, `Alt+P` opens Add person, `Alt+G` adds a group, `Alt+1…9` switches tabs; shortcuts are ignored while typing or while a modal is open.
+- Add a polite `aria-live` status region announcing the grand total and each person’s net balance after changes.
+- Use `100dvh`-safe layout, `env(safe-area-inset-bottom)`, 44px touch targets where practical, and prevent page-level horizontal overflow.
+
 ## Example starting ledger
 
 Seed the first run with:

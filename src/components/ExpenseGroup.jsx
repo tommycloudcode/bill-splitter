@@ -10,6 +10,8 @@ import { toCents } from '../ledger.js';
 import ExpenseColumns from './ExpenseColumns.jsx';
 import ExpenseRow from './ExpenseRow.jsx';
 import { FormulaTarget } from './FormulaInspector.jsx';
+import MobileExpenseCard from './MobileExpenseCard.jsx';
+import MobileGroupSummary from './MobileGroupSummary.jsx';
 import PersonDot from './PersonDot.jsx';
 
 function plainNumber(value) {
@@ -33,8 +35,13 @@ export default function ExpenseGroup({
   onChangeSettlementChoice,
   formatMoney,
   minWidth,
+  isMobile = false,
   registerTableScroll,
   unregisterTableScroll,
+  moveExpenseUp,
+  moveExpenseDown,
+  moveExpenseToGroup,
+  onMoveGroupByOffset,
   expenseRowProps,
   groupDragType,
   draggedExpense,
@@ -526,6 +533,63 @@ export default function ExpenseGroup({
   const groupDropAfterGrandTotal = groupDropPosition === 'after'
     && groupIndex === ledger.groups.length - 1;
   const sectionDropPosition = groupDropAfterGrandTotal ? null : groupDropPosition;
+  const rateControls = (
+    <>
+      {serviceChargeEnabled && (
+        <label
+          className="group-service-charge-setting"
+          data-formula-cell={`groupService:${groupId}`}
+        >
+          <span>Service charge %</span>
+          <span className="editable-text-wrap group-service-charge-wrap">
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              aria-label={`Service charge percentage for ${group.name}`}
+              value={serviceChargePercentDraft}
+              onChange={(event) => setServiceChargePercentDraft(event.target.value)}
+              onBlur={() => {
+                const saved = updateGroupServiceChargePercent(groupId, serviceChargePercentDraft);
+                if (!saved) setServiceChargePercentDraft(String(group.serviceChargePercent ?? 0));
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') event.currentTarget.blur();
+              }}
+            />
+            <span className="editable-pencil" aria-hidden="true">✎</span>
+          </span>
+        </label>
+      )}
+      {discountEnabled && (
+        <label
+          className="group-discount-setting"
+          data-formula-cell={`groupDiscount:${groupId}`}
+        >
+          <span>Discount factor</span>
+          <span className="editable-text-wrap group-discount-factor-wrap">
+            <input
+              type="number"
+              min="0"
+              max="1"
+              step="0.0001"
+              aria-label={`Discount factor for ${group.name}`}
+              value={discountFactorDraft}
+              onChange={(event) => setDiscountFactorDraft(event.target.value)}
+              onBlur={() => {
+                const saved = updateGroupDiscountFactor(groupId, discountFactorDraft);
+                if (!saved) setDiscountFactorDraft(String(group.discountFactor ?? 1));
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') event.currentTarget.blur();
+              }}
+            />
+            <span className="editable-pencil" aria-hidden="true">✎</span>
+          </span>
+        </label>
+      )}
+    </>
+  );
   const insertionRows = expenses.length
     ? expenses.flatMap((expense) => [
       <tr className="row-insertion-row" key={`insert-before-${expense.id}`}>
@@ -603,24 +667,26 @@ export default function ExpenseGroup({
             >
               <span aria-hidden="true">{group.collapsed ? '▸' : '▾'}</span>
             </button>
-            <button
-              className="group-drag-handle"
-              type="button"
-              draggable
-              aria-label={`Drag ${group.name} group to reorder`}
-              title="Drag to reorder groups"
-              onDragStart={(event) => {
-                event.dataTransfer.effectAllowed = 'move';
-                event.dataTransfer.setData(groupDragType, groupId);
-                event.dataTransfer.setData('text/plain', groupId);
-                draggedGroupRef.current = groupId;
-                setDraggedGroup(groupId);
-                setDropTarget(null);
-              }}
-              onDragEnd={clearGroupDrag}
-            >
-              <span className="drag-grip" aria-hidden="true">⠿</span>
-            </button>
+            {!isMobile && (
+              <button
+                className="group-drag-handle"
+                type="button"
+                draggable
+                aria-label={`Drag ${group.name} group to reorder`}
+                title="Drag to reorder groups"
+                onDragStart={(event) => {
+                  event.dataTransfer.effectAllowed = 'move';
+                  event.dataTransfer.setData(groupDragType, groupId);
+                  event.dataTransfer.setData('text/plain', groupId);
+                  draggedGroupRef.current = groupId;
+                  setDraggedGroup(groupId);
+                  setDropTarget(null);
+                }}
+                onDragEnd={clearGroupDrag}
+              >
+                <span className="drag-grip" aria-hidden="true">⠿</span>
+              </button>
+            )}
             <span className="editable-text-wrap group-name-text-wrap">
               <input
                 className="group-name-input"
@@ -634,75 +700,142 @@ export default function ExpenseGroup({
               />
               <span className="editable-pencil" aria-hidden="true">✎</span>
             </span>
-            {serviceChargeEnabled && (
-              <label
-                className="group-service-charge-setting"
-                data-formula-cell={`groupService:${groupId}`}
-              >
-                <span>Service charge %</span>
-                <span className="editable-text-wrap group-service-charge-wrap">
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    aria-label={`Service charge percentage for ${group.name}`}
-                    value={serviceChargePercentDraft}
-                    onChange={(event) => setServiceChargePercentDraft(event.target.value)}
-                    onBlur={() => {
-                      const saved = updateGroupServiceChargePercent(groupId, serviceChargePercentDraft);
-                      if (!saved) setServiceChargePercentDraft(String(group.serviceChargePercent ?? 0));
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter') event.currentTarget.blur();
-                    }}
-                  />
-                  <span className="editable-pencil" aria-hidden="true">✎</span>
-                </span>
-              </label>
-            )}
-            {discountEnabled && (
-              <label
-                className="group-discount-setting"
-                data-formula-cell={`groupDiscount:${groupId}`}
-              >
-                <span>Discount factor</span>
-                <span className="editable-text-wrap group-discount-factor-wrap">
-                  <input
-                    type="number"
-                    min="0"
-                    max="1"
-                    step="0.0001"
-                    aria-label={`Discount factor for ${group.name}`}
-                    value={discountFactorDraft}
-                    onChange={(event) => setDiscountFactorDraft(event.target.value)}
-                    onBlur={() => {
-                      const saved = updateGroupDiscountFactor(groupId, discountFactorDraft);
-                      if (!saved) setDiscountFactorDraft(String(group.discountFactor ?? 1));
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter') event.currentTarget.blur();
-                    }}
-                  />
-                  <span className="editable-pencil" aria-hidden="true">✎</span>
-                </span>
-              </label>
-            )}
+            {!isMobile && rateControls}
             <span className="row-count">{expenses.length} items</span>
-            <button
-              className="icon-button remove-group"
-              type="button"
-              aria-label={`Remove ${group.name} group`}
-              title="Remove group"
-              onClick={() => removeGroup(groupId)}
-            >
-              ×
-            </button>
+            {!isMobile && (
+              <button
+                className="icon-button remove-group"
+                type="button"
+                aria-label={`Remove ${group.name} group`}
+                title="Remove group"
+                onClick={() => removeGroup(groupId)}
+              >
+                ×
+              </button>
+            )}
             <FormulaTarget className="group-total" trace={groupTotalTrace}>
               {formatMoney(groupTotal)}
             </FormulaTarget>
           </div>
+          {isMobile && (
+            <>
+              <div className="mobile-group-actions">
+                <button
+                  type="button"
+                  aria-label={`Move ${group.name} group up`}
+                  disabled={groupIndex === 0}
+                  onClick={() => onMoveGroupByOffset?.(groupId, -1)}
+                >
+                  ↑ Move
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Move ${group.name} group down`}
+                  disabled={groupIndex === ledger.groups.length - 1}
+                  onClick={() => onMoveGroupByOffset?.(groupId, 1)}
+                >
+                  ↓ Move
+                </button>
+                <button
+                  className="is-danger"
+                  type="button"
+                  aria-label={`Remove ${group.name} group`}
+                  onClick={() => removeGroup(groupId)}
+                >
+                  Remove
+                </button>
+              </div>
+              {(serviceChargeEnabled || discountEnabled) && (
+                <details className="mobile-group-rates">
+                  <summary>Rates</summary>
+                  <div className="mobile-group-rates-fields">{rateControls}</div>
+                </details>
+              )}
+            </>
+          )}
         </div>
       </div>
+      {isMobile ? (
+        <div className="mobile-group-content">
+          {!group.collapsed && (
+            <div className="mobile-expense-list">
+              {expenses.length ? expenses.map((expense, index) => (
+                <MobileExpenseCard
+                  key={expense.id}
+                  expense={expense}
+                  row={rows.find((item) => item.id === expense.id)}
+                  group={group}
+                  groups={ledger.groups}
+                  people={ledger.people}
+                  index={index}
+                  groupExpenseCount={expenses.length}
+                  serviceChargeEnabled={serviceChargeEnabled}
+                  discountEnabled={discountEnabled}
+                  formatMoney={formatMoney}
+                  formatCharge={expenseRowProps.formatCharge}
+                  editingAmount={expenseRowProps.editingAmount}
+                  setEditingAmount={expenseRowProps.setEditingAmount}
+                  finishAmountEdit={expenseRowProps.finishAmountEdit}
+                  splitExpenseId={expenseRowProps.splitExpenseId}
+                  onToggleSplitEditor={expenseRowProps.onToggleSplitEditor}
+                  onSplitEveryoneEqually={expenseRowProps.onSplitEveryoneEqually}
+                  updateExpense={expenseRowProps.updateExpense}
+                  duplicateExpense={expenseRowProps.duplicateExpense}
+                  removeExpense={expenseRowProps.removeExpense}
+                  onMoveExpenseUp={moveExpenseUp}
+                  onMoveExpenseDown={moveExpenseDown}
+                  onMoveExpenseToGroup={moveExpenseToGroup}
+                />
+              )) : (
+                <div className="mobile-empty-group">
+                  <button className="empty-add-row" type="button" onClick={() => addExpense(groupId)}>
+                    ＋ Add first item
+                  </button>
+                </div>
+              )}
+              {expenses.length > 0 && (
+                <button
+                  className="mobile-add-item-button"
+                  type="button"
+                  onClick={() => addExpense(groupId)}
+                >
+                  ＋ Add item
+                </button>
+              )}
+            </div>
+          )}
+          <MobileGroupSummary
+            groupId={groupId}
+            groupName={groupName}
+            expenseCount={expenses.length}
+            groupRows={groupRows}
+            groupCharge={groupCharge}
+            groupServiceCharge={groupServiceCharge}
+            groupSubtotal={groupSubtotal}
+            groupDiscount={groupDiscount}
+            groupTotal={groupTotal}
+            subtotalChargeTrace={subtotalChargeTrace}
+            subtotalServiceTrace={subtotalServiceTrace}
+            subtotalTotalTrace={subtotalTotalTrace}
+            subtotalDiscountTrace={subtotalDiscountTrace}
+            subtotalDiscountedTrace={subtotalDiscountedTrace}
+            subtotalShareTraces={subtotalShareTraces}
+            serviceChargeEnabled={serviceChargeEnabled}
+            discountEnabled={discountEnabled}
+            people={ledger.people}
+            formatMoney={formatMoney}
+            showGrand={isLastGroup}
+            grandTraces={grandTraces}
+            totals={totals}
+            settlement={settlement}
+            transfers={transfers}
+            selectedHubPerson={selectedHubPerson}
+            settlementChoice={settlementChoice}
+            settlementSelectId={settlementSelectId}
+            onChangeSettlementChoice={onChangeSettlementChoice}
+          />
+        </div>
+      ) : (
       <div className="table-scroll" ref={setTableScrollRef}>
         <table className="expense-table" ref={tableRef} style={{ minWidth: `${minWidth}px` }}>
           <ExpenseColumns
@@ -995,7 +1128,8 @@ export default function ExpenseGroup({
           </svg>
         )}
       </div>
-      {isLastGroup && (
+      )}
+      {isLastGroup && !isMobile && (
         <p className="settle-up-disclaimer">
           Settlement suggestions are estimates. Verify totals and amounts before sending money.
         </p>

@@ -9,6 +9,7 @@ import React, {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { useMediaQuery } from '../useMediaQuery.js';
 
 const FormulaInspectorContext = createContext(null);
 
@@ -46,6 +47,7 @@ function FormulaCard({
   active,
   pinned,
   dragging,
+  isMobile,
   cardRef,
   style,
   onClose,
@@ -63,10 +65,10 @@ function FormulaCard({
     >
       <div
         className="formula-card-head"
-        onPointerDown={pinned ? onDragStart : undefined}
-        title={pinned ? 'Drag to move' : undefined}
+        onPointerDown={pinned && !isMobile ? onDragStart : undefined}
+        title={pinned && !isMobile ? 'Drag to move' : undefined}
       >
-        {pinned && <span className="formula-card-grip" aria-hidden="true">⠿</span>}
+        {pinned && !isMobile && <span className="formula-card-grip" aria-hidden="true">⠿</span>}
         <div className="formula-card-heading">
           <span className="formula-card-kicker">{pinned ? 'Pinned calculation' : 'Calculation'}</span>
           <strong>{trace.title}</strong>
@@ -121,7 +123,9 @@ function FormulaCard({
       ))}
       <p className="formula-card-hint">
         {pinned
-          ? 'Drag the header to move · Click outside or press Esc to close.'
+          ? isMobile
+            ? 'Tap the close button or outside to dismiss.'
+            : 'Drag the header to move · Click outside or press Esc to close.'
           : 'Click the number to pin the breakdown.'}
       </p>
     </div>
@@ -129,6 +133,7 @@ function FormulaCard({
 }
 
 export function FormulaInspectorProvider({ children, resetKey }) {
+  const isMobile = useMediaQuery('(max-width: 819px)');
   const [hovered, setHovered] = useState(null);
   const [pinned, setPinned] = useState(null);
   const [dragging, setDragging] = useState(false);
@@ -182,7 +187,7 @@ export function FormulaInspectorProvider({ children, resetKey }) {
   }, []);
 
   const handleDragStart = useCallback((event) => {
-    if (!pinned || event.button !== 0) return;
+    if (!pinned || isMobile || event.button !== 0) return;
     if (event.target?.closest?.('button')) return;
     const card = cardRef.current;
     if (!card) return;
@@ -201,7 +206,7 @@ export function FormulaInspectorProvider({ children, resetKey }) {
     }
     setDragging(true);
     event.preventDefault();
-  }, [pinned]);
+  }, [isMobile, pinned]);
 
   useEffect(() => {
     if (!pinned) return undefined;
@@ -347,6 +352,7 @@ export function FormulaInspectorProvider({ children, resetKey }) {
           active={active}
           pinned={Boolean(pinned) && active === pinned}
           dragging={dragging}
+          isMobile={isMobile}
           cardRef={cardRef}
           onClose={closePinned}
           onDragStart={handleDragStart}
