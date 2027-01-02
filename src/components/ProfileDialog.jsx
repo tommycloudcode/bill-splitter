@@ -69,6 +69,9 @@ export default function ProfileDialog({
   onGoogleBackup,
   onGoogleBackupConfirm,
   onGoogleBackupCancel,
+  onGoogleBackupMergeStart,
+  onGoogleBackupMergeDecision,
+  onGoogleBackupMergeConfirm,
   onGoogleRestorePreview,
   onGoogleRestoreConfirm,
   onGoogleRestoreCancel,
@@ -103,6 +106,14 @@ export default function ProfileDialog({
   const replaceExistingTimestamp = replaceExistingSummary?.fileModifiedTime
     || replaceExistingSummary?.exportedAt
     || '';
+  const backupMode = googleBackupPreview?.mode === 'merge' && googleBackupPreview?.mergePlan
+    ? 'merge'
+    : 'choose';
+  const mergePlan = googleBackupPreview?.mergePlan || null;
+  const mergeDecisions = googleBackupPreview?.conflictDecisions || {};
+  const mergeItemSummary = (items) => (
+    items?.length ? summarizeTitles(items.map((item) => item.title)) : 'None'
+  );
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -538,81 +549,198 @@ export default function ProfileDialog({
                 </button>
               </div>
               {googleBackupPreview ? (
-                <div className="google-restore-preview" role="region" aria-label="Replace Google Drive backup confirmation">
-                  <strong className="google-restore-title">Replace existing Google Drive backup?</strong>
-                  {googleBackupPreview.looksFresh && (
-                    <p className="google-fresh-warning">
-                      This browser appears to contain only the example ledger. Backing up now
-                      will overwrite your existing cloud backup. Cancel and use Restore from
-                      Google Drive instead if you want the existing backup on this device.
+                backupMode === 'merge' && mergePlan ? (
+                  <div className="google-restore-preview" role="region" aria-label="Merge sheets into Google Drive backup preview">
+                    <strong className="google-restore-title">Merge sheets into existing backup?</strong>
+                    <div className="google-merge-grid">
+                      <div className="google-merge-stat">
+                        <span>Kept cloud-only</span>
+                        <strong>{mergePlan.keptCloudOnly.length}</strong>
+                        <small>{mergeItemSummary(mergePlan.keptCloudOnly)}</small>
+                      </div>
+                      <div className="google-merge-stat">
+                        <span>Added from this browser</span>
+                        <strong>{mergePlan.addedLocal.length}</strong>
+                        <small>{mergeItemSummary(mergePlan.addedLocal)}</small>
+                      </div>
+                      <div className="google-merge-stat">
+                        <span>Already in sync</span>
+                        <strong>{mergePlan.unchanged.length}</strong>
+                        <small>{mergeItemSummary(mergePlan.unchanged)}</small>
+                      </div>
+                      <div className="google-merge-stat">
+                        <span>Changes to resolve</span>
+                        <strong>{mergePlan.conflicts.length}</strong>
+                        <small>{mergeItemSummary(mergePlan.conflicts)}</small>
+                      </div>
+                    </div>
+                    {mergePlan.duplicateTitles.length > 0 && (
+                      <p className="google-duplicate-warning">
+                        Same title with different sheet tabs will be kept separately:{' '}
+                        {summarizeTitles(mergePlan.duplicateTitles)}
+                      </p>
+                    )}
+                    {mergePlan.conflicts.length > 0 && (
+                      <fieldset className="google-merge-conflicts">
+                        <legend>Changed on both sides</legend>
+                        {mergePlan.conflicts.map((conflict) => (
+                          <div className="google-merge-conflict" key={conflict.id}>
+                            <div className="google-merge-conflict-title">
+                              <strong>{conflict.localTitle}</strong>
+                              {conflict.cloudTitle !== conflict.localTitle && (
+                                <small>Cloud: {conflict.cloudTitle}</small>
+                              )}
+                            </div>
+                            <select
+                              className="google-merge-select"
+                              aria-label={`Merge choice for ${conflict.localTitle}`}
+                              value={mergeDecisions[conflict.id] || 'keep-cloud'}
+                              disabled={googleDriveBusy !== null}
+                              onChange={(event) => onGoogleBackupMergeDecision(
+                                conflict.id,
+                                event.target.value,
+                              )}
+                            >
+                              <option value="keep-cloud">Keep cloud version</option>
+                              <option value="use-local">Use this browser version</option>
+                              <option value="keep-both">Keep both (save local copy)</option>
+                            </select>
+                          </div>
+                        ))}
+                      </fieldset>
+                    )}
+                    <p className="google-merge-note">
+                      Cloud-only sheets stay untouched. Your profile, defaults, and friends from
+                      this browser will be saved; local data and undo history will not change.
                     </p>
-                  )}
-                  <div className="google-backup-compare">
-                    <div className="google-backup-side">
-                      <span className="google-compare-label">Google Drive backup</span>
-                      {replaceExistingSummary ? (
-                        <>
-                          <strong>{summarizeTitles(replaceExistingSummary.titles)}</strong>
+                    <div className="google-restore-actions">
+                      <button
+                        className="button button-light"
+                        type="button"
+                        autoFocus
+                        disabled={googleDriveBusy !== null}
+                        onClick={onGoogleBackupCancel}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        className="button button-primary"
+                        type="button"
+                        disabled={googleDriveBusy !== null}
+                        onClick={onGoogleBackupMergeConfirm}
+                      >
+                        {googleDriveBusy === 'mergingBackup' ? 'Merging…' : 'Confirm merge'}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="google-restore-preview" role="region" aria-label="Existing Google Drive backup options">
+                    <strong className="google-restore-title">Existing Google Drive backup found</strong>
+                    {googleBackupPreview.looksFresh && (
+                      <p className="google-fresh-warning">
+                        This browser appears to contain only the example ledger. Continuing will
+                        update your cloud profile and friends; Total overwrite also replaces all
+                        cloud sheets. Cancel and use Restore from Google Drive if you want the
+                        existing backup on this device.
+                      </p>
+                    )}
+                    <div className="google-backup-compare">
+                      <div className="google-backup-side">
+                        <span className="google-compare-label">Google Drive backup</span>
+                        {replaceExistingSummary ? (
+                          <>
+                            <strong>{summarizeTitles(replaceExistingSummary.titles)}</strong>
+                            <p>
+                              {countLabel(replaceExistingSummary.ledgerTabs, 'ledger')}
+                              {' · '}
+                              {countLabel(replaceExistingSummary.expenses, 'expense')}
+                              {' · '}
+                              {countLabel(replaceExistingSummary.friends, 'friend')}
+                            </p>
+                            <p>
+                              {replaceExistingTimestamp
+                                ? `Modified ${savedTimeLabel(replaceExistingTimestamp, profile.numberLocale)}`
+                                : 'Modification date unavailable'}
+                            </p>
+                          </>
+                        ) : (
                           <p>
-                            {countLabel(replaceExistingSummary.ledgerTabs, 'ledger')}
-                            {' · '}
-                            {countLabel(replaceExistingSummary.expenses, 'expense')}
-                            {' · '}
-                            {countLabel(replaceExistingSummary.friends, 'friend')}
+                            {googleBackupPreview.existingInvalid
+                              ? 'The existing file could not be read as a valid Split Ledger backup.'
+                              : 'Existing backup details are unavailable.'}
                           </p>
-                          <p>
-                            {replaceExistingTimestamp
-                              ? `Modified ${savedTimeLabel(replaceExistingTimestamp, profile.numberLocale)}`
-                              : 'Modification date unavailable'}
-                          </p>
-                        </>
-                      ) : (
+                        )}
+                      </div>
+                      <div className="google-backup-side">
+                        <span className="google-compare-label">This browser</span>
+                        {replaceLocalSummary && (
+                          <>
+                            <strong>{summarizeTitles(replaceLocalSummary.titles)}</strong>
+                            <p>
+                              {countLabel(replaceLocalSummary.ledgerTabs, 'ledger')}
+                              {' · '}
+                              {countLabel(replaceLocalSummary.expenses, 'expense')}
+                              {' · '}
+                              {countLabel(replaceLocalSummary.friends, 'friend')}
+                            </p>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                    <p className="google-backup-mode-note">
+                      Your profile, defaults, and friends from this browser are saved in both options.
+                    </p>
+                    <div className="google-backup-mode-list">
+                      <div className="google-backup-mode-option">
+                        <strong>Merge sheets only</strong>
                         <p>
-                          {googleBackupPreview.existingInvalid
-                            ? 'The existing file could not be read as a valid Split Ledger backup.'
-                            : 'Existing backup details are unavailable.'}
+                          Adds this browser&apos;s sheets and keeps cloud-only sheets. Matching
+                          sheets are reviewed on the next step. Cloud-only sheets are never deleted.
                         </p>
-                      )}
+                      </div>
+                      <div className="google-backup-mode-option">
+                        <strong>Total overwrite</strong>
+                        <p>
+                          Replaces all cloud sheets, profile, and friends with this browser.
+                          Cloud-only sheets will be deleted. This cannot be undone.
+                        </p>
+                      </div>
                     </div>
-                    <div className="google-backup-side">
-                      <span className="google-compare-label">This browser</span>
-                      {replaceLocalSummary && (
-                        <>
-                          <strong>{summarizeTitles(replaceLocalSummary.titles)}</strong>
-                          <p>
-                            {countLabel(replaceLocalSummary.ledgerTabs, 'ledger')}
-                            {' · '}
-                            {countLabel(replaceLocalSummary.expenses, 'expense')}
-                            {' · '}
-                            {countLabel(replaceLocalSummary.friends, 'friend')}
-                          </p>
-                        </>
-                      )}
+                    {googleBackupPreview.existingInvalid && (
+                      <p className="google-merge-warning">
+                        Merge sheets only is unavailable because the existing file could not be
+                        read. Total overwrite will replace it.
+                      </p>
+                    )}
+                    <div className="google-restore-actions">
+                      <button
+                        className="button button-light"
+                        type="button"
+                        autoFocus
+                        disabled={googleDriveBusy !== null}
+                        onClick={onGoogleBackupCancel}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        className="button button-light"
+                        type="button"
+                        disabled={googleDriveBusy !== null || googleBackupPreview.existingInvalid}
+                        onClick={onGoogleBackupMergeStart}
+                      >
+                        {googleDriveBusy === 'checkingBackup' ? 'Checking…' : 'Merge sheets only'}
+                      </button>
+                      <button
+                        className="button button-danger"
+                        type="button"
+                        disabled={googleDriveBusy !== null}
+                        onClick={onGoogleBackupConfirm}
+                      >
+                        {googleDriveBusy === 'backingUp' ? 'Replacing…' : 'Total overwrite'}
+                      </button>
                     </div>
                   </div>
-                  <p className="google-restore-warning">
-                    Backing up will overwrite the existing Google Drive backup. This cannot be undone.
-                  </p>
-                  <div className="google-restore-actions">
-                    <button
-                      className="button button-light"
-                      type="button"
-                      autoFocus
-                      disabled={googleDriveBusy !== null}
-                      onClick={onGoogleBackupCancel}
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      className="button button-danger"
-                      type="button"
-                      disabled={googleDriveBusy !== null}
-                      onClick={onGoogleBackupConfirm}
-                    >
-                      {googleDriveBusy === 'backingUp' ? 'Replacing…' : 'Replace cloud backup'}
-                    </button>
-                  </div>
-                </div>
+                )
               ) : googleRestorePreview ? (
                 <div className="google-restore-preview" role="region" aria-label="Google Drive backup preview">
                   <strong className="google-restore-title">Restore this backup?</strong>

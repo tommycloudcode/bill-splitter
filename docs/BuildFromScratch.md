@@ -218,9 +218,12 @@ Provide controls to insert an expense before a row, at the end of a group, or as
 - Backups are a readable `split-ledger-backup.json` in the user’s own Google Drive containing ledgers/tabs, profile preferences, and friends; undo history stays local.
 - **Back up to Google Drive** checks for an existing Drive file first:
   - If none exists, creates it directly.
-  - If one exists, reads it and shows a replace confirmation comparing cloud and local ledger titles, ledger/expense/friend counts, and cloud modified time. Cancel is focused by default; confirmation is required before overwrite.
+  - If one exists, reads it and compares cloud and local ledger titles, ledger/expense/friend counts, and cloud modified time. Cancel is focused by default; the user then chooses **Merge sheets only** or **Total overwrite**.
   - If the local browser appears to contain only the untouched example ledger, show an extra warning recommending **Restore from Google Drive** instead.
-  - Invalid/unreadable existing backups are identified in the confirmation before replacement.
+  - Both choices save this browser’s profile, defaults, and friends to the cloud backup.
+  - **Merge sheets only** matches sheets by tab ID, keeps cloud-only sheets unchanged, appends local-only sheets, leaves identical matching sheets unchanged, and shows conflicts for differing same-ID sheets with per-sheet choices: **Keep cloud version** (default), **Use this browser version**, or **Keep both** (local copy with a unique ID/title). Same-title/different-ID sheets are both kept with a duplicate-title warning. Cloud `activeTabId` is preserved when valid; local data and undo history do not change.
+  - **Total overwrite** replaces all cloud sheets, profile, and friends with this browser data and cannot be undone.
+  - Invalid/unreadable existing backups are identified before replacement; merge is disabled for invalid files while total overwrite remains available after warning.
 - **Restore from Google Drive** downloads and validates the file, previews titles/counts/backup time, then replaces local ledgers/profile/friends and clears undo history only after explicit confirmation.
 - **Disconnect** clears the in-memory session and attempts Google token revocation. **Delete Google Drive backup** requires confirmation.
 - **Delete all data** clears local browser data only and does not delete the Google Drive backup.

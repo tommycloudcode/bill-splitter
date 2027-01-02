@@ -73,7 +73,11 @@ The app requests only the single `https://www.googleapis.com/auth/drive.file` sc
 
 - When configured, **Profile → Google Drive backup** offers **Continue with Google**, **Back up to Google Drive**, **Restore from Google Drive**, **Disconnect**, and a confirmed **Delete Google Drive backup** action.
 - Backups are a readable `split-ledger-backup.json` file created by the app in the user's own Google Drive using the narrow `drive.file` scope. The file contains ledgers/tabs, profile preferences, and friends; undo/redo history stays in local IndexedDB.
-- Before overwriting an existing backup, the app reads it and shows a confirmation comparing the Google Drive backup with this browser (ledger titles, ledger/expense/friend counts, and backup time), with **Cancel** focused by default. Browsers that appear to contain only the untouched example ledger get an extra warning suggesting **Restore from Google Drive** instead.
+- **Back up to Google Drive** checks for an existing backup first. If none exists, it creates one directly. If one exists, the app compares the cloud backup with this browser (ledger titles, counts, and backup time) and asks whether to **Merge sheets only** or **Total overwrite**, with **Cancel** focused by default and an extra fresh-browser/example-ledger warning.
+  - **Both options save this browser’s profile, defaults, and friends** to the cloud backup.
+  - **Merge sheets only** keeps cloud-only sheets, adds local-only sheets, and lets you resolve same-ID differences per sheet (**Keep cloud version** default, **Use this browser version**, or **Keep both**). Cloud-only sheets are never deleted, and local data/undo history are untouched.
+  - **Total overwrite** replaces all cloud sheets, profile, and friends with this browser’s data and cannot be undone.
+  - Invalid/unreadable cloud backups disable merge and are flagged before total overwrite.
 - **Restore from Google Drive** validates the file and shows a preview with ledger titles, counts, and backup time before replacing local ledgers, profile, and friends. Replacing local data clears undo history.
 - Google access tokens are kept only in memory for the current tab and are never written to local storage. No client secret or app backend is used.
 

@@ -30,7 +30,13 @@ import LedgerExportView from './components/LedgerExportView.jsx';
 import ProfileDialog from './components/ProfileDialog.jsx';
 import TabRemovalDialog from './components/TabRemovalDialog.jsx';
 import { buildLedgerTextSummary } from './exportLedger.js';
-import { createBackupDocument, parseBackupDocument, summarizeBackup } from './backup.js';
+import {
+  applySheetMerge,
+  buildSheetMergePlan,
+  createBackupDocument,
+  parseBackupDocument,
+  summarizeBackup,
+} from './backup.js';
 import { evaluateChargeFormula, isPlainChargeNumber } from './chargeFormula.js';
 import { defaultLedger } from './exampleLedger.js';
 import {
@@ -620,18 +626,23 @@ function App() {
       }
       let existingSummary = null;
       let existingInvalid = false;
+      let existingDocument = null;
       try {
-        const parsed = parseBackupDocument(existing.text);
-        existingSummary = summarizeBackup(parsed, existing.file);
+        existingDocument = parseBackupDocument(existing.text);
+        existingSummary = summarizeBackup(existingDocument, existing.file);
       } catch (error) {
         existingInvalid = true;
       }
       setGoogleBackupPreview({
         existingFile: existing.file,
+        existingDocument,
         existingSummary,
         existingInvalid,
         localSummary,
         looksFresh: localLooksLikeFreshBrowser(),
+        mode: 'choose',
+        mergePlan: null,
+        conflictDecisions: {},
       });
     } catch (error) {
       handleGoogleDriveActionError(error, 'Could not check Google Drive before backing up.');
@@ -657,6 +668,77 @@ function App() {
       setNotice(`Google Drive backup replaced${file.name ? ` (${file.name})` : ''}.`);
     } catch (error) {
       handleGoogleDriveActionError(error, 'Could not replace the Google Drive backup.');
+    } finally {
+      setGoogleDriveBusy(null);
+    }
+  }
+
+  function handleGoogleBackupMergeStart() {
+    const preview = googleBackupPreview;
+    if (!preview?.existingDocument) return;
+    setGoogleDriveError('');
+    try {
+      const mergePlan = buildSheetMergePlan({
+        cloudDocument: preview.existingDocument,
+        localWorkspace: { tabs, activeTabId },
+        localProfile: profile,
+        exportedAt: new Date().toISOString(),
+      });
+      const conflictDecisions = Object.fromEntries(
+        mergePlan.conflicts.map((conflict) => [conflict.id, 'keep-cloud']),
+      );
+      setGoogleBackupPreview({
+        ...preview,
+        mode: 'merge',
+        mergePlan,
+        conflictDecisions,
+      });
+    } catch (error) {
+      handleGoogleDriveActionError(error, 'Could not prepare the sheet merge preview.');
+    }
+  }
+
+  function handleGoogleBackupMergeDecision(conflictId, decision) {
+    setGoogleBackupPreview((current) => {
+      if (!current?.mergePlan) return current;
+      return {
+        ...current,
+        conflictDecisions: {
+          ...current.conflictDecisions,
+          [conflictId]: decision,
+        },
+      };
+    });
+  }
+
+  async function handleGoogleBackupMergeConfirm() {
+    const preview = googleBackupPreview;
+    if (!preview?.mergePlan) return;
+    setGoogleDriveBusy('mergingBackup');
+    setGoogleDriveError('');
+    try {
+      const accessToken = requireGoogleAccessToken();
+      const mergedDocument = applySheetMerge(
+        {
+          ...preview.mergePlan,
+          localProfile: profile,
+          exportedAt: new Date().toISOString(),
+        },
+        preview.conflictDecisions,
+      );
+      const file = await writeBackupToDrive(
+        accessToken,
+        JSON.stringify(mergedDocument, null, 2),
+        preview.existingFile,
+      );
+      const kept = preview.mergePlan.keptCloudOnly.length;
+      setGoogleBackupPreview(null);
+      setNotice(
+        `Sheets synced to Google Drive${file.name ? ` (${file.name})` : ''}. `
+        + `Kept ${kept} cloud-only ${kept === 1 ? 'sheet' : 'sheets'}.`,
+      );
+    } catch (error) {
+      handleGoogleDriveActionError(error, 'Could not merge sheets into the Google Drive backup.');
     } finally {
       setGoogleDriveBusy(null);
     }
@@ -2454,6 +2536,9 @@ function App() {
           onGoogleBackup={handleGoogleBackup}
           onGoogleBackupConfirm={handleGoogleBackupConfirm}
           onGoogleBackupCancel={handleGoogleBackupCancel}
+          onGoogleBackupMergeStart={handleGoogleBackupMergeStart}
+          onGoogleBackupMergeDecision={handleGoogleBackupMergeDecision}
+          onGoogleBackupMergeConfirm={handleGoogleBackupMergeConfirm}
           onGoogleRestorePreview={handleGoogleRestorePreview}
           onGoogleRestoreConfirm={handleGoogleRestoreConfirm}
           onGoogleRestoreCancel={handleGoogleRestoreCancel}

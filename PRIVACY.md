@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Effective date:** December 30, 2026
+**Effective date:** January 2, 2027
 
 Split Ledger is a browser-based shared expense ledger and bill splitter. This Privacy Policy explains how the Split Ledger application and website at [https://split.chloetang.com/](https://split.chloetang.com/) (and copies run locally, self-hosted, or at legacy GitHub Pages URLs) access, collect, use, store, share, retain, protect, and delete information, including Google user data. The policy applies to the Split Ledger application and is maintained by the Split Ledger project at [https://github.com/tommycloudcode/bill-splitter](https://github.com/tommycloudcode/bill-splitter).
 
@@ -61,7 +61,7 @@ We use the Google user data described above only to provide and improve the app'
 
 - showing which Google account is connected in the profile dialog;
 - listing and locating the app-created `split-ledger-backup.json` file;
-- creating or updating that backup file when you choose **Back up to Google Drive**;
+- creating or updating that backup file when you choose **Back up to Google Drive**; this includes total overwrite, or merging sheets only while saving your local profile, defaults, and friends and preserving cloud-only sheets;
 - downloading and validating that file when you choose **Restore from Google Drive**; and
 - deleting that file when you choose **Delete Google Drive backup** or delete it directly in Google Drive.
 
