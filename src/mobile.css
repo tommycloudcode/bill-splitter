@@ -112,14 +112,29 @@
   .mobile-expense-card { position: relative; border: 1px solid #e7e8f1; border-radius: 12px; background: #fff; box-shadow: 0 2px 8px #252a3a08; padding: 11px; display: grid; gap: 10px; }
   .mobile-expense-card.is-collapsed { padding: 0; gap: 0; }
   .mobile-expense-card:has(.mobile-card-menu[open]) { z-index: 20; }
-  .mobile-expense-compact { width: 100%; min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 0; border-radius: 11px; padding: 10px 11px; color: #343a4b; background: transparent; text-align: left; }
+  .mobile-expense-compact { width: 100%; min-height: 64px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; border: 0; border-radius: 11px; padding: 10px 11px; color: #343a4b; background: transparent; text-align: left; }
   .mobile-compact-main { min-width: 0; display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; }
   .mobile-compact-title { color: #343a4b; font-size: 14px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
   .mobile-compact-formula { overflow: hidden; color: #7d8495; font-size: 10px; font-weight: 500; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
   .mobile-compact-meta { display: flex; align-items: center; gap: 5px; overflow: hidden; color: #7d8495; font-size: 10px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-  .mobile-compact-right { flex: 0 0 auto; display: flex; align-items: center; gap: 5px; }
+  .mobile-compact-shares { display: flex; flex-wrap: wrap; gap: 4px 5px; margin-top: 3px; }
+  .mobile-compact-share { min-width: 0; display: inline-flex; align-items: center; gap: 4px; padding: 2px 5px; border: 1px solid #eceef4; border-radius: 6px; color: #555b6b; background: #fafbfd; font-size: 9.5px; font-weight: 600; line-height: 1.25; white-space: nowrap; }
+  .mobile-compact-share-name { max-width: 72px; overflow: hidden; text-overflow: ellipsis; }
+  .mobile-compact-share strong { color: #343a4b; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .mobile-compact-share.is-excluded { border-color: transparent; color: #a0a6b4; background: transparent; padding-left: 2px; padding-right: 2px; }
+  .mobile-compact-share.is-excluded .person-color-dot { opacity: .35; }
+  .mobile-compact-share.is-excluded strong { color: #a0a6b4; font-weight: 600; }
+  .mobile-compact-ratio { color: #6f67c7; font-size: 8.5px; font-weight: 800; }
+  .mobile-compact-right { flex: 0 0 auto; min-width: 118px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .mobile-compact-amount-row { display: flex; align-items: center; gap: 5px; }
   .mobile-compact-amount { color: #343a4b; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
   .mobile-compact-chevron { color: #8a90a0; font-size: 16px; }
+  .mobile-compact-metrics { width: 100%; display: grid; grid-template-columns: 1fr auto; column-gap: 7px; row-gap: 2px; align-items: baseline; font-size: 9.5px; line-height: 1.25; }
+  .mobile-compact-metric { display: contents; }
+  .mobile-compact-metric > span { color: #858b9a; font-weight: 600; text-align: left; }
+  .mobile-compact-metric > strong { color: #555b6b; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .mobile-compact-metric.is-net > span { color: #6f67c7; font-weight: 700; }
+  .mobile-compact-metric.is-net > strong { color: #4d45b2; font-weight: 800; }
   .mobile-card-collapse { width: 40px; height: 40px; flex: 0 0 40px; border: 1px solid #e1e3eb; border-radius: 9px; padding: 0; color: #5f6575; background: #fafbfd; font-size: 20px; line-height: 1; }
   .mobile-expense-head { display: flex; align-items: center; gap: 8px; }
   .mobile-item-name-wrap { flex: 1 1 auto; min-width: 0; }

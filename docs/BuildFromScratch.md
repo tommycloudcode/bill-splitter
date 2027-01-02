@@ -244,7 +244,7 @@ Provide controls to insert an expense before a row, at the end of a group, or as
 
 - Use a phone/mobile layout below `820px` width while keeping the existing spreadsheet tables and synchronized horizontal scrolling on desktop/tablet widths at or above `820px`.
 - Replace expense table rows with touch-friendly **expense cards**:
-  - Cards start collapsed as compact rows showing item name, charge result/formula, payer, and split summary; tapping expands the full card.
+  - Cards start collapsed as compact rows showing item name, charge result/formula, payer, split mode, per-person split amounts, service charge, discount, and net total; tapping expands the full card.
   - Expanded cards show item name, charge result/formula, payer selector, Split segmented control, and per-person shares; a collapse control returns to the compact row.
   - Expandable **Calculation details** containing service-charge toggle/value, Total, Discount, and Discounted values.
   - Card overflow menu for Duplicate, Move up, Move down, Move to group, and Remove.

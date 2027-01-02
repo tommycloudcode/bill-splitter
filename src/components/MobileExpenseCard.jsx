@@ -236,11 +236,13 @@ export default function MobileExpenseCard({
 
   const canMoveUp = index > 0;
   const canMoveDown = index < groupExpenseCount - 1;
-  const compactSplitSummary = includedCount === 1
-    ? `Only ${includedEntries[0].person.name}`
-    : isCustomSplit
-      ? includedEntries.map((entry) => `${entry.person.name} ${plainNumber(entry.ratio)}`).join(' · ')
-      : `Equal: ${includedEntries.map((entry) => entry.person.name).join(', ')}`;
+  const compactSplitMode = includedCount === 0
+    ? 'No split'
+    : includedCount === 1
+      ? `Only ${includedEntries[0].person.name}`
+      : isCustomSplit
+        ? 'Custom split'
+        : 'Equal split';
 
   if (!showExpanded) {
     return (
@@ -249,7 +251,7 @@ export default function MobileExpenseCard({
           type="button"
           className="mobile-expense-compact"
           aria-expanded="false"
-          aria-label={`Expand expense ${expenseName}`}
+          aria-label={`Expand expense ${expenseName}, net ${formatMoney(row.discountedCents)}`}
           onClick={() => {
             restoreFocusRef.current = true;
             setExpanded(true);
@@ -264,14 +266,55 @@ export default function MobileExpenseCard({
             )}
             <span className="mobile-compact-meta">
               {payerPerson && <PersonDot color={payerPerson.color} />}
-              <span>{payerPerson?.name || 'Unknown'}</span>
+              <span>{payerPerson?.name || 'Unknown'} paid</span>
               <span aria-hidden="true">·</span>
-              <span>{compactSplitSummary}</span>
+              <span>{compactSplitMode}</span>
+            </span>
+            <span className="mobile-compact-shares" aria-label="Split shares">
+              {ratioEntries.map(({ person, ratio }) => {
+                const included = ratio > 0;
+                const shareValue = formatMoney(row.shares?.[person.id] || 0);
+                return (
+                  <span
+                    className={`mobile-compact-share ${included ? '' : 'is-excluded'}`}
+                    key={person.id}
+                  >
+                    <PersonDot color={person.color} />
+                    <span className="mobile-compact-share-name">{person.name}</span>
+                    {included && isCustomSplit && (
+                      <span className="mobile-compact-ratio">×{plainNumber(ratio)}</span>
+                    )}
+                    <strong>{included ? shareValue : '—'}</strong>
+                  </span>
+                );
+              })}
             </span>
           </span>
           <span className="mobile-compact-right">
-            <span className="mobile-compact-amount">{chargeResultText}</span>
-            <span className="mobile-compact-chevron" aria-hidden="true">⌄</span>
+            <span className="mobile-compact-amount-row">
+              <span className="mobile-compact-amount">{chargeResultText}</span>
+              <span className="mobile-compact-chevron" aria-hidden="true">⌄</span>
+            </span>
+            {(serviceChargeEnabled || discountEnabled) && (
+              <span className="mobile-compact-metrics">
+                {serviceChargeEnabled && (
+                  <span className="mobile-compact-metric">
+                    <span>Service</span>
+                    <strong>{serviceChargeDisplay}</strong>
+                  </span>
+                )}
+                {discountEnabled && (
+                  <span className="mobile-compact-metric">
+                    <span>Discount</span>
+                    <strong>{discountDisplay}</strong>
+                  </span>
+                )}
+                <span className="mobile-compact-metric is-net">
+                  <span>Net</span>
+                  <strong>{discountedDisplay}</strong>
+                </span>
+              </span>
+            )}
           </span>
         </button>
       </article>
