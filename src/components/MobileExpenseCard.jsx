@@ -48,6 +48,8 @@ export default function MobileExpenseCard({
   const chargeInputRef = useRef(null);
   const cardRef = useRef(null);
   const restoreFocusRef = useRef(false);
+  const operatorPressRef = useRef(false);
+  const operatorPressTimerRef = useRef(null);
   const [expanded, setExpanded] = useState(() => !expense.name?.trim());
   const isEditingAmount = editingAmount?.id === expense.id;
   const isSplitOpen = splitExpenseId === expense.id;
@@ -60,6 +62,8 @@ export default function MobileExpenseCard({
     const selector = showExpanded ? '.mobile-card-collapse' : '.mobile-expense-compact';
     cardRef.current?.querySelector(selector)?.focus();
   }, [showExpanded]);
+
+  useEffect(() => () => window.clearTimeout(operatorPressTimerRef.current), []);
   const ratioEntries = people.map((person) => ({
     person,
     ratio: Number(expense.ratios?.[person.id]) || 0,
@@ -194,12 +198,31 @@ export default function MobileExpenseCard({
     event.currentTarget.closest('details')?.removeAttribute('open');
   }
 
+  function markOperatorPress() {
+    operatorPressRef.current = true;
+    window.clearTimeout(operatorPressTimerRef.current);
+    operatorPressTimerRef.current = window.setTimeout(() => {
+      operatorPressRef.current = false;
+    }, 2000);
+  }
+
+  function clearOperatorPress() {
+    operatorPressRef.current = false;
+    window.clearTimeout(operatorPressTimerRef.current);
+  }
+
   function insertChargeToken(token) {
     const current = editingAmount;
     if (!current || current.id !== expense.id) return;
     const input = chargeInputRef.current;
-    const start = input?.selectionStart ?? current.value.length;
-    const end = input?.selectionEnd ?? start;
+    let start = input?.selectionStart ?? current.value.length;
+    let end = input?.selectionEnd ?? start;
+    // A newly focused charge input selects its whole value for easy replacement;
+    // tapping an operator should append to the formula instead of replacing it.
+    if (start === 0 && end === current.value.length && current.value.length > 0) {
+      start = current.value.length;
+      end = start;
+    }
     const nextValue = `${current.value.slice(0, start)}${token}${current.value.slice(end)}`;
     setEditingAmount({ ...current, value: nextValue });
     requestAnimationFrame(() => {
@@ -376,7 +399,12 @@ export default function MobileExpenseCard({
               onKeyDown={(event) => {
                 if (event.key === 'Enter') event.currentTarget.blur();
               }}
-              onBlur={() => finishAmountEdit(expense.id)}
+              onBlur={(event) => {
+                if (operatorPressRef.current) return;
+                const nextTarget = event.relatedTarget;
+                if (nextTarget instanceof Element && nextTarget.closest('.mobile-operator-row')) return;
+                finishAmountEdit(expense.id);
+              }}
             />
             <div className="mobile-operator-row" role="toolbar" aria-label="Formula operators">
               {[
@@ -390,8 +418,21 @@ export default function MobileExpenseCard({
                 <button
                   key={item.token}
                   type="button"
-                  onPointerDown={(event) => event.preventDefault()}
-                  onClick={() => insertChargeToken(item.token)}
+                  onPointerDown={(event) => {
+                    event.preventDefault();
+                    markOperatorPress();
+                  }}
+                  onMouseDown={(event) => {
+                    event.preventDefault();
+                    markOperatorPress();
+                  }}
+                  onTouchStart={markOperatorPress}
+                  onPointerCancel={clearOperatorPress}
+                  onTouchCancel={clearOperatorPress}
+                  onClick={() => {
+                    clearOperatorPress();
+                    insertChargeToken(item.token);
+                  }}
                   aria-label={item.label}
                 >
                   {item.display || item.token}
